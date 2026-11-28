@@ -22,13 +22,14 @@ async function encode({ image, delay, first }) {
  * and answers { index, result: chunk } or { index, error }. Whatever it can't answer goes to reportError(),
  * which reaches the page's onerror; a rejection here would not.
  */
-self.onmessage = ({ data }) => encode(data)
-  .then(chunk => self.postMessage({ index: data.index, result: chunk }, [chunk.buffer]))
-  .catch(error => {
-    console.error('Could not encode GIF frame', data?.index, error);
-    // "EncodingError: The source image cannot be decoded."
-    self.postMessage({ index: data?.index, error: String(error) });
-  })
-  .catch(error => reportError(error));
+self.onmessage = ({ data }) =>
+  encode(data)
+    .then(chunk => self.postMessage({ index: data.index, result: chunk }, [chunk.buffer]))
+    .catch(error => {
+      console.error('Could not encode GIF frame', data?.index, error);
+      // "EncodingError: The source image cannot be decoded."
+      self.postMessage({ index: data?.index, error: String(error) });
+    })
+    .catch(error => reportError(error));
 
 self.onmessageerror = () => reportError(new Error('The GIF worker could not read a frame'));

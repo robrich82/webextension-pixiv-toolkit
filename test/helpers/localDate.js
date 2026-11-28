@@ -20,7 +20,7 @@ const localDateParts = timestamp => {
   return {
     year: String(date.getFullYear()),
     month: pad(date.getMonth() + 1),
-    day: pad(date.getDate()),
+    day: pad(date.getDate())
   };
 };
 

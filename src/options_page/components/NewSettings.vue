@@ -8,7 +8,7 @@
 <template>
   <v-card class="new-settings">
     <v-card-text>
-      <p style="font-size:16px;font-weight: 500;">{{ tl('_new_settings') }}</p>
+      <p style="font-size: 16px; font-weight: 500">{{ tl('_new_settings') }}</p>
 
       <v-list lines="two">
         <DownloadSaveMode />

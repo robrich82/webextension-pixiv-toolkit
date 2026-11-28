@@ -1,7 +1,7 @@
 <template>
   <div class="app-suggest">
     <div class="app-suggest__icon">
-      <a :href="link" target="_blank"><img :src="icon" :alt="title" :title="title"></a>
+      <a :href="link" target="_blank"><img :src="icon" :alt="title" :title="title" /></a>
     </div>
     <div class="app-suggest__info">
       <div class="app-suggest__title">{{ title }}</div>
@@ -49,7 +49,7 @@ export default {
       type: String
     }
   }
-}
+};
 </script>
 
 <style lang="scss">

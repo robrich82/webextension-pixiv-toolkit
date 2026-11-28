@@ -1,8 +1,17 @@
 const fs = require('fs');
 const JSZip = require('jszip');
 const {
-  test, expect, mockPixiv, collectErrors, openPanel, waitForDownloads, decodeMedia, decodeApngFrames,
-  recordSaveNames, savedFiles, seedSettings
+  test,
+  expect,
+  mockPixiv,
+  collectErrors,
+  openPanel,
+  waitForDownloads,
+  decodeMedia,
+  decodeApngFrames,
+  recordSaveNames,
+  savedFiles,
+  seedSettings
 } = require('./fixtures');
 
 const UGOIRA_URL = 'https://www.pixiv.net/en/artworks/10000003';
@@ -103,7 +112,13 @@ test('DL GIF gives each frame its own palette and delay, and loops', async ({ co
   expect(gif).toMatchObject({ ...FRAME_SIZE, loops: 0 });
   // The fixture's frames are red, green and blue, for 100, 100 and 150ms.
   expect(gif.frames.map(frame => frame.delay)).toEqual([100, 100, 150]);
-  expect(nearColors(gif.frames, [[254, 0, 0], [0, 129, 0], [0, 0, 254]])).toBe(true);
+  expect(
+    nearColors(gif.frames, [
+      [254, 0, 0],
+      [0, 129, 0],
+      [0, 0, 254]
+    ])
+  ).toBe(true);
   // Frames after the first carry their own palette, where FFmpeg's GIF shared one.
   expect(gif.frames.map(frame => frame.localPalette)).toEqual([false, true, true]);
   expect(errors).toEqual([]);
@@ -125,7 +140,10 @@ test('DL GIF keeps an odd frame size and every frame of a longer PNG ugoira', as
   expect(errors).toEqual([]);
 });
 
-test('DL GIF keeps the transparency of PNG frames, each frame clearing before the next', async ({ context, serviceWorker }) => {
+test('DL GIF keeps the transparency of PNG frames, each frame clearing before the next', async ({
+  context,
+  serviceWorker
+}) => {
   const errors = collectErrors(context);
   await context.unrouteAll();
   await mockPixiv(context, ugoiraRoutes({ moving: true }));
@@ -152,11 +170,20 @@ test('DL APNG gives JPEG frames their delays as RGB, and loops', async ({ contex
   expect(apng).toMatchObject({ ...FRAME_SIZE, colorType: 2, plays: 0 });
   // The fixture's frames are red, green and blue, for 100, 100 and 150ms.
   expect(apng.frames.map(frame => frame.delay)).toEqual([100, 100, 150]);
-  expect(nearColors(apng.frames, [[254, 0, 0], [0, 129, 0], [0, 0, 254]])).toBe(true);
+  expect(
+    nearColors(apng.frames, [
+      [254, 0, 0],
+      [0, 129, 0],
+      [0, 0, 254]
+    ])
+  ).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test('DL APNG keeps PNG frames exactly, semi-transparent pixels too, each after the first holding only what moved', async ({ context, serviceWorker }) => {
+test('DL APNG keeps PNG frames exactly, semi-transparent pixels too, each after the first holding only what moved', async ({
+  context,
+  serviceWorker
+}) => {
   const errors = collectErrors(context);
   await context.unrouteAll();
   await mockPixiv(context, ugoiraRoutes({ moving: true }));
@@ -172,15 +199,19 @@ test('DL APNG keeps PNG frames exactly, semi-transparent pixels too, each after 
   expect(apng.frames.map(frame => Array.from(frame.rgba))).toEqual(expected);
   // Chrome's own decoder composes the cropped frames the same way. It premultiplies internally even
   // with premultiplyAlpha 'none', so semi-transparent colours come back rounded: compare premultiplied.
-  const premultiplied = frame => frame.map((value, i) => Math.round(i % 4 === 3 ? value : value * frame[i - i % 4 + 3] / 255));
+  const premultiplied = frame =>
+    frame.map((value, i) => Math.round(i % 4 === 3 ? value : (value * frame[i - (i % 4) + 3]) / 255));
   const decoded = await decodeApngFrames(context, serviceWorker, animation.filename);
   expect(decoded.length).toBe(expected.length);
   decoded.forEach((frame, i) => {
     const want = premultiplied(expected[i]);
     const got = premultiplied(frame);
     const off = got.findIndex((value, at) => Math.abs(value - want[at]) > 1);
-    const pixel = off - off % 4;
-    expect(off, `frame ${i + 1}, byte ${off}: got ${got.slice(pixel, pixel + 4)}, want ${want.slice(pixel, pixel + 4)}`).toBe(-1);
+    const pixel = off - (off % 4);
+    expect(
+      off,
+      `frame ${i + 1}, byte ${off}: got ${got.slice(pixel, pixel + 4)}, want ${want.slice(pixel, pixel + 4)}`
+    ).toBe(-1);
   });
   expect(errors).toEqual([]);
 });
@@ -211,7 +242,10 @@ test('DL WEBM keeps an odd frame size and every frame of a longer PNG ugoira', a
 });
 
 // The odd fixture, as in e2e-firefox/downloads.test.mjs, where 16x16 is too small for Firefox's H.264 encoder.
-test('DL MP4 encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay', async ({ context, serviceWorker }) => {
+test('DL MP4 encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay', async ({
+  context,
+  serviceWorker
+}) => {
   const errors = collectErrors(context);
   await context.unrouteAll();
   await mockPixiv(context, ugoiraRoutes({ odd: true }));
@@ -262,7 +296,10 @@ for (const { label, mime, extension } of [
   { label: 'DL MKV', mime: 'video/x-matroska', extension: '.mkv' },
   { label: 'DL MOV', mime: 'video/quicktime', extension: '.mov' }
 ]) {
-  test(`${label} encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay`, async ({ context, serviceWorker }) => {
+  test(`${label} encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay`, async ({
+    context,
+    serviceWorker
+  }) => {
     const errors = collectErrors(context);
     await context.unrouteAll();
     await mockPixiv(context, ugoiraRoutes({ odd: true }));

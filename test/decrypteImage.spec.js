@@ -34,7 +34,17 @@ beforeEach(async () => {
   imageLoads = true;
   encoded = new Blob(['decrypted'], { type: 'image/png' });
   // What the api serves: the page with its columns shuffled.
-  const scrambled = await ImageDecrypte(original, 4, page.width, page.height, page.gridsize, page.gridsize, decrypteKey, page.key, false);
+  const scrambled = await ImageDecrypte(
+    original,
+    4,
+    page.width,
+    page.height,
+    page.gridsize,
+    page.gridsize,
+    decrypteKey,
+    page.key,
+    false
+  );
   context = {
     drawImage: vi.fn(),
     getImageData: vi.fn(() => ({ data: scrambled })),
@@ -70,16 +80,18 @@ test('resolves an object url by default', async () => {
 test('rejects when the scrambled image cannot be loaded', async () => {
   imageLoads = false;
 
-  await expect(decrypteImage(page, new Blob(['not an image']), 'blob'))
-    .rejects.toThrow("Couldn't load the encrypted image");
+  await expect(decrypteImage(page, new Blob(['not an image']), 'blob')).rejects.toThrow(
+    "Couldn't load the encrypted image"
+  );
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:encrypted');
 });
 
 test('rejects when the canvas cannot be encoded', async () => {
   encoded = null;
 
-  await expect(decrypteImage(page, new Blob(['scrambled']), 'blob'))
-    .rejects.toThrow("Couldn't encode the decrypted image");
+  await expect(decrypteImage(page, new Blob(['scrambled']), 'blob')).rejects.toThrow(
+    "Couldn't encode the decrypted image"
+  );
 });
 
 test('rejects when painting the image throws', async () => {

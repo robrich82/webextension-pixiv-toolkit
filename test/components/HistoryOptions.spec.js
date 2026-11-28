@@ -33,8 +33,7 @@ describe('HistoryOptions', () => {
 
   test('the import progress dialog is persistent, as a boolean', () => {
     const wrapper = mountOption(HistoryOptions, { browserItems });
-    const dialog = wrapper.findAllComponents({ name: 'VDialog' })
-      .find(d => String(d.props('width')) === '250');
+    const dialog = wrapper.findAllComponents({ name: 'VDialog' }).find(d => String(d.props('width')) === '250');
 
     expect(dialog.props('persistent')).toBe(true);
   });
@@ -126,14 +125,23 @@ describe('HistoryOptions', () => {
    */
   describe('against the background history service', () => {
     const entry = (id, visited_at) => ({
-      uid: `pixiv_illust:${id}`, title: `Work ${id}`, url: `https://www.pixiv.net/artworks/${id}`,
-      cover: '', type: 'pixiv_illust', r: false, visited_at
+      uid: `pixiv_illust:${id}`,
+      title: `Work ${id}`,
+      url: `https://www.pixiv.net/artworks/${id}`,
+      cover: '',
+      type: 'pixiv_illust',
+      r: false,
+      visited_at
     });
     const legacy = (id, viewed_at) => ({
-      id: String(id), title: `Old ${id}`, type: 0, r: false, images: { thumb: '' }, viewed_at
+      id: String(id),
+      title: `Old ${id}`,
+      type: 0,
+      r: false,
+      images: { thumb: '' },
+      viewed_at
     });
-    const storedUids = async () =>
-      (await Db.getDb().historyRepo().getItems({ page: 1, count: 2000 })).map(i => i.uid);
+    const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 2000 })).map(i => i.uid);
 
     // Captures the file input importVisitHistory creates; the returned
     // function "picks" a file with `contents` and waits for the import.
@@ -172,7 +180,9 @@ describe('HistoryOptions', () => {
       HistoryRepo.instance = undefined;
 
       const app = Application.createApp();
-      browser.runtime.onMessage.addListener((message, sender, sendResponse) => app.onMessage(message, sender, sendResponse));
+      browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
+        app.onMessage(message, sender, sendResponse)
+      );
 
       window.confirm = vi.fn(() => true);
       window.alert = vi.fn();
@@ -293,7 +303,9 @@ describe('HistoryOptions', () => {
       });
 
       test('downloads every entry, newest visit first, without database ids', async () => {
-        await Db.getDb().historyRepo().importItems([entry(1, 100), entry(2, 300), entry(3, 200)]);
+        await Db.getDb()
+          .historyRepo()
+          .importItems([entry(1, 100), entry(2, 300), entry(3, 200)]);
         const download = captureDownload();
         const wrapper = shallowMountOption(HistoryOptions, { browserItems });
 
@@ -309,7 +321,9 @@ describe('HistoryOptions', () => {
       });
 
       test('an exported file imports back to the same history', async () => {
-        await Db.getDb().historyRepo().importItems([entry(1, 100), { ...entry(2, 300), downloaded_at: 250, r: true }]);
+        await Db.getDb()
+          .historyRepo()
+          .importItems([entry(1, 100), { ...entry(2, 300), downloaded_at: 250, r: true }]);
         const before = await Db.getDb().historyRepo().exportItems();
         const download = captureDownload();
         const wrapper = shallowMountOption(HistoryOptions, { browserItems });
@@ -336,7 +350,9 @@ describe('HistoryOptions', () => {
     });
 
     test('Clear empties the history the History page reads', async () => {
-      await Db.getDb().historyRepo().importItems([entry(1, 100), entry(2, 200)]);
+      await Db.getDb()
+        .historyRepo()
+        .importItems([entry(1, 100), entry(2, 200)]);
       const wrapper = shallowMountOption(HistoryOptions, { browserItems });
       wrapper.vm.confirmDialog = true;
 

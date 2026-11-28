@@ -1,7 +1,6 @@
 import NameFormatter from '../src/modules/Util/NameFormatter';
 
-const format = (rule, context = {}, fallback) =>
-  NameFormatter.getFormatter({ context }).format(rule, fallback);
+const format = (rule, context = {}, fallback) => NameFormatter.getFormatter({ context }).format(rule, fallback);
 
 describe('meta placeholders', () => {
   test('substitutes a placeholder from the context', () => {
@@ -9,8 +8,7 @@ describe('meta placeholders', () => {
   });
 
   test('substitutes several placeholders in one rule', () => {
-    expect(format('{id}_{title}', { illustId: '12345', illustTitle: 'sunset' }))
-      .toBe('12345_sunset');
+    expect(format('{id}_{title}', { illustId: '12345', illustTitle: 'sunset' })).toBe('12345_sunset');
   });
 
   test('leaves an unknown placeholder verbatim', () => {
@@ -41,8 +39,7 @@ describe('meta placeholders', () => {
   test('does not re-expand a placeholder that came from a meta value', () => {
     // A work title containing "{id}" must survive as literal text. The offset
     // bookkeeping in format() exists for this case.
-    expect(format('{title}_{id}', { illustTitle: '{id}', illustId: '99' }))
-      .toBe('{id}_99');
+    expect(format('{title}_{id}', { illustTitle: '{id}', illustId: '99' })).toBe('{id}_99');
   });
 });
 
@@ -59,7 +56,7 @@ describe('illegal characters', () => {
     ['hash', 'a#b'],
     ['dollar', 'a$b'],
     ['ampersand', 'a&b'],
-    ['single quote', 'a\'b'],
+    ['single quote', "a'b"]
   ])('replaces %s with an underscore', (_name, title) => {
     expect(format('{title}', { illustTitle: title })).toBe('a_b');
   });
@@ -75,15 +72,13 @@ describe('illegal characters', () => {
   test('a slash inside a meta value becomes an underscore, not a directory', () => {
     // The rule is split on separators *before* substitution, so a slash
     // arriving via a work title cannot escape into a parent directory.
-    expect(format('{title}', { illustTitle: '../../etc/passwd' }))
-      .toBe('.._.._etc_passwd');
+    expect(format('{title}', { illustTitle: '../../etc/passwd' })).toBe('.._.._etc_passwd');
   });
 
   test('strips trailing dots from a title', () => {
     // Windows (and Chrome's downloads API on any OS) rejects a filename
     // ending in a dot or space, failing the save with no visible error.
-    expect(format('{title}', { illustTitle: 'クリスマスのJ〇ちゃん達は...' }))
-      .toBe('クリスマスのJ〇ちゃん達は');
+    expect(format('{title}', { illustTitle: 'クリスマスのJ〇ちゃん達は...' })).toBe('クリスマスのJ〇ちゃん達は');
   });
 
   test('strips trailing whitespace from a title', () => {
@@ -99,8 +94,7 @@ describe('illegal characters', () => {
   });
 
   test('strips emoji that Firefox rejects as an illegal download filename', () => {
-    expect(format('{title}', { illustTitle: 'サンプルタイトルです👯‍♀️🐰💛' }))
-      .toBe('サンプルタイトルです');
+    expect(format('{title}', { illustTitle: 'サンプルタイトルです👯‍♀️🐰💛' })).toBe('サンプルタイトルです');
   });
 
   test('strips a standalone variation selector left after removing an emoji', () => {
@@ -110,13 +104,11 @@ describe('illegal characters', () => {
 
 describe('directory rules', () => {
   test('keeps a separator that is part of the rule', () => {
-    expect(format('{author}/{id}', { userName: 'artist', illustId: '12345' }))
-      .toBe('artist/12345');
+    expect(format('{author}/{id}', { userName: 'artist', illustId: '12345' })).toBe('artist/12345');
   });
 
   test('normalises a backslash separator to a forward slash', () => {
-    expect(format('{author}\\{id}', { userName: 'artist', illustId: '12345' }))
-      .toBe('artist/12345');
+    expect(format('{author}\\{id}', { userName: 'artist', illustId: '12345' })).toBe('artist/12345');
   });
 
   test('collapses repeated separators', () => {
@@ -130,8 +122,7 @@ describe('directory rules', () => {
   test('truncates each path segment to 200 characters', () => {
     const long = 'x'.repeat(250);
 
-    expect(format('{title}/{id}', { illustTitle: long, illustId: '1' }))
-      .toBe('x'.repeat(200) + '/1');
+    expect(format('{title}/{id}', { illustTitle: long, illustId: '1' })).toBe('x'.repeat(200) + '/1');
   });
 });
 
@@ -169,8 +160,7 @@ describe('fallback', () => {
   });
 
   test('a segment that formats to nothing becomes "undefined"', () => {
-    expect(format('{title}/{id}', { illustTitle: '', illustId: '1' }))
-      .toBe('undefined/1');
+    expect(format('{title}/{id}', { illustTitle: '', illustId: '1' })).toBe('undefined/1');
   });
 
   test('a rule of only separators falls back to a timestamped name', () => {

@@ -6,12 +6,18 @@
         <a :href="data.url" target="_blank">{{ data.url }}</a> <v-icon size="small">mdi-open-in-new</v-icon>
       </div>
       <div class="download-task__progress" :title="(processProgress > 0 ? processProgress : downloadProgress) + '%'">
-        <v-progress-linear v-if="processProgress == 0" v-model="downloadProgress" color="primary" height="5"></v-progress-linear>
+        <v-progress-linear
+          v-if="processProgress == 0"
+          v-model="downloadProgress"
+          color="primary"
+          height="5"
+        ></v-progress-linear>
         <v-progress-linear v-else v-model="processProgress" color="primary" height="5"></v-progress-linear>
       </div>
       <div class="download-task__section">
         <div class="download-task__state" :title="failureReason || undefined">
-          {{ readableState(data.state) }}<span v-if="failureReason" class="download-task__error">: {{ failureReason }}</span>
+          {{ readableState(data.state)
+          }}<span v-if="failureReason" class="download-task__error">: {{ failureReason }}</span>
         </div>
         <div class="download-task__actions">
           <slot name="actions"></slot>
@@ -51,14 +57,14 @@ export default {
 
     tag: {
       type: String,
-      default: 'Untagged',
-    },
+      default: 'Untagged'
+    }
   },
 
   data() {
     return {
       //
-    }
+    };
   },
 
   computed: {
@@ -99,11 +105,11 @@ export default {
         case 99:
           return 'Processing';
         default:
-          return 'Unkown'
+          return 'Unkown';
       }
     }
   }
-}
+};
 </script>
 
 <style lang="scss">

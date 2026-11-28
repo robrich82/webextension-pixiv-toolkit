@@ -54,8 +54,8 @@ export function jobsFor(paths) {
     for (const job of rule ? rule[1] : JOBS) needed.add(job);
   }
   // The E2E jobs test the build job's artifacts.
-  if (E2E.some((job) => needed.has(job))) needed.add('build');
-  return Object.fromEntries(JOBS.map((job) => [job, needed.has(job)]));
+  if (E2E.some(job => needed.has(job))) needed.add('build');
+  return Object.fromEntries(JOBS.map(job => [job, needed.has(job)]));
 }
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -78,7 +78,7 @@ function changedFiles() {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const every = Object.fromEntries(JOBS.map((job) => [job, true]));
+  const every = Object.fromEntries(JOBS.map(job => [job, true]));
   let jobs;
   if (process.argv.includes('--all')) {
     jobs = every;

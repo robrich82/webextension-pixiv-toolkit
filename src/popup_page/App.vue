@@ -2,7 +2,9 @@
   <div id="popup">
     <div class="top-header">
       <h1><span>Pixiv</span>Toolkit</h1>
-      <a href="#" @click="openGithub" class="starit"><img src="../options_page/assets/github.svg">{{ tl('_star_it') }} !</a>
+      <a href="#" @click="openGithub" class="starit"
+        ><img src="../options_page/assets/github.svg" />{{ tl('_star_it') }} !</a
+      >
     </div>
     <div class="host-permissions-notice" v-if="hostPermissionsMissing">
       <p>{{ tl('_host_permissions_missing') }}</p>
@@ -29,17 +31,14 @@
       <h2>{{ tl('_number_of_works_downloaded') }}</h2>
     </div>
     <div class="body">
-      <div class="card"
-        v-html="totalDownloaded">
-      </div>
+      <div class="card" v-html="totalDownloaded"></div>
       <div class="work-info" v-if="properties">
         <div class="header">
           <h2>{{ tl('_infomation_of_current_work') }}</h2>
         </div>
         <div class="card">
           <ul>
-            <li class="work-info__entity" v-for="property in displayProperties"
-              :key="property">
+            <li class="work-info__entity" v-for="property in displayProperties" :key="property">
               <span v-if="properties[property] !== undefined">
                 <span class="work-info__property">{{ tl(property) }}</span>
                 <strong class="work-info__proerty-value">{{ stripTags(properties[property]) }}</strong>
@@ -53,32 +52,39 @@
 </template>
 
 <script>
-import SuperMixin from "@/mixins/SuperMixin";
-import HostPermissionsMixin from "@/mixins/HostPermissionsMixin";
-import browser from "@/modules/Extension/browser";
+import SuperMixin from '@/mixins/SuperMixin';
+import HostPermissionsMixin from '@/mixins/HostPermissionsMixin';
+import browser from '@/modules/Extension/browser';
 
 export default {
-  mixins: [
-    SuperMixin,
-    HostPermissionsMixin
-  ],
+  mixins: [SuperMixin, HostPermissionsMixin],
 
   data() {
     return {
       displayProperties: [
-        'id', 'title', 'comment', 'description', 'createDate', 'uploadDate', 'type',
-        'bookmarkCount', 'likeCount', 'responseCount', 'viewCount'
+        'id',
+        'title',
+        'comment',
+        'description',
+        'createDate',
+        'uploadDate',
+        'type',
+        'bookmarkCount',
+        'likeCount',
+        'responseCount',
+        'viewCount'
       ],
 
       properties: null,
 
-      downloadManagerOpenning: false,
-    }
+      downloadManagerOpenning: false
+    };
   },
 
   computed: {
     totalDownloaded() {
-      let count = parseInt(this.browserItems.statIllustDownloaded) +
+      let count =
+        parseInt(this.browserItems.statIllustDownloaded) +
         parseInt(this.browserItems.statUgoiraDownloaded) +
         parseInt(this.browserItems.statMangaDownloaded) +
         parseInt(this.browserItems.statNovelDownloaded) +
@@ -95,26 +101,29 @@ export default {
     /**
      * Fetch the current active tab
      */
-    browser.tabs.query({
-      active: true,
-      currentWindow: true
-    }, tabs => {
-      if (!tabs[0].url || !/^https?:\/{2}www\.pixiv\.net/.test(tabs[0].url)) {
-        return;
+    browser.tabs.query(
+      {
+        active: true,
+        currentWindow: true
+      },
+      tabs => {
+        if (!tabs[0].url || !/^https?:\/{2}www\.pixiv\.net/.test(tabs[0].url)) {
+          return;
+        }
+
+        let port = browser.tabs.connect(tabs[0].id, {
+          name: 'popup'
+        });
+
+        port.onMessage.addListener(message => {
+          self.properties = message.info;
+        });
+
+        port.postMessage({
+          type: 'fetch-info'
+        });
       }
-
-      let port = browser.tabs.connect(tabs[0].id, {
-        name: 'popup'
-      });
-
-      port.onMessage.addListener(message => {
-        self.properties = message.info;
-      });
-
-      port.postMessage({
-        type: 'fetch-info'
-      });
-    });
+    );
   },
 
   methods: {
@@ -150,10 +159,12 @@ export default {
       this.downloadManagerOpenning = true;
 
       try {
-        const tab = await browser.runtime.sendMessage({
-          to: 'ws',
-          action: 'download:getDownloadManagerTab'
-        }).catch(() => undefined);
+        const tab = await browser.runtime
+          .sendMessage({
+            to: 'ws',
+            action: 'download:getDownloadManagerTab'
+          })
+          .catch(() => undefined);
 
         if (tab) {
           await browser.windows.update(tab.windowId, { focused: true });
@@ -173,11 +184,17 @@ export default {
       browser.runtime.reload();
     }
   }
-}
+};
 </script>
 
 <style lang="scss">
-html, body, div, h1, h2, ul, li {
+html,
+body,
+div,
+h1,
+h2,
+ul,
+li {
   margin: 0;
   padding: 0;
 }
@@ -194,7 +211,7 @@ body {
     position: relative;
     margin: auto -20px;
     padding: 20px;
-    background: #0097FA;
+    background: #0097fa;
 
     h1 {
       font-weight: 500;
@@ -280,7 +297,7 @@ body {
       box-shadow: 0 0 2px rgba(0, 0, 0, 0.3);
 
       &:hover {
-      box-shadow: 0 0 3px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 0 3px rgba(0, 0, 0, 0.3);
       }
     }
   }
@@ -347,7 +364,8 @@ body {
 }
 
 .work-info {
-  ul, li {
+  ul,
+  li {
     list-style: none;
   }
 

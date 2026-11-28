@@ -1,11 +1,11 @@
-import AbstractService from "./AbstractService";
-import browser from "@/modules/Extension/browser";
-import DownloadAdapter from "../modules/DownloadAdapter";
-import DownloadManager from "../modules/DownloadManager";
-import MimeType from "@/modules/Util/MimeType";
+import AbstractService from './AbstractService';
+import browser from '@/modules/Extension/browser';
+import DownloadAdapter from '../modules/DownloadAdapter';
+import DownloadManager from '../modules/DownloadManager';
+import MimeType from '@/modules/Util/MimeType';
 import PageResourceFactory from '@/modules/PageResource/Factory';
-import DownloadTaskExistsError from "@/errors/DownloadTaskExistsError";
-import DownloadTaskNotFoundError from "@/errors/DownloadTaskNotFoundError";
+import DownloadTaskExistsError from '@/errors/DownloadTaskExistsError';
+import DownloadTaskNotFoundError from '@/errors/DownloadTaskNotFoundError';
 
 /**
  * @class Download service
@@ -35,7 +35,7 @@ class DownloadService extends AbstractService {
   }
 
   checkReady() {
-    return this.downloadManager ? true :  false;
+    return this.downloadManager ? true : false;
   }
 
   /**
@@ -55,12 +55,11 @@ class DownloadService extends AbstractService {
     }
 
     if (data) {
-      downloadOptions.url = URL.createObjectURL(new Blob(
-        [new Uint8Array(data).buffer],
-        {
+      downloadOptions.url = URL.createObjectURL(
+        new Blob([new Uint8Array(data).buffer], {
           type: MimeType.getFileMimeType(downloadOptions.filename)
-        }
-      ));
+        })
+      );
     } else {
       downloadOptions.url = url;
     }
@@ -139,15 +138,17 @@ class DownloadService extends AbstractService {
       cover: pageResource.getCover(),
       url: pageResource.getUrl(),
       type: pageResource.getType(),
-      r: pageResource.getR(),
+      r: pageResource.getR()
     };
 
     downloadTask.addListener('complete', () => {
-      browser.runtime.sendMessage({
-        to: 'ws',
-        action: 'history:itemDownload',
-        args: { ...item, downloaded_at: Math.floor(Date.now() / 1000) }
-      }).catch(error => console.error(`Could not record download history for ${item.uid}`, error));
+      browser.runtime
+        .sendMessage({
+          to: 'ws',
+          action: 'history:itemDownload',
+          args: { ...item, downloaded_at: Math.floor(Date.now() / 1000) }
+        })
+        .catch(error => console.error(`Could not record download history for ${item.uid}`, error));
     });
   }
 
@@ -167,7 +168,7 @@ class DownloadService extends AbstractService {
     let key = '';
 
     switch (type) {
-      case "PIXIV_UGOIRA":
+      case 'PIXIV_UGOIRA':
         key = 'statUgoiraDownloaded';
         break;
       case 'PIXIV_ILLUST':
@@ -193,7 +194,7 @@ class DownloadService extends AbstractService {
   }
 
   showInFolder(downloadId) {
-    browser.downloads.show(downloadId)
+    browser.downloads.show(downloadId);
   }
 
   async checkIfDownloadManagerOpened() {
@@ -203,7 +204,7 @@ class DownloadService extends AbstractService {
       result: window.__CURRENT_ACTIVE_DM__,
       data: {
         tabId: tab.id,
-        windowId: tab.windowId,
+        windowId: tab.windowId
       }
     };
   }

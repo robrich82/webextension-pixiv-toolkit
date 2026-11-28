@@ -1,5 +1,5 @@
-import GlobalSettings from "@/modules/GlobalSettings";
-import { FanboxPostDownloadTask as PostDownloadTask } from "@/options_page/modules/DownloadTasks";
+import GlobalSettings from '@/modules/GlobalSettings';
+import { FanboxPostDownloadTask as PostDownloadTask } from '@/options_page/modules/DownloadTasks';
 /** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
 /** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
 
@@ -63,12 +63,14 @@ class PostAdapter {
       selectedIndexes: options.selectedIndexes,
       renameRule: this.settings.fanboxPostRenameRule,
       renameImageRule: this.settings.fanboxPostRenameImageRule,
-      pageNumberStartWithOne: this.settings.fanboxPostPageNumberStartWithOne === -2 ?
-                              this.settings.globalTaskPageNumberStartWithOne :
-                              this.settings.fanboxPostPageNumberStartWithOne,
-      pageNumberLength: this.settings.fanboxPostPageNumberLength === -2 ?
-                        this.settings.globalTaskPageNumberLength :
-                        this.settings.fanboxPostPageNumberLength,
+      pageNumberStartWithOne:
+        this.settings.fanboxPostPageNumberStartWithOne === -2
+          ? this.settings.globalTaskPageNumberStartWithOne
+          : this.settings.fanboxPostPageNumberStartWithOne,
+      pageNumberLength:
+        this.settings.fanboxPostPageNumberLength === -2
+          ? this.settings.globalTaskPageNumberLength
+          : this.settings.fanboxPostPageNumberLength,
       context: this.context
     });
   }

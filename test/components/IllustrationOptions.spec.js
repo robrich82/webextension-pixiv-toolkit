@@ -89,7 +89,7 @@ describe('IllustrationOptions', () => {
 
   test.each([
     [0, '_rename_illustration.message'],
-    [1, '_rename_illustration_image.message'],
+    [1, '_rename_illustration_image.message']
   ])('clicking list item %i opens the "%s" rename dialog', async (index, title) => {
     const wrapper = mountOption(IllustrationOptions, { browserItems });
     const dialogs = wrapper.findAllComponents(RenameDialog);

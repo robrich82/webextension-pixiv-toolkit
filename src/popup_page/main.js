@@ -15,13 +15,13 @@ browser.storage.local.get(null, items => {
     data() {
       return {
         appSettings: items
-      }
+      };
     },
 
     beforeMount() {
       let vm = this;
 
-      browser.storage.onChanged.addListener((items) => {
+      browser.storage.onChanged.addListener(items => {
         for (let key in items) {
           vm.appSettings[key] = items[key].newValue;
         }

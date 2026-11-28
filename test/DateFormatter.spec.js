@@ -39,7 +39,7 @@ describe('getDefault validation', () => {
     ['a non-date string', 'not a date'],
     ['an empty string', ''],
     ['undefined', undefined],
-    ['null', null],
+    ['null', null]
   ])('rejects %s', (_name, date) => {
     expect(() => DateFormatter.getDefault(date)).toThrow('Invalid date time');
   });

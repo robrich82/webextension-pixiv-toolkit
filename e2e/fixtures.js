@@ -59,7 +59,8 @@ async function openPanel(context, url) {
 async function waitForDownloads(serviceWorker, count) {
   const search = () => serviceWorker.evaluate(() => chrome.downloads.search({}));
 
-  await expect.poll(async () => (await search()).map(item => item.error || item.state), { timeout: 20000 })
+  await expect
+    .poll(async () => (await search()).map(item => item.error || item.state), { timeout: 20000 })
     .toEqual(Array(count).fill('complete'));
 
   return search();
@@ -85,10 +86,11 @@ async function recordSaveNames(serviceWorker) {
     self.saveNames = {};
     const download = chrome.downloads.download.bind(chrome.downloads);
 
-    chrome.downloads.download = (options, callback) => download(options, downloadId => {
-      self.saveNames[downloadId] = options.filename;
-      callback?.(downloadId);
-    });
+    chrome.downloads.download = (options, callback) =>
+      download(options, downloadId => {
+        self.saveNames[downloadId] = options.filename;
+        callback?.(downloadId);
+      });
   });
 }
 
@@ -118,28 +120,31 @@ async function decodeMedia(context, file, mime) {
   await page.goto('about:blank');
 
   try {
-    return await page.evaluate(async ({ base64, mime }) => {
-      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    return await page.evaluate(
+      async ({ base64, mime }) => {
+        const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
 
-      if (mime.startsWith('image/')) {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
+        if (mime.startsWith('image/')) {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
 
-        return { width: image.naturalWidth, height: image.naturalHeight };
-      }
+          return { width: image.naturalWidth, height: image.naturalHeight };
+        }
 
-      const video = document.createElement('video');
-      video.muted = true;
-      video.src = url;
-      await new Promise((resolve, reject) => {
-        video.onloadeddata = resolve;
-        video.onerror = () => reject(new Error(`Can't decode ${mime}: ${video.error?.message}`));
-      });
+        const video = document.createElement('video');
+        video.muted = true;
+        video.src = url;
+        await new Promise((resolve, reject) => {
+          video.onloadeddata = resolve;
+          video.onerror = () => reject(new Error(`Can't decode ${mime}: ${video.error?.message}`));
+        });
 
-      return { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
-    }, { base64: fs.readFileSync(file).toString('base64'), mime });
+        return { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
+      },
+      { base64: fs.readFileSync(file).toString('base64'), mime }
+    );
   } finally {
     await page.close();
   }
@@ -158,7 +163,12 @@ async function decodeApngFrames(context, serviceWorker, file) {
   try {
     return await page.evaluate(async base64 => {
       const data = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const decoder = new ImageDecoder({ data, type: 'image/png', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const decoder = new ImageDecoder({
+        data,
+        type: 'image/png',
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none'
+      });
       await decoder.tracks.ready;
       const frames = [];
 
@@ -230,36 +240,38 @@ async function extensionWorker(context) {
   try {
     return await registered;
   } catch (error) {
-    throw new Error(`the extension's service worker never started (waited ${Date.now() - started}ms)`, { cause: error });
+    throw new Error(`the extension's service worker never started (waited ${Date.now() - started}ms)`, {
+      cause: error
+    });
   }
 }
 
 const test = base.extend({
   // Chromium writes its indexed ruleset into the unpacked extension's _metadata on load. Workers sharing one
   // build race on it, and the loser runs without the extension (#400), so each worker loads its own copy.
-  extensionPath: [async ({}, use) => {
-    if (!fs.existsSync(path.join(EXTENSION_PATH, 'manifest.json'))) {
-      throw new Error(`No extension build at ${EXTENSION_PATH}; run \`mise run build\` first.`);
-    }
+  extensionPath: [
+    async ({}, use) => {
+      if (!fs.existsSync(path.join(EXTENSION_PATH, 'manifest.json'))) {
+        throw new Error(`No extension build at ${EXTENSION_PATH}; run \`mise run build\` first.`);
+      }
 
-    const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-e2e-extension-'));
-    fs.cpSync(EXTENSION_PATH, copy, {
-      recursive: true,
-      filter: source => path.relative(EXTENSION_PATH, source) !== '_metadata'
-    });
+      const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-e2e-extension-'));
+      fs.cpSync(EXTENSION_PATH, copy, {
+        recursive: true,
+        filter: source => path.relative(EXTENSION_PATH, source) !== '_metadata'
+      });
 
-    await use(copy);
-    fs.rmSync(copy, { recursive: true, force: true });
-  }, { scope: 'worker' }],
+      await use(copy);
+      fs.rmSync(copy, { recursive: true, force: true });
+    },
+    { scope: 'worker' }
+  ],
 
   context: async ({ extensionPath }, use) => {
     const context = await chromium.launchPersistentContext('', {
       // Full Chromium: the default headless shell can't load extensions.
       channel: 'chromium',
-      args: [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`
-      ]
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`]
     });
 
     // The serviceWorker fixture reads the worker synchronously, so make sure
@@ -269,9 +281,12 @@ const test = base.extend({
     // The fresh install writes the default settings asynchronously (stamping
     // `version`). A page opened before then misses them, and they can land on
     // top of settings a test seeds (#241).
-    await expect.poll(() => worker.evaluate(() =>
-      chrome.storage.local.get('version').then(items => items.version)
-    ), { message: 'the install never wrote the default settings', timeout: SETUP_TIMEOUT }).toBeTruthy();
+    await expect
+      .poll(() => worker.evaluate(() => chrome.storage.local.get('version').then(items => items.version)), {
+        message: 'the install never wrote the default settings',
+        timeout: SETUP_TIMEOUT
+      })
+      .toBeTruthy();
 
     await use(context);
     await context.close();
@@ -287,6 +302,16 @@ const test = base.extend({
 });
 
 module.exports = {
-  test, expect, mockPixiv, collectErrors, openPanel, waitForDownloads,
-  seedSettings, seedHistory, recordSaveNames, savedFiles, decodeMedia, decodeApngFrames
+  test,
+  expect,
+  mockPixiv,
+  collectErrors,
+  openPanel,
+  waitForDownloads,
+  seedSettings,
+  seedHistory,
+  recordSaveNames,
+  savedFiles,
+  decodeMedia,
+  decodeApngFrames
 };

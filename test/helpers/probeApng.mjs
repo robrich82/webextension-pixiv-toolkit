@@ -49,7 +49,11 @@ export function probeApng(bytes) {
 
   const types = chunks.map(chunk => chunk.type);
 
-  if (types[0] !== 'IHDR' || types.at(-1) !== 'IEND' || (types.includes('acTL') && types.indexOf('acTL') > types.indexOf('IDAT'))) {
+  if (
+    types[0] !== 'IHDR' ||
+    types.at(-1) !== 'IEND' ||
+    (types.includes('acTL') && types.indexOf('acTL') > types.indexOf('IDAT'))
+  ) {
     throw new Error(`Chunks out of order: ${types.join(' ')}`);
   }
 
@@ -60,8 +64,10 @@ export function probeApng(bytes) {
   const bpp = { 2: 3, 6: 4 }[colorType];
 
   if (ihdr[8] !== 8 || !bpp || ihdr[10] || ihdr[11] || ihdr[12]) {
-    throw new Error(`Unsupported IHDR: depth ${ihdr[8]}, colour type ${colorType}, ` +
-      `compression ${ihdr[10]}, filter ${ihdr[11]}, interlace ${ihdr[12]}`);
+    throw new Error(
+      `Unsupported IHDR: depth ${ihdr[8]}, colour type ${colorType}, ` +
+        `compression ${ihdr[10]}, filter ${ihdr[11]}, interlace ${ihdr[12]}`
+    );
   }
 
   const actl = chunks.find(chunk => chunk.type === 'acTL')?.body;
@@ -84,7 +90,7 @@ export function probeApng(bytes) {
         y: body.readUInt32BE(16),
         width: body.readUInt32BE(4),
         height: body.readUInt32BE(8),
-        delay: body.readUInt16BE(20) * 1000 / denominator,
+        delay: (body.readUInt16BE(20) * 1000) / denominator,
         dispose: body[24],
         blend: body[25],
         parts: []
@@ -162,7 +168,9 @@ function unfilter(data, width, height, bpp) {
       const b = row ? out[at - length] : 0;
       const c = i < bpp || !row ? 0 : out[at - length - bpp];
       const p = a + b - c;
-      const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const pa = Math.abs(p - a),
+        pb = Math.abs(p - b),
+        pc = Math.abs(p - c);
       const prediction = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter];
 
       if (prediction === undefined) {
@@ -182,9 +190,12 @@ function unfilter(data, width, height, bpp) {
  * @returns {boolean} Every frame is its colour, within JPEG's error, and opaque
  */
 export function nearColors(frames, colors) {
-  return frames.length === colors.length && frames.every((frame, i) => frame.rgba.every(
-    (value, at) => (at % 4 === 3 ? value === 255 : Math.abs(value - colors[i][at % 4]) <= 4)
-  ));
+  return (
+    frames.length === colors.length &&
+    frames.every((frame, i) =>
+      frame.rgba.every((value, at) => (at % 4 === 3 ? value === 255 : Math.abs(value - colors[i][at % 4]) <= 4))
+    )
+  );
 }
 
 /**
@@ -205,7 +216,12 @@ export function pixelAt(frame, width, x, y) {
 export const MOVING = {
   zip: new URL('../fixtures/pixiv/illust-ugoira-frames-moving.zip', import.meta.url),
   delays: [50, 70, 90, 110],
-  areas: [[0, 0, 37, 35], [6, 9, 12, 8], [13, 13, 12, 8], [20, 17, 12, 8]]
+  areas: [
+    [0, 0, 37, 35],
+    [6, 9, 12, 8],
+    [13, 13, 12, 8],
+    [20, 17, 12, 8]
+  ]
 };
 
 /**
@@ -215,8 +231,9 @@ export const MOVING = {
 export async function zipFrames(zip) {
   const frames = await JSZip.loadAsync(fs.readFileSync(zip));
 
-  return Promise.all(Object.values(frames.files).map(async file =>
-    Array.from(probeApng(await file.async('uint8array')).frames[0].rgba)));
+  return Promise.all(
+    Object.values(frames.files).map(async file => Array.from(probeApng(await file.async('uint8array')).frames[0].rgba))
+  );
 }
 
 /**

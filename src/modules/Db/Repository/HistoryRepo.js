@@ -152,7 +152,10 @@ class HistoryRepo extends AbstractRepo {
     });
 
     await this.table.db.transaction('rw', this.table, async () => {
-      let stored = await this.table.where('uid').anyOf([...byUid.keys()]).toArray();
+      let stored = await this.table
+        .where('uid')
+        .anyOf([...byUid.keys()])
+        .toArray();
 
       stored.forEach(entry => byUid.set(entry.uid, mergeEntries(entry, byUid.get(entry.uid))));
 
@@ -174,7 +177,7 @@ class HistoryRepo extends AbstractRepo {
       cover: item.cover,
       userName: item.userName,
       type: item.type,
-      r: item.r,
+      r: item.r
     };
 
     if (item.visited_at) {

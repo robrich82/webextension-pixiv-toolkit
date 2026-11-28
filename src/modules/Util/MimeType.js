@@ -1,17 +1,17 @@
 class MimeType {
   static types = {
-    'image/png'       : 'png',
-    'image/apng'      : 'apng',
-    'image/gif'       : 'gif',
-    'image/jpeg'      : 'jpg',
-    'image/webp'      : 'webp',
-    'text/plain'      : 'txt',
-    'text/html'       : 'html',
-    'video/webm'      : 'webm',
-    'video/mp4'       : 'mp4',
+    'image/png': 'png',
+    'image/apng': 'apng',
+    'image/gif': 'gif',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'text/plain': 'txt',
+    'text/html': 'html',
+    'video/webm': 'webm',
+    'video/mp4': 'mp4',
     'application/json': 'json',
-    'application/zip' : 'zip',
-  }
+    'application/zip': 'zip'
+  };
 
   /**
    * Some responses (e.g. Fanbox's zip attachment downloads) come back with

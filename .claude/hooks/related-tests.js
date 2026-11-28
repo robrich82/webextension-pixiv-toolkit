@@ -22,7 +22,16 @@ const READ_BY = [
   [/^src\/statics\/HISTORY_/, ['test/components/ChangeLog.spec.js']],
   [/^src\/statics\/manifest\.json$/, ['test/manifest.spec.js', 'test/releaseFirefox.spec.js']],
   [/^src\/(?!statics\/).*\.(js|vue)$/, ['test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']],
-  [/^package\.json$/, ['test/components/ChangeLog.spec.js', 'test/engines.spec.js', 'test/manifest.spec.js', 'test/onlyPnpm.spec.js', 'test/toolchainPins.spec.js']],
+  [
+    /^package\.json$/,
+    [
+      'test/components/ChangeLog.spec.js',
+      'test/engines.spec.js',
+      'test/manifest.spec.js',
+      'test/onlyPnpm.spec.js',
+      'test/toolchainPins.spec.js'
+    ]
+  ],
   [/^(scripts\/only-pnpm\.js|\.npmrc)$/, ['test/onlyPnpm.spec.js']],
   [/^pnpm-lock\.yaml$/, ['test/engines.spec.js', 'test/toolchainPins.spec.js']],
   [/^pnpm-workspace\.yaml$/, ['test/toolchainPins.spec.js']],
@@ -66,10 +75,13 @@ function vitestBin(root, config) {
   let pkg;
 
   try {
-    pkg = config === 'vite.config.mjs'
-      // pnpm installs vite-plus's own dependencies beside its real path, not under root.
-      ? require.resolve('vitest/package.json', { paths: [fs.realpathSync(path.join(root, 'node_modules', 'vite-plus'))] })
-      : path.join(root, 'node_modules', 'vitest', 'package.json');
+    pkg =
+      config === 'vite.config.mjs'
+        ? // pnpm installs vite-plus's own dependencies beside its real path, not under root.
+          require.resolve('vitest/package.json', {
+            paths: [fs.realpathSync(path.join(root, 'node_modules', 'vite-plus'))]
+          })
+        : path.join(root, 'node_modules', 'vitest', 'package.json');
   } catch (error) {
     return undefined;
   }
@@ -122,28 +134,30 @@ function run(input) {
 
   if (!vitest) {
     // Visible but non-blocking: a fresh worktree has no node_modules until `pnpm install`.
-    console.log(JSON.stringify({ systemMessage: `related-tests: skipped, no node_modules in ${root} (run pnpm install)` }));
+    console.log(
+      JSON.stringify({ systemMessage: `related-tests: skipped, no node_modules in ${root} (run pnpm install)` })
+    );
     return 0;
   }
 
-  let result = spawnSync(process.execPath, [
-    vitest,
-    'related', ...args,
-    '--run',
-    '--coverage.enabled=false',
-    '--passWithNoTests'
-  ], {
-    cwd: root,
-    encoding: 'utf8',
-    env: { ...process.env, NODE_ENV: 'test', CI: 'true' },
-    // Inside the hook's own 180s timeout, so Vitest is stopped rather than orphaned.
-    timeout: 170000,
-    maxBuffer: 16 * 1024 * 1024
-  });
+  let result = spawnSync(
+    process.execPath,
+    [vitest, 'related', ...args, '--run', '--coverage.enabled=false', '--passWithNoTests'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, NODE_ENV: 'test', CI: 'true' },
+      // Inside the hook's own 180s timeout, so Vitest is stopped rather than orphaned.
+      timeout: 170000,
+      maxBuffer: 16 * 1024 * 1024
+    }
+  );
 
   if (result.error || result.signal) {
     // Exit 1 is shown to the user without blocking; this isn't a test failure.
-    console.error(`related-tests: Vitest did not finish for ${relative} (${result.error ? result.error.code || result.error.message : result.signal})`);
+    console.error(
+      `related-tests: Vitest did not finish for ${relative} (${result.error ? result.error.code || result.error.message : result.signal})`
+    );
     return 1;
   }
 
@@ -160,7 +174,9 @@ function run(input) {
 if (require.main === module) {
   let input = '';
 
-  process.stdin.on('data', chunk => { input += chunk; });
+  process.stdin.on('data', chunk => {
+    input += chunk;
+  });
   process.stdin.on('end', () => process.exit(run(input)));
 }
 

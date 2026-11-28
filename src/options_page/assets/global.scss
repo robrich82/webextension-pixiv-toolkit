@@ -10,11 +10,11 @@ $side-width: 300px;
 }
 
 .section-block {
-    margin: 10px 0;
+  margin: 10px 0;
 
-    .v-input-first {
-        margin-top: 0;
-    }
+  .v-input-first {
+    margin-top: 0;
+  }
 }
 
 .v-list {
@@ -56,12 +56,13 @@ $side-width: 300px;
 
 .dataset-empty-notice {
   font-size: 12px;
-  font-weight: 700;;
+  font-weight: 700;
   text-align: center;
   color: #a1a1a1;
 }
 
-.v-expansion-panel, .v-card {
+.v-expansion-panel,
+.v-card {
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)) !important;
   border-radius: 10px;
   box-shadow: none;

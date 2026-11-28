@@ -35,7 +35,9 @@ describe('Application on a fanbox post', () => {
     const postId = url.split('/').pop();
     let release;
 
-    slowPosts.set(postId, reply => { release = reply; });
+    slowPosts.set(postId, reply => {
+      release = reply;
+    });
 
     const visiting = application.urlchangeHandler(url, null);
 
@@ -47,8 +49,8 @@ describe('Application on a fanbox post', () => {
     };
   };
 
-  const buttons = () => [...document.querySelectorAll('#__ptk-app .ptk__action__wrapper__body > a')]
-    .map(a => a.textContent.trim());
+  const buttons = () =>
+    [...document.querySelectorAll('#__ptk-app .ptk__action__wrapper__body > a')].map(a => a.textContent.trim());
   const sent = action => browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === action);
 
   beforeEach(async () => {

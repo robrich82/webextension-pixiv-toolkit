@@ -16,8 +16,15 @@ vi.mock('@/modules/Db/Db', () => ({
 }));
 
 const item = (id, overrides) => ({
-  id, uid: `illust:${id}`, title: `Work ${id}`, url: `https://www.pixiv.net/artworks/${id}`,
-  cover: `${id}.jpg`, type: 'pixiv_illust', r: false, visited_at: 1700000000, ...overrides
+  id,
+  uid: `illust:${id}`,
+  title: `Work ${id}`,
+  url: `https://www.pixiv.net/artworks/${id}`,
+  cover: `${id}.jpg`,
+  type: 'pixiv_illust',
+  r: false,
+  visited_at: 1700000000,
+  ...overrides
 });
 
 // Serves `pages` one call at a time, then empty pages.
@@ -40,7 +47,11 @@ const mountHistory = (browserItems = {}, locale = 'en') => {
 };
 
 const titles = wrapper => wrapper.findAll('.history-item__info-entity--blod').map(e => e.text());
-const dialogButton = (wrapper, label) => wrapper.find('v-dialog-stub').findAll('v-btn-stub').find(b => b.text() === label);
+const dialogButton = (wrapper, label) =>
+  wrapper
+    .find('v-dialog-stub')
+    .findAll('v-btn-stub')
+    .find(b => b.text() === label);
 const scroll = () => window.dispatchEvent(new Event('scroll'));
 
 describe('History', () => {
@@ -188,7 +199,11 @@ describe('History', () => {
   test('a search typed while a page is loading runs at once and drops that stale page', async () => {
     vi.useFakeTimers();
     let resolveLoad;
-    mockRepo.getItems.mockReturnValueOnce(new Promise(resolve => { resolveLoad = resolve; }));
+    mockRepo.getItems.mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveLoad = resolve;
+      })
+    );
     servePages(mockRepo.searchItems, [item(2)]);
 
     const wrapper = mountHistory();
@@ -224,7 +239,9 @@ describe('History', () => {
 
     expect(titles(wrapper)).toEqual(['Work 2', 'Work 3']);
     expect(browser.runtime.sendMessage).toHaveBeenCalledWith({
-      to: 'ws', action: 'history:deleteItem', args: { uid: 'illust:1' }
+      to: 'ws',
+      action: 'history:deleteItem',
+      args: { uid: 'illust:1' }
     });
   });
 
@@ -242,7 +259,9 @@ describe('History', () => {
 
     expect(titles(wrapper)).toEqual(['Work 1', 'Work 3']);
     expect(browser.runtime.sendMessage).toHaveBeenCalledWith({
-      to: 'ws', action: 'history:deleteItem', args: { uid: 'illust:2' }
+      to: 'ws',
+      action: 'history:deleteItem',
+      args: { uid: 'illust:2' }
     });
   });
 
@@ -320,7 +339,8 @@ describe('History', () => {
     await flushPromises();
 
     expect(wrapper.find('.history-item__thumb').element.style).toMatchObject({
-      width: `${size.width}px`, height: `${size.height}px`
+      width: `${size.width}px`,
+      height: `${size.height}px`
     });
   });
 
@@ -330,8 +350,11 @@ describe('History', () => {
     const wrapper = mountHistory({ displayWorkTypeLabel: true });
     await flushPromises();
 
-    expect(wrapper.findAll('.history-item__info-tag').map(t => t.text()))
-      .toEqual(['Pixiv Illust', '_downloaded.message', 'uncatelogued']);
+    expect(wrapper.findAll('.history-item__info-tag').map(t => t.text())).toEqual([
+      'Pixiv Illust',
+      '_downloaded.message',
+      'uncatelogued'
+    ]);
   });
 
   test.each([
@@ -343,7 +366,6 @@ describe('History', () => {
     const wrapper = mountHistory({}, locale);
     await flushPromises();
 
-    expect(wrapper.findAll('.history-item__info-entity--sub')[1].text())
-      .toBe(moment.unix(1700000000).format(format));
+    expect(wrapper.findAll('.history-item__info-entity--sub')[1].text()).toBe(moment.unix(1700000000).format(format));
   });
 });

@@ -5,38 +5,45 @@
  * @LastEditTime: 2024-08-11 17:20:18
 -->
 <template>
-  <control-panel v-if="showApp" :lastError="lastError"
+  <control-panel
+    v-if="showApp"
+    :lastError="lastError"
     :panelStyle="browserItems.downloadPanelStyle"
     :panelPosition="browserItems.downloadPanelPosition"
     :class="downloadButtonType"
   >
-    <ptk-button v-if="restricted" class="ptk__restricted" disabled
-    >{{ tl('_post_restricted') }}</ptk-button>
+    <ptk-button v-if="restricted" class="ptk__restricted" disabled>{{ tl('_post_restricted') }}</ptk-button>
     <template v-else-if="!isUgoira">
-      <ptk-button @click="download"
-      >{{ tl('_download') }}{{ generalTaskProgressText }}</ptk-button>
+      <ptk-button @click="download">{{ tl('_download') }}{{ generalTaskProgressText }}</ptk-button>
     </template>
     <template v-else>
       <ptk-button @click="download({ ugoiraConvertType: 'apng' })"
-      >{{ tl('_download_apng') }}{{ apngProgress }}</ptk-button>
+        >{{ tl('_download_apng') }}{{ apngProgress }}</ptk-button
+      >
 
       <ptk-button @click="download({ ugoiraConvertType: 'gif' })"
-      >{{ tl('_download_gif') }}{{ gifProgress }}</ptk-button>
+        >{{ tl('_download_gif') }}{{ gifProgress }}</ptk-button
+      >
 
       <ptk-button @click="download({ ugoiraConvertType: 'webm' })"
-      >{{ tl('_download_webm') }}{{ webmProgress }}</ptk-button>
+        >{{ tl('_download_webm') }}{{ webmProgress }}</ptk-button
+      >
 
       <ptk-button @click="download({ ugoiraConvertType: 'mp4' })"
-      >{{ tl('_download_mp4') }}{{ mp4Progress }}</ptk-button>
+        >{{ tl('_download_mp4') }}{{ mp4Progress }}</ptk-button
+      >
 
       <ptk-button @click="download({ ugoiraConvertType: 'mkv' })"
-      >{{ tl('_download_mkv') }}{{ mkvProgress }}</ptk-button>
+        >{{ tl('_download_mkv') }}{{ mkvProgress }}</ptk-button
+      >
 
       <ptk-button @click="download({ ugoiraConvertType: 'mov' })"
-      >{{ tl('_download_mov') }}{{ movProgress }}</ptk-button>
+        >{{ tl('_download_mov') }}{{ movProgress }}</ptk-button
+      >
 
       <ptk-button @click="download({ ugoiraConvertType: 'zip' })"
-      >{{ tl('_download_zip') }}{{ zipProgress }}</ptk-button>
+        >{{ tl('_download_zip') }}{{ zipProgress }}</ptk-button
+      >
     </template>
     <page-selector
       ref="pageSelector"
@@ -48,10 +55,9 @@
     <div class="ptk__download-added-notice" v-show="showNotice">
       {{ this.noticeMessage }}
     </div>
-    <ptk-button v-if="browserItems.showPixivOmina && resource"
-      class="ptk__pixiv-omina__btn"
-      @click="passToPixivOmina"
-    >Pixiv Omina</ptk-button>
+    <ptk-button v-if="browserItems.showPixivOmina && resource" class="ptk__pixiv-omina__btn" @click="passToPixivOmina"
+      >Pixiv Omina</ptk-button
+    >
   </control-panel>
 </template>
 
@@ -62,7 +68,7 @@ import Button from '@/content_scripts/components/Button.vue';
 import ControlPanel from '@/content_scripts/components/ControlPanel.vue';
 import PageSelector from '@/content_scripts/components/PageSelector.vue';
 import browser from '@/modules/Extension/browser';
-import AbstractResource from "@/modules/PageResource/AbstractResource";
+import AbstractResource from '@/modules/PageResource/AbstractResource';
 import DownloadTaskObserver from '../modules/DownloadTaskObserver';
 import { RuntimeError } from '@/errors';
 import moment from 'moment';
@@ -76,20 +82,20 @@ const FAILURE_TASK_STATE = -1;
 const FAILED_MARK = ' ✘';
 
 const emptyUgoiraTaskProgresses = () => ({
-  'gif': { d: 0, p: 0, active: false, failed: false },
-  'apng': { d: 0, p: 0, active: false, failed: false },
-  'webm': { d: 0, p: 0, active: false, failed: false },
-  'mp4': { d: 0, p: 0, active: false, failed: false },
-  'mkv': { d: 0, p: 0, active: false, failed: false },
-  'mov': { d: 0, p: 0, active: false, failed: false },
-  'zip': { d: 0, p: 0, active: false, failed: false }
+  gif: { d: 0, p: 0, active: false, failed: false },
+  apng: { d: 0, p: 0, active: false, failed: false },
+  webm: { d: 0, p: 0, active: false, failed: false },
+  mp4: { d: 0, p: 0, active: false, failed: false },
+  mkv: { d: 0, p: 0, active: false, failed: false },
+  mov: { d: 0, p: 0, active: false, failed: false },
+  zip: { d: 0, p: 0, active: false, failed: false }
 });
 
 export default {
   components: {
     'control-panel': ControlPanel,
     'ptk-button': Button,
-    'page-selector': PageSelector,
+    'page-selector': PageSelector
   },
 
   data() {
@@ -161,16 +167,20 @@ export default {
     },
 
     downloadButtonType() {
-      const ugoiraConverted = Object.values(this.ugoiraTaskProgresses).some(progress => progress.p === 1 && !progress.failed);
+      const ugoiraConverted = Object.values(this.ugoiraTaskProgresses).some(
+        progress => progress.p === 1 && !progress.failed
+      );
 
       return this.downloadedAt > 0 || ugoiraConverted ? 'success' : '';
     },
 
     isUgoira() {
-      return this.resource &&
+      return (
+        this.resource &&
         this.resource.context &&
         this.resource.context.type === 'Illust' &&
         this.resource.context.illustType === 2
+      );
     },
 
     apngProgress() {
@@ -272,7 +282,7 @@ export default {
             url: this.resource.getUrl(),
             type: this.resource.getType(),
             r: this.resource.getR(),
-            visited_at: moment().unix(),
+            visited_at: moment().unix()
           }
         });
 
@@ -424,7 +434,7 @@ export default {
       this.noticeMessage = message;
       this.showNotice = true;
 
-      this.noticeCloseTimeout = setTimeout(() => this.showNotice = false, 3000);
+      this.noticeCloseTimeout = setTimeout(() => (this.showNotice = false), 3000);
     },
 
     abortAdapterParse() {
@@ -446,7 +456,7 @@ export default {
       });
 
       if (!checkResponse) {
-        this.displayNotice(this.tl('_opening_download_manager'))
+        this.displayNotice(this.tl('_opening_download_manager'));
       }
 
       const response = await browser.runtime.sendMessage({
@@ -464,7 +474,7 @@ export default {
           await fnAfterOpen();
         }
       } else {
-        this.displayNotice(this.tl('_cant_open_download_manager'))
+        this.displayNotice(this.tl('_cant_open_download_manager'));
       }
     },
 
@@ -484,13 +494,15 @@ export default {
 
     getDownloadArgs({ ugoiraConvertType }) {
       // Reactive proxies throw DataCloneError in Firefox's structured clone; the JSON round-trip matches what Chrome sends.
-      return JSON.parse(JSON.stringify({
-        unpackedResource: this.resource.unpack(),
-        options: {
-          ugoiraConvertType,
-          selectedIndexes: this.selectedIndexes
-        }
-      }));
+      return JSON.parse(
+        JSON.stringify({
+          unpackedResource: this.resource.unpack(),
+          options: {
+            ugoiraConvertType,
+            selectedIndexes: this.selectedIndexes
+          }
+        })
+      );
     },
 
     async downloadWithDownloadManager({ ugoiraConvertType }) {
@@ -508,10 +520,12 @@ export default {
     },
 
     async addDownload({ ugoiraConvertType, args, pageChangeToken, redownload = false }) {
-      let response = await browser.runtime.sendMessage({
-        action: 'download:addDownload',
-        args: { ...args, options: { ...args.options, redownload } }
-      }).catch(() => undefined);
+      let response = await browser.runtime
+        .sendMessage({
+          action: 'download:addDownload',
+          args: { ...args, options: { ...args.options, redownload } }
+        })
+        .catch(() => undefined);
 
       if (response && response.result) {
         // The download manager records the download history once the task completes.
@@ -528,7 +542,8 @@ export default {
         // On a re-download, the task is still running: the download manager keeps it, and so does the button.
         if (!redownload && window.confirm(this.tl(`_the_resource_is_already_in_download_manager`))) {
           await this.ensureDownloadManagerOpen(() =>
-            this.addDownload({ ugoiraConvertType, args, pageChangeToken, redownload: true }));
+            this.addDownload({ ugoiraConvertType, args, pageChangeToken, redownload: true })
+          );
         }
       } else {
         alert(this.tl('_unknown_error') + ': ' + (response && response.errorName));
@@ -557,7 +572,7 @@ export default {
       window.location.assign(`pixiv-omina://create-download?url=${encodeURIComponent(window.location.href)}`);
     }
   }
-}
+};
 </script>
 
 <style lang="scss">
@@ -577,11 +592,11 @@ export default {
   bottom: 100px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgb(0, 150, 250, .75);
+  background: rgb(0, 150, 250, 0.75);
   color: #fff;
   font-size: 14px;
   border-radius: 999px;
-  box-shadow: 0 0 5px rgba(0, 0, 0, .3);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
   padding: 10px 15px;
 }
 

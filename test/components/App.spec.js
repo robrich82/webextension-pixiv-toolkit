@@ -55,9 +55,8 @@ const respondTo = responses => {
   });
 };
 
-const sentMessages = action => browser.runtime.sendMessage.mock.calls
-  .map(([message]) => message)
-  .filter(message => message.action === action);
+const sentMessages = action =>
+  browser.runtime.sendMessage.mock.calls.map(([message]) => message).filter(message => message.action === action);
 
 // Attached, because jsdom computes no styles for a detached element, so
 // isVisible() would miss v-show's display: none.
@@ -95,7 +94,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  mounted.splice(0).filter(wrapper => !wrapper.vm.$.isUnmounted).forEach(wrapper => wrapper.unmount());
+  mounted
+    .splice(0)
+    .filter(wrapper => !wrapper.vm.$.isUnmounted)
+    .forEach(wrapper => wrapper.unmount());
   vi.restoreAllMocks();
 });
 
@@ -111,8 +113,9 @@ describe('App page lifecycle', () => {
 
     expect(wrapper.find('.ptk__container').exists()).toBe(true);
     expect(wrapper.find('.ptk__container').classes()).toContain('success');
-    expect(sentMessages('history:itemVisit')[0].args)
-      .toEqual(expect.objectContaining({ uid: 'illust:1', title: 'Title', url: 'https://www.pixiv.net/artworks/1' }));
+    expect(sentMessages('history:itemVisit')[0].args).toEqual(
+      expect.objectContaining({ uid: 'illust:1', title: 'Title', url: 'https://www.pixiv.net/artworks/1' })
+    );
     expect(sentMessages('history:checkIfDownloaded')).toHaveLength(1);
   });
 
@@ -146,8 +149,10 @@ describe('App page lifecycle', () => {
       pageResolver: async page => `${page}-resolved.jpg`
     });
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page))
-      .toEqual(['a-resolved.jpg', 'b-resolved.jpg']);
+    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page)).toEqual([
+      'a-resolved.jpg',
+      'b-resolved.jpg'
+    ]);
   });
 
   test('a page whose preview fails stays blank, and the pages after it still resolve', async () => {
@@ -164,8 +169,11 @@ describe('App page lifecycle', () => {
       }
     });
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page))
-      .toEqual(['a-resolved.jpg', '', 'c-resolved.jpg']);
+    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page)).toEqual([
+      'a-resolved.jpg',
+      '',
+      'c-resolved.jpg'
+    ]);
     expect(console.error).toHaveBeenCalledWith('Could not load the preview of page 2', error);
   });
 
@@ -173,7 +181,10 @@ describe('App page lifecycle', () => {
     let resolveOld;
     const wrapper = await mountWithPage({
       pages: ['old-a', 'old-b'],
-      pageResolver: () => new Promise(resolve => { resolveOld = resolve; })
+      pageResolver: () =>
+        new Promise(resolve => {
+          resolveOld = resolve;
+        })
     });
 
     window.$app = { resource: fakeResource({ pages: ['new-a.jpg', 'new-b.jpg'] }) };
@@ -182,8 +193,10 @@ describe('App page lifecycle', () => {
     resolveOld('old-a-resolved.jpg');
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page))
-      .toEqual(['new-a.jpg', 'new-b.jpg']);
+    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page)).toEqual([
+      'new-a.jpg',
+      'new-b.jpg'
+    ]);
     // Nobody shows it, so it is released at once.
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('old-a-resolved.jpg');
   });
@@ -206,7 +219,12 @@ describe('App page lifecycle', () => {
 
   test('a preview that resolves after the panel unmounts is revoked, and the rest are not fetched', async () => {
     let resolveFirst;
-    const pageResolver = vi.fn(() => new Promise(resolve => { resolveFirst = resolve; }));
+    const pageResolver = vi.fn(
+      () =>
+        new Promise(resolve => {
+          resolveFirst = resolve;
+        })
+    );
     const wrapper = await mountWithPage({ pages: ['a', 'b'], pageResolver });
 
     wrapper.unmount();
@@ -221,7 +239,13 @@ describe('App page lifecycle', () => {
     const wrapper = await mountWithPage(ugoira);
 
     expect(actionLabels(wrapper)).toEqual([
-      '_download_apng', '_download_gif', '_download_webm', '_download_mp4', '_download_mkv', '_download_mov', '_download_zip'
+      '_download_apng',
+      '_download_gif',
+      '_download_webm',
+      '_download_mp4',
+      '_download_mkv',
+      '_download_mov',
+      '_download_zip'
     ]);
   });
 
@@ -270,7 +294,13 @@ describe('App page lifecycle', () => {
     await flushPromises();
 
     expect(actionLabels(wrapper)).toEqual([
-      '_download_apng', '_download_gif', '_download_webm (D:0.00%)', '_download_mp4', '_download_mkv', '_download_mov', '_download_zip'
+      '_download_apng',
+      '_download_gif',
+      '_download_webm (D:0.00%)',
+      '_download_mp4',
+      '_download_mkv',
+      '_download_mov',
+      '_download_zip'
     ]);
   });
 
@@ -287,7 +317,13 @@ describe('App page lifecycle', () => {
     await flushPromises();
 
     expect(actionLabels(wrapper)).toEqual([
-      '_download_apng', '_download_gif (D:25.00%)', '_download_webm ✔', '_download_mp4 (P:50.00%)', '_download_mkv', '_download_mov', '_download_zip'
+      '_download_apng',
+      '_download_gif (D:25.00%)',
+      '_download_webm ✔',
+      '_download_mp4 (P:50.00%)',
+      '_download_mkv',
+      '_download_mov',
+      '_download_zip'
     ]);
   });
 
@@ -316,7 +352,13 @@ describe('App page lifecycle', () => {
     await flushPromises();
 
     expect(actionLabels(wrapper)).toEqual([
-      '_download_apng', '_download_gif ✘', '_download_webm ✘', '_download_mp4 ✘', '_download_mkv', '_download_mov', '_download_zip'
+      '_download_apng',
+      '_download_gif ✘',
+      '_download_webm ✘',
+      '_download_mp4 ✘',
+      '_download_mkv',
+      '_download_mov',
+      '_download_zip'
     ]);
     // An encoder can report 100% before the save fails.
     expect(wrapper.find('.ptk__container').classes()).not.toContain('success');
@@ -372,7 +414,12 @@ describe('App on a restricted post', () => {
 
   test('the page before stops resolving its remaining pages', async () => {
     let resolveOld;
-    const pageResolver = vi.fn(() => new Promise(resolve => { resolveOld = resolve; }));
+    const pageResolver = vi.fn(
+      () =>
+        new Promise(resolve => {
+          resolveOld = resolve;
+        })
+    );
 
     await mountWithPage({ pages: ['old-a', 'old-b'], pageResolver });
     await showRestricted();
@@ -511,9 +558,8 @@ describe('App download', () => {
 
   const existsUntilRedownload = {
     'download:ensureDownloadManagerOpen': true,
-    'download:addDownload': message => (message.args.options.redownload
-      ? { result: true }
-      : { result: false, errorName: 'DownloadTaskExistsError' })
+    'download:addDownload': message =>
+      message.args.options.redownload ? { result: true } : { result: false, errorName: 'DownloadTaskExistsError' }
   };
 
   test('asks before re-adding a task that already exists', async () => {
@@ -524,8 +570,7 @@ describe('App download', () => {
     await clickAndFlush(actionButtons(wrapper)[0]);
 
     expect(confirm).toHaveBeenCalledWith('_the_resource_is_already_in_download_manager');
-    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload))
-      .toEqual([false, true]);
+    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload)).toEqual([false, true]);
   });
 
   // A cached re-download can finish between two status updates, which kept the old tick on the button throughout.
@@ -563,36 +608,51 @@ describe('App download', () => {
     await clickAndFlush(actionButtons(wrapper).find(a => a.text() === '_download_gif ✔'));
 
     expect(actionLabels(wrapper)).toEqual([
-      '_download_apng', '_download_gif (D:0.00%)', '_download_webm', '_download_mp4 ✔', '_download_mkv', '_download_mov', '_download_zip'
+      '_download_apng',
+      '_download_gif (D:0.00%)',
+      '_download_webm',
+      '_download_mp4 ✔',
+      '_download_mkv',
+      '_download_mov',
+      '_download_zip'
     ]);
   });
 
   test.each([
-    ['an ugoira format', ugoira, { type: 'PIXIV_UGOIRA', convertType: 'gif', progress: 1, processProgress: 0.5, state: -1 }, '_download_gif ✘', 1, '_download_gif (D:0.00%)'],
+    [
+      'an ugoira format',
+      ugoira,
+      { type: 'PIXIV_UGOIRA', convertType: 'gif', progress: 1, processProgress: 0.5, state: -1 },
+      '_download_gif ✘',
+      1,
+      '_download_gif (D:0.00%)'
+    ],
     ['a work', undefined, { type: 'PIXIV_ILLUST', progress: 0.5, state: -1 }, '_download ✘', 0, '_download 0.00%']
-  ])('clicking a failed %s retries it without asking', async (_, resourceOptions, status, failedLabel, index, queuedLabel) => {
-    const confirm = vi.spyOn(window, 'confirm');
-    respondTo(existsUntilRedownload);
-    const wrapper = await mountWithPage(resourceOptions);
+  ])(
+    'clicking a failed %s retries it without asking',
+    async (_, resourceOptions, status, failedLabel, index, queuedLabel) => {
+      const confirm = vi.spyOn(window, 'confirm');
+      respondTo(existsUntilRedownload);
+      const wrapper = await mountWithPage(resourceOptions);
 
-    observerPort().peer.postMessage({ downloadTasksStatus: [status] });
-    await flushPromises();
-    expect(actionLabels(wrapper)[index]).toBe(failedLabel);
+      observerPort().peer.postMessage({ downloadTasksStatus: [status] });
+      await flushPromises();
+      expect(actionLabels(wrapper)[index]).toBe(failedLabel);
 
-    await clickAndFlush(actionButtons(wrapper)[index]);
+      await clickAndFlush(actionButtons(wrapper)[index]);
 
-    expect(confirm).not.toHaveBeenCalled();
-    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload)).toEqual([true]);
-    expect(actionLabels(wrapper)[index]).toBe(queuedLabel);
-  });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(sentMessages('download:addDownload').map(message => message.args.options.redownload)).toEqual([true]);
+      expect(actionLabels(wrapper)[index]).toBe(queuedLabel);
+    }
+  );
 
   test('retrying a failed task the download manager no longer holds adds it afresh', async () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     respondTo({
       'download:ensureDownloadManagerOpen': true,
-      'download:addDownload': message => (message.args.options.redownload
-        ? { result: false, errorName: 'DownloadTaskNotFoundError' }
-        : { result: true })
+      'download:addDownload': message =>
+        message.args.options.redownload ? { result: false, errorName: 'DownloadTaskNotFoundError' } : { result: true }
     });
     const wrapper = await mountWithPage();
 
@@ -634,8 +694,7 @@ describe('App download', () => {
     await flushPromises();
     await clickAndFlush(actionButtons(wrapper)[0]);
 
-    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload))
-      .toEqual([false, true]);
+    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload)).toEqual([false, true]);
     expect(actionLabels(wrapper)).toEqual(['_download 40.00%']);
     expect(wrapper.find('.ptk__download-added-notice').isVisible()).toBe(false);
     expect(alert).not.toHaveBeenCalled();
@@ -647,9 +706,10 @@ describe('App download', () => {
     respondTo({
       'download:getDownloadManagerTab': true,
       'download:ensureDownloadManagerOpen': true,
-      'download:addDownload': message => (message.args.options.redownload
-        ? { result: false, errorName: 'Error' }
-        : { result: false, errorName: 'DownloadTaskExistsError' })
+      'download:addDownload': message =>
+        message.args.options.redownload
+          ? { result: false, errorName: 'Error' }
+          : { result: false, errorName: 'DownloadTaskExistsError' }
     });
     const wrapper = await mountWithPage();
 
@@ -686,8 +746,11 @@ describe('App download', () => {
     await flushPromises();
     await clickAndFlush(actionButtons(wrapper)[0]);
 
-    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload))
-      .toEqual([false, true, false]);
+    expect(sentMessages('download:addDownload').map(message => message.args.options.redownload)).toEqual([
+      false,
+      true,
+      false
+    ]);
     expect(alert).not.toHaveBeenCalled();
     expect(actionLabels(wrapper)).toEqual(['_download 0.00%']);
   });
@@ -744,7 +807,19 @@ describe('App download', () => {
 
   test.each([
     ['an illust', {}, ['_download 0.00%']],
-    ['an ugoira', ugoira, ['_download_apng', '_download_gif', '_download_webm', '_download_mp4', '_download_mkv', '_download_mov', '_download_zip (D:0.00%)']]
+    [
+      'an ugoira',
+      ugoira,
+      [
+        '_download_apng',
+        '_download_gif',
+        '_download_webm',
+        '_download_mp4',
+        '_download_mkv',
+        '_download_mov',
+        '_download_zip (D:0.00%)'
+      ]
+    ]
   ])("a queued 0%% on %s doesn't follow it to the next page", async (_, resourceOptions, queuedLabels) => {
     respondTo(addsDownloads);
     const wrapper = await mountWithPage(resourceOptions);
@@ -825,8 +900,12 @@ describe('App download', () => {
     adding.respond({ result: true });
     await flushPromises();
 
-    expect(sentMessages('download:addDownload').map(({ args }) => [args.unpackedResource.id, args.options.redownload]))
-      .toEqual([['A', false], ['A', true]]);
+    expect(
+      sentMessages('download:addDownload').map(({ args }) => [args.unpackedResource.id, args.options.redownload])
+    ).toEqual([
+      ['A', false],
+      ['A', true]
+    ]);
     expect(actionLabels(wrapper)).toEqual(['_download']);
   });
 
@@ -862,7 +941,6 @@ describe('App download', () => {
 
     expect(sentMessages('download:addDownload')).toHaveLength(0);
     expect(wrapper.find('.ptk__download-added-notice').isVisible()).toBe(true);
-    expect(wrapper.find('.ptk__download-added-notice').text())
-      .toBe('_cant_open_download_manager');
+    expect(wrapper.find('.ptk__download-added-notice').text()).toBe('_cant_open_download_manager');
   });
 });

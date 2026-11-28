@@ -33,7 +33,9 @@ function createDomFake() {
 
   const selection = {
     ranges: [],
-    removeAllRanges: vi.fn(() => { selection.ranges = []; }),
+    removeAllRanges: vi.fn(() => {
+      selection.ranges = [];
+    }),
     addRange: vi.fn(range => selection.ranges.push(range))
   };
 
@@ -54,7 +56,12 @@ function createDomFake() {
     })
   }));
 
-  const createRange = vi.fn(() => ({ selectedNode: undefined, selectNode: vi.fn(function (node) { this.selectedNode = node; }) }));
+  const createRange = vi.fn(() => ({
+    selectedNode: undefined,
+    selectNode: vi.fn(function (node) {
+      this.selectedNode = node;
+    })
+  }));
 
   /** What the copy saw: the selection and the document as it stood. */
   const copyCalls = [];

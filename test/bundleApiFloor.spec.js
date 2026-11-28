@@ -45,7 +45,9 @@ describe('versionAdded', () => {
   });
 
   it('refuses a feature browser-compat-data does not have', () => {
-    expect(() => versionAdded('javascript.builtins.Array.nope', 'chrome')).toThrow('has no javascript.builtins.Array.nope');
+    expect(() => versionAdded('javascript.builtins.Array.nope', 'chrome')).toThrow(
+      'has no javascript.builtins.Array.nope'
+    );
   });
 });
 
@@ -80,37 +82,52 @@ describe('newerApiUses', () => {
   it('reports a web-API static', () => {
     write('a.mjs', 'URL.canParse(u);');
 
-    expect(newerApiUses(out, { browser: 'chrome', floor: 111 })).toEqual(['a.mjs: api.URL.canParse_static (needs chrome 120)']);
+    expect(newerApiUses(out, { browser: 'chrome', floor: 111 })).toEqual([
+      'a.mjs: api.URL.canParse_static (needs chrome 120)'
+    ]);
   });
 
   it('reports a v-flag regex that Vite lowered to a RegExp call', () => {
     write('a.js', 'const r=new RegExp("[\\\\p{L}--(a)]","v"),s=new RegExp("a","gu");f(x,"v");');
 
-    expect(newerApiUses(out, { browser: 'chrome', floor: 111 })).toEqual(['a.js: javascript.builtins.RegExp.unicodeSets (needs chrome 112)']);
+    expect(newerApiUses(out, { browser: 'chrome', floor: 111 })).toEqual([
+      'a.js: javascript.builtins.RegExp.unicodeSets (needs chrome 112)'
+    ]);
   });
 
   it('reports a listed web-API instance method', () => {
     write('a.js', 'document.startViewTransition(()=>u());el.showPopover();');
 
-    expect(newerApiUses(out, { browser: 'firefox', floor: 128 })).toEqual(['a.js: api.Document.startViewTransition (needs firefox 144)']);
-    expect(newerApiUses(out, { browser: 'chrome', floor: 111 })).toEqual(['a.js: api.HTMLElement.showPopover (needs chrome 114)']);
+    expect(newerApiUses(out, { browser: 'firefox', floor: 128 })).toEqual([
+      'a.js: api.Document.startViewTransition (needs firefox 144)'
+    ]);
+    expect(newerApiUses(out, { browser: 'chrome', floor: 111 })).toEqual([
+      'a.js: api.HTMLElement.showPopover (needs chrome 114)'
+    ]);
   });
 
   it('reports a selector in a JS string', () => {
     write('a.js', 'el.querySelectorAll("details:not(:has(> summary))");');
 
-    expect(newerApiUses(out, { browser: 'firefox', floor: 115 })).toEqual(['a.js: css.selectors.has (needs firefox 121)']);
+    expect(newerApiUses(out, { browser: 'firefox', floor: 115 })).toEqual([
+      'a.js: css.selectors.has (needs firefox 121)'
+    ]);
   });
 
   it('does not read a base64 data URI as the lh unit', () => {
     write('a.css', '.a{background:url(data:image/png;base64,AAA9lh+/x9lh=);margin-top:calc(1lh / 2)}');
     write('b.css', '.b{background:url(data:image/png;base64,AAA9lh+/x9lh=)}');
 
-    expect(newerApiUses(out, { browser: 'firefox', floor: 115 })).toEqual(['a.css: css.types.length.lh (needs firefox 120)']);
+    expect(newerApiUses(out, { browser: 'firefox', floor: 115 })).toEqual([
+      'a.css: css.types.length.lh (needs firefox 120)'
+    ]);
   });
 
   it("leaves out Mediabunny's guarded transferToFixedLength", () => {
-    write('a.js', 'this.buffer=`transferToFixedLength`in this._buffer?this._buffer.transferToFixedLength(this._max):this._buffer.slice(0,this._max)');
+    write(
+      'a.js',
+      'this.buffer=`transferToFixedLength`in this._buffer?this._buffer.transferToFixedLength(this._max):this._buffer.slice(0,this._max)'
+    );
 
     expect(newerApiUses(out, { browser: 'chrome', floor: 111, guarded: [MEDIABUNNY_GUARD] })).toEqual([]);
   });

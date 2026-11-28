@@ -8,11 +8,14 @@ const { test, expect, collectErrors, waitForDownloads } = require('./fixtures');
  * @param {string} button
  */
 function settingsButton(page, row, button) {
-  return page.getByRole('listitem').filter({ hasText: row })
-    .getByRole('button', { name: button, exact: true });
+  return page.getByRole('listitem').filter({ hasText: row }).getByRole('button', { name: button, exact: true });
 }
 
-test('settings export and import round-trip without errors', async ({ context, extensionId, serviceWorker }, testInfo) => {
+test('settings export and import round-trip without errors', async ({
+  context,
+  extensionId,
+  serviceWorker
+}, testInfo) => {
   const errors = collectErrors(context);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options_page/index.html`);
@@ -37,9 +40,11 @@ test('settings export and import round-trip without errors', async ({ context, e
   ]);
   await chooser.setFiles(file);
 
-  await expect.poll(() => serviceWorker.evaluate(() =>
-    chrome.storage.local.get('mangaRenameRule').then(items => items.mangaRenameRule)
-  )).toBe('{id}_imported');
+  await expect
+    .poll(() =>
+      serviceWorker.evaluate(() => chrome.storage.local.get('mangaRenameRule').then(items => items.mangaRenameRule))
+    )
+    .toBe('{id}_imported');
   expect(errors).toEqual([]);
 });
 
@@ -71,13 +76,18 @@ test('the diagnosis page lists tracked errors without the download manager open'
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options_page/index.html#/diagnosis_messages`);
 
-  await expect(page.locator('.diagnosis-messages textarea').nth(2))
-    .toHaveValue('2026-01-01T00:00:00.000Z Error: seeded error\n');
+  await expect(page.locator('.diagnosis-messages textarea').nth(2)).toHaveValue(
+    '2026-01-01T00:00:00.000Z Error: seeded error\n'
+  );
   expect(context.pages().some(p => p.url().includes('/downloads.html'))).toBe(false);
   expect(errors).toEqual([]);
 });
 
-test("each video format offers the codecs it holds, marks the ones Chromium can't encode and stores the choice", async ({ context, extensionId, serviceWorker }) => {
+test("each video format offers the codecs it holds, marks the ones Chromium can't encode and stores the choice", async ({
+  context,
+  extensionId,
+  serviceWorker
+}) => {
   const errors = collectErrors(context);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options_page/index.html`);
@@ -103,15 +113,18 @@ test("each video format offers the codecs it holds, marks the ones Chromium can'
     await expect(options.filter({ hasText: label })).not.toContainText(unencodable);
   }
   // Whether H.265 encodes depends on the host's hardware: the mark follows the browser's answer.
-  const hevc = await page.evaluate(() => VideoEncoder.isConfigSupported({ codec: 'hvc1.1.6.L120.B0', width: 1920, height: 1080 })
-    .then(support => support.supported));
+  const hevc = await page.evaluate(() =>
+    VideoEncoder.isConfigSupported({ codec: 'hvc1.1.6.L120.B0', width: 1920, height: 1080 }).then(
+      support => support.supported
+    )
+  );
   const hevcOption = expect(options.filter({ hasText: 'H.265 (HEVC)' }));
   await (hevc ? hevcOption.not.toContainText(unencodable) : hevcOption.toContainText(unencodable));
   await options.filter({ hasText: 'VP9' }).click();
 
-  await expect.poll(() => serviceWorker.evaluate(() =>
-    chrome.storage.local.get(['ugoiraMP4Codec', 'ugoiraMOVCodec'])
-  )).toEqual({ ugoiraMP4Codec: 'vp9', ugoiraMOVCodec: 'avc' });
+  await expect
+    .poll(() => serviceWorker.evaluate(() => chrome.storage.local.get(['ugoiraMP4Codec', 'ugoiraMOVCodec'])))
+    .toEqual({ ugoiraMP4Codec: 'vp9', ugoiraMOVCodec: 'avc' });
   await expect(mp4).toContainText('VP9');
   expect(errors).toEqual([]);
 });

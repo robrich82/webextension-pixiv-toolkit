@@ -1,7 +1,7 @@
-import DownloadService from "./DownloadService";
-import SettingService from "./SettingService";
+import DownloadService from './DownloadService';
+import SettingService from './SettingService';
 
 export default {
   DownloadService,
-  SettingService,
+  SettingService
 };

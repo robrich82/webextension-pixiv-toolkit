@@ -52,12 +52,7 @@ class Downloader extends Event {
    * @param {Object} [requestOptions={}]
    * @param {CallableFunction} [beforeItemDownload]
    */
-  constructor({
-    processors = 1,
-    requestOptions = {},
-    beforeItemDownload = undefined,
-    afterItemDownload = undefined
-  }) {
+  constructor({ processors = 1, requestOptions = {}, beforeItemDownload = undefined, afterItemDownload = undefined }) {
     super();
     // Below 1 (or not a number), nothing would ever start.
     this.processors = Math.max(1, Math.floor(Number(processors)) || 1);
@@ -86,11 +81,14 @@ class Downloader extends Event {
   }
 
   dispatchProgress() {
-    this.dispatch('progress', [{
-      progress: this.progresses.reduce((previousValue, currentValue) => previousValue + currentValue, 0) / this.files.length,
-      successCount: this.successCount,
-      failCount: this.failedDownloadFiles.length
-    }]);
+    this.dispatch('progress', [
+      {
+        progress:
+          this.progresses.reduce((previousValue, currentValue) => previousValue + currentValue, 0) / this.files.length,
+        successCount: this.successCount,
+        failCount: this.failedDownloadFiles.length
+      }
+    ]);
   }
 
   finishFile() {
@@ -107,7 +105,9 @@ class Downloader extends Event {
   dispatchItemFinish(itemFinishData) {
     const listeners = (this.events['item-finish'] || []).filter(Boolean);
 
-    return Promise.all(listeners.map(listener => listener.caller.apply(listener.thisArg, [itemFinishData]))).then(() => {});
+    return Promise.all(listeners.map(listener => listener.caller.apply(listener.thisArg, [itemFinishData]))).then(
+      () => {}
+    );
   }
 
   /**
@@ -192,7 +192,7 @@ class Downloader extends Event {
     }
 
     const downloadFilePort = browser.runtime.connect({
-      name: 'DownloadFile',
+      name: 'DownloadFile'
     });
 
     // Firefox closes ports when its event page idles, and a closed port sends nothing.
@@ -241,17 +241,21 @@ class Downloader extends Event {
               return itemFinishData;
             }
 
-            return Promise.resolve(this.afterItemDownload.call(this, { itemFinishData, downloadFile }))
-              .then(() => itemFinishData);
+            return Promise.resolve(this.afterItemDownload.call(this, { itemFinishData, downloadFile })).then(
+              () => itemFinishData
+            );
           })
           .then(itemFinishData => this.dispatchItemFinish(itemFinishData))
-          .then(() => {
-            this.removeDownloadFromCollection(downloadFilePort);
-            this.finishFile();
-          }, error => {
-            this.removeDownloadFromCollection(downloadFilePort);
-            this.failFile(downloadFile, error);
-          });
+          .then(
+            () => {
+              this.removeDownloadFromCollection(downloadFilePort);
+              this.finishFile();
+            },
+            error => {
+              this.removeDownloadFromCollection(downloadFilePort);
+              this.failFile(downloadFile, error);
+            }
+          );
       } else if (message.event === 'abort') {
         this.removeDownloadFromCollection(downloadFilePort);
         this.progresses[downloadFile.seq] = 0;
@@ -384,7 +388,9 @@ class Downloader extends Event {
     this.counter++;
 
     let downloadData = {
-      file, seq, args
+      file,
+      seq,
+      args
     };
 
     this.files.push(downloadData);

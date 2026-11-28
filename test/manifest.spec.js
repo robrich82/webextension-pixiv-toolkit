@@ -89,7 +89,10 @@ describe('transformManifest', () => {
 
     it('folds optional permissions without an options_page or a permissions list', () => {
       const { options_page, permissions, ...bare } = source;
-      const json = transformManifest({ ...bare, optional_permissions: ['notifications'] }, { platform: 'firefox', version: '1.2.3', floors });
+      const json = transformManifest(
+        { ...bare, optional_permissions: ['notifications'] },
+        { platform: 'firefox', version: '1.2.3', floors }
+      );
 
       expect(json.permissions).toEqual(['notifications']);
       expect(json).not.toHaveProperty('options_ui');
@@ -97,13 +100,19 @@ describe('transformManifest', () => {
 
     it('adds no permissions key when only downloads.shelf was optional', () => {
       const { permissions, ...bare } = source;
-      const json = transformManifest({ ...bare, optional_permissions: ['downloads.shelf'] }, { platform: 'firefox', version: '1.2.3', floors });
+      const json = transformManifest(
+        { ...bare, optional_permissions: ['downloads.shelf'] },
+        { platform: 'firefox', version: '1.2.3', floors }
+      );
 
       expect(json).not.toHaveProperty('permissions');
     });
 
     it('keeps version and drops version_name, even one the source sets', () => {
-      const named = transformManifest({ ...source, version_name: 'x' }, { platform: 'firefox', version: '1.2.3', floors });
+      const named = transformManifest(
+        { ...source, version_name: 'x' },
+        { platform: 'firefox', version: '1.2.3', floors }
+      );
 
       expect(json.version).toBe('1.2.3');
       expect(json).not.toHaveProperty('version_name');

@@ -1,4 +1,4 @@
-import Event from "@/modules/Event";
+import Event from '@/modules/Event';
 
 class AbstractService extends Event {
   application;

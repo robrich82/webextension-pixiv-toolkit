@@ -1,7 +1,6 @@
 import Browser from './Browser';
 
 class Runtime {
-
   static instance;
 
   constructor() {
@@ -10,13 +9,13 @@ class Runtime {
 
   static getInstance() {
     if (Runtime.instance !== undefined) {
-      return Runtime.instance
+      return Runtime.instance;
     }
 
-    return Runtime.instance = new Runtime();
+    return (Runtime.instance = new Runtime());
   }
 
-  static getRuntime () {
+  static getRuntime() {
     let instance = Runtime.getInstance();
 
     return instance.runtime;

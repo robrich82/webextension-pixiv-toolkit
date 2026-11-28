@@ -68,7 +68,7 @@ describe('an episode', () => {
       workId: 80000001,
       workTitle: 'the long walk',
       cover: episode.data.reading_episode.thumbnail_image_url,
-      totalPages: 3,
+      totalPages: 3
     });
   });
 

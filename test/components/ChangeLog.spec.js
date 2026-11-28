@@ -29,8 +29,10 @@ describe('ChangeLog', () => {
     await flushPromises();
 
     expect(wrapper.findAll('.change-log__title').map(t => t.text())).toEqual(['v2.0.0', 'v1.0.0']);
-    expect(wrapper.findAll('.change-log__list').map(l => l.findAll('li').map(li => li.text())))
-      .toEqual([['Add a thing;', 'Fix a bug.'], ['First release.']]);
+    expect(wrapper.findAll('.change-log__list').map(l => l.findAll('li').map(li => li.text()))).toEqual([
+      ['Add a thing;', 'Fix a bug.'],
+      ['First release.']
+    ]);
   });
 
   test('handles CRLF line endings', async () => {

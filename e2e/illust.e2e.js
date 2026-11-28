@@ -1,8 +1,6 @@
 const fs = require('fs');
 const JSZip = require('jszip');
-const {
-  test, expect, mockPixiv, collectErrors, openPanel, recordSaveNames, savedFiles
-} = require('./fixtures');
+const { test, expect, mockPixiv, collectErrors, openPanel, recordSaveNames, savedFiles } = require('./fixtures');
 const { PIXEL } = require('./fakePixivRoutes');
 
 const ILLUST_URL = 'https://www.pixiv.net/en/artworks/10000001';
@@ -73,7 +71,7 @@ test('download opens the download manager and saves the image in a zip', async (
 });
 
 // #391: the page was observing before the download manager existed.
-test("the Download button follows the task the download manager opened for", async ({ context }) => {
+test('the Download button follows the task the download manager opened for', async ({ context }) => {
   const { page } = await openIllustPanel(context);
 
   await page.getByText('Download', { exact: true }).click();

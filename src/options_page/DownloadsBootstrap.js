@@ -1,5 +1,5 @@
-import browser from "@/modules/Extension/browser";
-import Application from "./DownloadsApplication";
+import browser from '@/modules/Extension/browser';
+import Application from './DownloadsApplication';
 
 class DownloadsBootstrap {
   static __main__() {
@@ -12,14 +12,12 @@ class DownloadsBootstrap {
     application.onBooted.call(application);
   }
 
-  static bindableRuntimeEvents = [
-    'onMessage'
-  ];
+  static bindableRuntimeEvents = ['onMessage'];
 
   static bindEvents(bindableInstance) {
     DownloadsBootstrap.bindableRuntimeEvents.forEach(event => {
       if (typeof bindableInstance[event] === 'function') {
-        browser.runtime[event].addListener(function() {
+        browser.runtime[event].addListener(function () {
           const handlerResult = bindableInstance[event].apply(bindableInstance, arguments);
 
           /**

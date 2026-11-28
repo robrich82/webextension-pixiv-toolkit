@@ -72,10 +72,11 @@ describe('unscrambling', () => {
 
     const scrambled = await shuffle(original, width, 2, 2, false);
 
-    const lastColumnOf = data => [0, 1].map(row => {
-      const start = (row * width + 8) * BYTES_PER_PIXEL;
-      return Array.from(data.slice(start, start + BYTES_PER_PIXEL));
-    });
+    const lastColumnOf = data =>
+      [0, 1].map(row => {
+        const start = (row * width + 8) * BYTES_PER_PIXEL;
+        return Array.from(data.slice(start, start + BYTES_PER_PIXEL));
+      });
 
     expect(lastColumnOf(scrambled)).toEqual(lastColumnOf(original));
   });
@@ -92,7 +93,7 @@ describe('argument validation', () => {
     ['a zero bytesPerElement', [pixels(8, 4), 0, 8, 4, 2, 2]],
     ['a zero width', [pixels(8, 4), BYTES_PER_PIXEL, 0, 4, 2, 2]],
     ['a zero height', [pixels(8, 4), BYTES_PER_PIXEL, 8, 0, 2, 2]],
-    ['a zero block size', [pixels(8, 4), BYTES_PER_PIXEL, 8, 4, 0, 2]],
+    ['a zero block size', [pixels(8, 4), BYTES_PER_PIXEL, 8, 4, 0, 2]]
   ])('rejects %s', async (_name, args) => {
     await expect(ImageDecrypte(...args, decrypteKey, PAGE_KEY, true)).rejects.toThrow();
   });
@@ -107,8 +108,8 @@ describe('argument validation', () => {
     // The dimensions come from the api response while the data comes from the
     // canvas, so a mismatch means the two disagree — worth failing on rather
     // than reading past the end of the buffer.
-    await expect(
-      shuffle(pixels(8, 4), 8, 5, 2, true)
-    ).rejects.toThrow('data.length !== width * height * bytesPerElement');
+    await expect(shuffle(pixels(8, 4), 8, 5, 2, true)).rejects.toThrow(
+      'data.length !== width * height * bytesPerElement'
+    );
   });
 });

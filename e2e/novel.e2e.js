@@ -1,6 +1,13 @@
 const fs = require('fs');
 const {
-  test, expect, mockPixiv, collectErrors, openPanel, seedSettings, recordSaveNames, savedFiles
+  test,
+  expect,
+  mockPixiv,
+  collectErrors,
+  openPanel,
+  seedSettings,
+  recordSaveNames,
+  savedFiles
 } = require('./fixtures');
 
 const NOVEL_URL = 'https://www.pixiv.net/novel/show.php?id=40000001';
@@ -31,7 +38,10 @@ test('saves a novel as a text file with its url, author, title and text', async 
 });
 
 // The defaults above name and fill the file the same as no settings at all would.
-test('names the file by the novel rename rule and adds the description when set to', async ({ context, serviceWorker }) => {
+test('names the file by the novel rename rule and adds the description when set to', async ({
+  context,
+  serviceWorker
+}) => {
   const errors = collectErrors(context);
   await seedSettings(serviceWorker, { novelRenameRule: '{author}-{title}', novelIncludeDescription: true });
   await recordSaveNames(serviceWorker);

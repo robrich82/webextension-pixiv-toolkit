@@ -28,10 +28,10 @@ export default {
       return content.replace(/<\/?[^>]+(>|$)/g, replace.repeat(2)).trim();
     },
 
-    routeTo (name) {
+    routeTo(name) {
       this.pushRoute({
         name: name
-      })
+      });
     },
 
     pushRoute(args) {
@@ -42,4 +42,4 @@ export default {
       });
     }
   }
-}
+};

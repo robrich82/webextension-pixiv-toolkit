@@ -42,7 +42,9 @@ describe('a real Chrome build', () => {
 
   beforeAll(async () => {
     build = path.join(tmp, 'chrome');
-    await run(process.execPath, [path.join(ROOT, 'scripts/build.mjs'), '--platform=chrome', `--out-dir=${build}`], { cwd: ROOT });
+    await run(process.execPath, [path.join(ROOT, 'scripts/build.mjs'), '--platform=chrome', `--out-dir=${build}`], {
+      cwd: ROOT
+    });
     // What Chrome writes into an unpacked build it has loaded.
     writeTree(build, { '_metadata/generated_indexed_rulesets/_ruleset1': 'x' });
 
@@ -56,7 +58,8 @@ describe('a real Chrome build', () => {
   });
 
   it('holds every built file byte for byte, besides the marker and _metadata', () => {
-    const built = fs.readdirSync(build, { recursive: true, withFileTypes: true })
+    const built = fs
+      .readdirSync(build, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile())
       .map(entry => path.relative(build, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
       .filter(name => name !== '.ptk-build' && !name.startsWith('_metadata/'))
@@ -105,6 +108,8 @@ describe('packageChrome refuses', () => {
   it('a directory with no build in it', () => {
     const dir = fs.mkdtempSync(path.join(tmp, 'empty-'));
 
-    expect(() => packageChrome({ dir, version, zipPath: path.join(tmp, 'empty.zip') })).toThrow('build the Chrome extension first');
+    expect(() => packageChrome({ dir, version, zipPath: path.join(tmp, 'empty.zip') })).toThrow(
+      'build the Chrome extension first'
+    );
   });
 });

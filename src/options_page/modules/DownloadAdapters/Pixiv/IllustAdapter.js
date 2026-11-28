@@ -1,13 +1,13 @@
-import GlobalSettings from "@/modules/GlobalSettings";
+import GlobalSettings from '@/modules/GlobalSettings';
 import {
   PixivIllustDownloadTask as IllustDownloadTask,
   PixivMangaDownloadTask as MangaDownloadTask,
   PixivUgoiraDownloadTask as UgoiraDownloadTask
-} from "@/options_page/modules/DownloadTasks";
+} from '@/options_page/modules/DownloadTasks';
 /** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
 /** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
 /** @import IllustResource from "@/modules/PageResource/Pixiv/IllustResource" */
-import { VIDEO_CONTAINERS, codecSettingKey } from "@/options_page/modules/UgoiraEncoders/video";
+import { VIDEO_CONTAINERS, codecSettingKey } from '@/options_page/modules/UgoiraEncoders/video';
 
 class IllustAdapter {
   /**
@@ -54,15 +54,17 @@ class IllustAdapter {
       url: this.url,
       pages: this.context.pages,
       selectedIndexes: options.selectedIndexes,
-      renameRule:  this.settings.illustRenameRule,
+      renameRule: this.settings.illustRenameRule,
       renameImageRule: this.settings.illustRenameImageRule,
-      pageNumberStartWithOne: this.settings.illustrationPageNumberStartWithOne === -2 ?
-                              this.settings.globalTaskPageNumberStartWithOne :
-                              this.settings.illustrationPageNumberStartWithOne,
-      pageNumberLength: this.settings.illustrationPageNumberLength === -2 ?
-                        this.settings.globalTaskPageNumberLength :
-                        this.settings.illustrationPageNumberLength,
-      context: this.context,
+      pageNumberStartWithOne:
+        this.settings.illustrationPageNumberStartWithOne === -2
+          ? this.settings.globalTaskPageNumberStartWithOne
+          : this.settings.illustrationPageNumberStartWithOne,
+      pageNumberLength:
+        this.settings.illustrationPageNumberLength === -2
+          ? this.settings.globalTaskPageNumberLength
+          : this.settings.illustrationPageNumberLength,
+      context: this.context
     });
   }
 
@@ -79,13 +81,15 @@ class IllustAdapter {
       selectedIndexes: options.selectedIndexes,
       renameRule: this.settings.mangaRenameRule,
       renameImageRule: this.settings.mangaRenameImageRule,
-      pageNumberStartWithOne: this.settings.mangaPageNumberStartWithOne === -2 ?
-                              this.settings.globalTaskPageNumberStartWithOne :
-                              this.settings.mangaPageNumberStartWithOne,
-      pageNumberLength: this.settings.mangaPageNumberLength === -2 ?
-                        this.settings.globalTaskPageNumberLength :
-                        this.settings.mangaPageNumberLength,
-      context: this.context,
+      pageNumberStartWithOne:
+        this.settings.mangaPageNumberStartWithOne === -2
+          ? this.settings.globalTaskPageNumberStartWithOne
+          : this.settings.mangaPageNumberStartWithOne,
+      pageNumberLength:
+        this.settings.mangaPageNumberLength === -2
+          ? this.settings.globalTaskPageNumberLength
+          : this.settings.mangaPageNumberLength,
+      context: this.context
     });
   }
 
@@ -97,9 +101,13 @@ class IllustAdapter {
   createUgoiraDownloadTask(resource, options) {
     const convertType = options?.ugoiraConvertType;
     const isVideo = Object.hasOwn(VIDEO_CONTAINERS, convertType ?? '');
-    const known = isVideo || [
-      UgoiraDownloadTask.ZIP_CONVERT_TYPE, UgoiraDownloadTask.GIF_CONVERT_TYPE, UgoiraDownloadTask.APNG_CONVERT_TYPE
-    ].includes(convertType);
+    const known =
+      isVideo ||
+      [
+        UgoiraDownloadTask.ZIP_CONVERT_TYPE,
+        UgoiraDownloadTask.GIF_CONVERT_TYPE,
+        UgoiraDownloadTask.APNG_CONVERT_TYPE
+      ].includes(convertType);
 
     if (!known) {
       throw new Error(`Unknown ugoira convert type: ${convertType}`);

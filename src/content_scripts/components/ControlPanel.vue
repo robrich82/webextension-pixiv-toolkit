@@ -2,41 +2,69 @@
   <div class="ptk__container" :class="ptkContainerClasses" :id="isDark ? 'ptk-theme__dark' : ''">
     <div class="ptk__container__body" :class="ptkCOntainerBodyClasses">
       <div class="ptk__container__body-container">
-        <div v-if="!browserItems.guideShowed"
-          class="ptk__guide">
+        <div v-if="!browserItems.guideShowed" class="ptk__guide">
           <div class="ptk__guide-body">
             <ptk-button style="display: block">Pixiv Toolkit</ptk-button>
-            <svg viewBox="0 0 10 15" id="ptk__guide-arrow" width="10" height="15" style="position: relative; top: 3px" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">
-              <path d="M5 0 L5 15 L10 10 M5 15 L0 10" :stroke="isDark ? '#fff' : '#333'" stroke-width="2" fill="transparent" />
+            <svg
+              viewBox="0 0 10 15"
+              id="ptk__guide-arrow"
+              width="10"
+              height="15"
+              style="position: relative; top: 3px"
+              xmlns="http://www.w3.org/2000/svg"
+              xmlns:svg="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M5 0 L5 15 L10 10 M5 15 L0 10"
+                :stroke="isDark ? '#fff' : '#333'"
+                stroke-width="2"
+                fill="transparent"
+              />
             </svg>
           </div>
         </div>
-        <div id="ptk__new-handler__wrapper"
-          v-if="browserItems.downloadPanelStyle == 1"
-        >
-          <div id="ptk__new-handler"
-            @click="handlerClickHandle"
-          >
+        <div id="ptk__new-handler__wrapper" v-if="browserItems.downloadPanelStyle == 1">
+          <div id="ptk__new-handler" @click="handlerClickHandle">
             <div id="ptk__new-handler-bg">
-              <svg v-if="!hasError" viewBox="0 0 40 15" id="ptk__new-handler-arrow" width="40" height="25" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">
-                <path d="M 0 15 L 20 0 L 40 15" :stroke="handlerForeground" stroke-width="6" fill="transparent"/>
-                <circle cx="0" cy="15" r="3" stroke-width="0" :fill="handlerForeground"/>
-                <circle cx="40" cy="15" r="3" stroke-width="0" :fill="handlerForeground"/>
+              <svg
+                v-if="!hasError"
+                viewBox="0 0 40 15"
+                id="ptk__new-handler-arrow"
+                width="40"
+                height="25"
+                xmlns="http://www.w3.org/2000/svg"
+                xmlns:svg="http://www.w3.org/2000/svg"
+              >
+                <path d="M 0 15 L 20 0 L 40 15" :stroke="handlerForeground" stroke-width="6" fill="transparent" />
+                <circle cx="0" cy="15" r="3" stroke-width="0" :fill="handlerForeground" />
+                <circle cx="40" cy="15" r="3" stroke-width="0" :fill="handlerForeground" />
               </svg>
-              <svg v-if="hasError" viewBox="0 0 40 40" id="ptk__new-handler-cross" width="40" height="40" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">
-                <path d="M0 0 L40 40" :stroke="handlerForeground" stroke-width="10" fill="transparent"/>
-                <path d="M0 40 L40 0" :stroke="handlerForeground" stroke-width="10" fill="transparent"/>
-                <circle cx="0" cy="0" r="5" stroke-width="0" :fill="handlerForeground"/>
-                <circle cx="40" cy="40" r="5" stroke-width="0" :fill="handlerForeground"/>
-                <circle cx="40" cy="0" r="5" stroke-width="0" :fill="handlerForeground"/>
-                <circle cx="0" cy="40" r="5" stroke-width="0" :fill="handlerForeground"/>
+              <svg
+                v-if="hasError"
+                viewBox="0 0 40 40"
+                id="ptk__new-handler-cross"
+                width="40"
+                height="40"
+                xmlns="http://www.w3.org/2000/svg"
+                xmlns:svg="http://www.w3.org/2000/svg"
+              >
+                <path d="M0 0 L40 40" :stroke="handlerForeground" stroke-width="10" fill="transparent" />
+                <path d="M0 40 L40 0" :stroke="handlerForeground" stroke-width="10" fill="transparent" />
+                <circle cx="0" cy="0" r="5" stroke-width="0" :fill="handlerForeground" />
+                <circle cx="40" cy="40" r="5" stroke-width="0" :fill="handlerForeground" />
+                <circle cx="40" cy="0" r="5" stroke-width="0" :fill="handlerForeground" />
+                <circle cx="0" cy="40" r="5" stroke-width="0" :fill="handlerForeground" />
               </svg>
             </div>
           </div>
         </div>
         <div id="ptk__action__wrapper">
-          <ptk-button class="ptk__inline-handler"
-            v-if="browserItems.downloadPanelStyle == 2 && ['left', 'center'].indexOf(browserItems.downloadPanelPosition) >= 0"
+          <ptk-button
+            class="ptk__inline-handler"
+            v-if="
+              browserItems.downloadPanelStyle == 2 &&
+              ['left', 'center'].indexOf(browserItems.downloadPanelPosition) >= 0
+            "
             @click="handlerClickHandle"
           >
             <span>P*</span>
@@ -44,7 +72,8 @@
           <div class="ptk__action__wrapper__body">
             <slot></slot>
           </div>
-          <ptk-button class="ptk__inline-handler ptk__inline-handler--right"
+          <ptk-button
+            class="ptk__inline-handler ptk__inline-handler--right"
             v-if="browserItems.downloadPanelStyle == 2 && browserItems.downloadPanelPosition == 'right'"
             @click="handlerClickHandle"
           >
@@ -69,7 +98,7 @@ export default {
   props: {
     lastError: {
       required: false,
-      type    : String,
+      type: String,
       default: undefined
     },
 
@@ -90,7 +119,7 @@ export default {
     return {
       currentUrl: null,
       isDark: false,
-      collapse: true,
+      collapse: true
     };
   },
 
@@ -105,10 +134,10 @@ export default {
 
     userId() {
       if (this.tool) {
-        return parseInt(this.tool.getUserId())
+        return parseInt(this.tool.getUserId());
       }
 
-      return 0
+      return 0;
     },
 
     handlerBackground() {
@@ -173,7 +202,7 @@ export default {
     handlerClickHandle() {
       try {
         this.checkError();
-        this.collapse = !this.collapse
+        this.collapse = !this.collapse;
         this.disableGuide();
       } catch (error) {
         alert(error.message);
@@ -221,7 +250,7 @@ export default {
     background: #fff;
     border: 2px solid #fff;
     border-radius: 30px;
-    box-shadow: 0 0 8px rgba(0,0,0,0.3);
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
     overflow: hidden;
     transition: all 0.5s;
     box-sizing: border-box;
@@ -287,7 +316,7 @@ export default {
     border-top-left-radius: 3px;
     border-top-right-radius: 3px;
     background: #0096fa;
-    box-shadow: 0px -1px 5px rgba(0,0,0,0.2);
+    box-shadow: 0px -1px 5px rgba(0, 0, 0, 0.2);
     color: #fff;
     cursor: pointer;
     line-height: 22px;
@@ -298,11 +327,11 @@ export default {
   }
 
   .ptk__handler--active {
-    box-shadow: 0px -2px 5px rgba(0,0,0,0.3);
+    box-shadow: 0px -2px 5px rgba(0, 0, 0, 0.3);
   }
 
   .ptk__handler--error {
-    background:rgb(243, 54, 54);
+    background: rgb(243, 54, 54);
   }
 
   #ptk__new-handler__wrapper {
@@ -381,7 +410,7 @@ export default {
     }
 
     50% {
-      top: -70px
+      top: -70px;
     }
 
     100% {
@@ -412,7 +441,7 @@ export default {
     .ptk__container__body-container {
       top: 0px;
       transform: translateY(100%);
-      box-shadow: 0 -5px 8px rgba(0,0,0,0.3);
+      box-shadow: 0 -5px 8px rgba(0, 0, 0, 0.3);
     }
   }
 }

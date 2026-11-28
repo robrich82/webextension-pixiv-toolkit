@@ -3,9 +3,15 @@ import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 
 const item = (id, visited_at, overrides) => ({
-  uid: `pixiv_illust:${id}`, title: `Work ${id}`, userName: `Artist ${id}`,
-  url: `https://www.pixiv.net/artworks/${id}`, cover: `${id}.jpg`,
-  type: 'pixiv_illust', r: false, visited_at, ...overrides
+  uid: `pixiv_illust:${id}`,
+  title: `Work ${id}`,
+  userName: `Artist ${id}`,
+  url: `https://www.pixiv.net/artworks/${id}`,
+  cover: `${id}.jpg`,
+  type: 'pixiv_illust',
+  r: false,
+  visited_at,
+  ...overrides
 });
 
 const uids = items => items.map(i => i.uid);
@@ -65,8 +71,11 @@ describe('HistoryRepo (Dexie)', () => {
     await repo.saveItem(item(3, 200, { title: 'Cat again' }));
     await repo.saveItem(item(4, 400, { title: 'Bird' }));
 
-    expect(uids(await repo.searchItems({ query: 'Cat', page: 1 })))
-      .toEqual(['pixiv_illust:2', 'pixiv_illust:3', 'pixiv_illust:1']);
+    expect(uids(await repo.searchItems({ query: 'Cat', page: 1 }))).toEqual([
+      'pixiv_illust:2',
+      'pixiv_illust:3',
+      'pixiv_illust:1'
+    ]);
     expect(uids(await repo.searchItems({ query: 'Cat', page: 2, count: 2 }))).toEqual(['pixiv_illust:1']);
   });
 

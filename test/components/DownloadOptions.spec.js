@@ -199,8 +199,6 @@ describe('DownloadOptions', () => {
     // downloadRelativeFieldErrorMessages — the computed has that side effect.
     void wrapper.vm.hint;
 
-    expect(wrapper.vm.downloadRelativeFieldErrorMessages).toEqual([
-      'Invalid input, example: "pixiv_downloads/"'
-    ]);
+    expect(wrapper.vm.downloadRelativeFieldErrorMessages).toEqual(['Invalid input, example: "pixiv_downloads/"']);
   });
 });

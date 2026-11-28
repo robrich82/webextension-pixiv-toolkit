@@ -15,4 +15,4 @@ export default () => {
   updates.set('6.4.7', update6_4_7);
 
   return updates;
-}
+};

@@ -4,7 +4,7 @@
       <v-card-text>
         <h2>{{ title }}</h2>
         <div class="section-block">
-          <h3>{{ tl("quick_picks") }}</h3>
+          <h3>{{ tl('quick_picks') }}</h3>
           <v-btn
             size="small"
             v-for="meta in metas"
@@ -16,7 +16,7 @@
           >
         </div>
         <div class="section-block">
-          <h3>{{ tl("rename_format") }}</h3>
+          <h3>{{ tl('rename_format') }}</h3>
           <v-text-field
             class="v-input-first"
             ref="renameInput"
@@ -36,10 +36,10 @@
 </template>
 
 <script>
-import renameFormatMixin from "@@/mixins/renameFormatMixin";
+import renameFormatMixin from '@@/mixins/renameFormatMixin';
 
 export default {
-  name: "rename-dialog",
+  name: 'rename-dialog',
 
   mixins: [renameFormatMixin],
 
@@ -47,44 +47,44 @@ export default {
     modelValue: {
       required: false,
       type: String,
-      default: '',
+      default: ''
     },
 
     defaultValue: {
       required: false,
       type: String,
-      default: '',
+      default: ''
     },
 
     title: {
       required: true,
       type: String,
-      default: 'Rename',
+      default: 'Rename'
     },
 
     metas: {
       required: true,
       type: Array, // [{holder: string, title: string}]
-      default: [],
+      default: []
     },
 
     hint: {
       required: false,
       type: String,
-      default: null,
+      default: null
     },
 
     show: {
       required: false,
       type: Boolean,
-      default: false,
+      default: false
     }
   },
 
   data() {
     return {
       showDialog: false,
-      saveTimeout: null,
+      saveTimeout: null
     };
   },
 
@@ -99,7 +99,7 @@ export default {
 
     showDialog(val) {
       this.$emit('update:show', val);
-    },
+    }
   },
 
   created() {
@@ -119,7 +119,7 @@ export default {
 
       this.$emit('update:modelValue', this.renameFormat);
     }
-  },
+  }
 };
 </script>
 

@@ -2,11 +2,11 @@
   <div class="container diagnosis-messages">
     <h2>{{ tl('_diagnosis_messages') }}</h2>
     <h3>{{ tl('_permissions') }}</h3>
-    <textarea style="width:100%" rows="10" v-model="permissions" disabled></textarea>
+    <textarea style="width: 100%" rows="10" v-model="permissions" disabled></textarea>
     <h3>{{ tl('_settings') }}</h3>
-    <textarea style="width:100%" rows="30" v-model="settings" disabled></textarea>
+    <textarea style="width: 100%" rows="30" v-model="settings" disabled></textarea>
     <h3>{{ tl('_error_messages') }}</h3>
-    <textarea style="width:100%" rows="30" v-model="errors" disabled></textarea>
+    <textarea style="width: 100%" rows="30" v-model="errors" disabled></textarea>
   </div>
 </template>
 
@@ -16,9 +16,9 @@ import { trackedErrorLines } from '@@/modules/trackedErrors';
 export default {
   data() {
     return {
-      permissions     : '',
-      settings        : '',
-      errors          : '',
+      permissions: '',
+      settings: '',
+      errors: ''
     };
   },
 
@@ -35,14 +35,14 @@ export default {
   methods: {
     async loadErrors() {
       try {
-        this.errors = (await trackedErrorLines()).map(line => line + "\r\n").join('');
+        this.errors = (await trackedErrorLines()).map(line => line + '\r\n').join('');
       } catch (error) {
         // Not an empty box, which would read as "no errors".
         this.errors = `${this.tl('_error_messages_unavailable')}\r\n${error}`;
       }
     }
   }
-}
+};
 </script>
 
 <style lang="scss">

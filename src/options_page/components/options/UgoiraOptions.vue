@@ -14,16 +14,9 @@
       <v-list-item>
         <template #title>
           {{ tl('pack_ugoira_frames_info') }}
-          <v-tooltip
-            location="bottom"
-          >
-            <template
-              v-slot:activator="{ props }"
-            >
-              <v-icon
-                v-bind="props"
-                size="small"
-              >mdi-information</v-icon>
+          <v-tooltip location="bottom">
+            <template v-slot:activator="{ props }">
+              <v-icon v-bind="props" size="small">mdi-information</v-icon>
             </template>
             <span>{{ tl('pack_ugoira_frames_info_into_tip') }}</span>
           </v-tooltip>
@@ -35,7 +28,7 @@
             item-title="text"
             item-value="value"
             v-model="animationJsonFormat"
-            style="width:220px"
+            style="width: 220px"
           >
           </v-select>
         </template>
@@ -50,7 +43,7 @@
             :model-value="codecs[format]"
             :messages="unencodable(codecs[format]) ? tl('codec_unencodable') : []"
             :loading="encodable === null"
-            style="width:220px"
+            style="width: 220px"
             @update:model-value="setCodec(format, $event)"
           >
           </v-select>
@@ -58,7 +51,8 @@
       </v-list-item>
     </v-list>
 
-    <rename-dialog v-model:show="showRenameDialog"
+    <rename-dialog
+      v-model:show="showRenameDialog"
       v-model="renameRule"
       :title="tl('rename_ugoira')"
       :metas="renameMetas"
@@ -70,20 +64,18 @@
 <script>
 import browser from '@/modules/Extension/browser';
 import RenameDialog from '@@/components/options/RenameDialog';
-import {
-  CODEC_LABELS, VIDEO_FORMAT_CODECS, codecSettingKey, encodableCodecs
-} from '@@/modules/UgoiraEncoders/codecs';
+import { CODEC_LABELS, VIDEO_FORMAT_CODECS, codecSettingKey, encodableCodecs } from '@@/modules/UgoiraEncoders/codecs';
 
 export default {
   components: {
-    'rename-dialog': RenameDialog,
+    'rename-dialog': RenameDialog
   },
 
   data() {
     return {
-      renameRule: "",
+      renameRule: '',
 
-      defaultRenameRule: "{id}_{title}",
+      defaultRenameRule: '{id}_{title}',
 
       animationJsonFormat: 1,
 
@@ -92,11 +84,12 @@ export default {
       videoFormats: Object.keys(VIDEO_FORMAT_CODECS),
 
       /** Each format's codec; a missing or unknown stored value shows as the format's default. */
-      codecs: Object.fromEntries(Object.entries(VIDEO_FORMAT_CODECS)
-        .map(([format, { defaultCodec }]) => [format, defaultCodec])),
+      codecs: Object.fromEntries(
+        Object.entries(VIDEO_FORMAT_CODECS).map(([format, { defaultCodec }]) => [format, defaultCodec])
+      ),
 
       /** Which codecs this browser encodes, once WebCodecs answers; until then nothing is marked. */
-      encodable: null,
+      encodable: null
     };
   },
 
@@ -106,10 +99,12 @@ export default {
         {
           text: this.tl('_do_not_pack'),
           value: 0
-        }, {
+        },
+        {
           text: this.tl('_type') + ' 1',
-          value: 1,
-        }, {
+          value: 1
+        },
+        {
           text: this.tl('_type') + ' 2',
           value: 2
         }
@@ -154,34 +149,34 @@ export default {
 
     this.renameMetas = [
       {
-        title: this.tl("_id"),
-        holder: "{id}"
+        title: this.tl('_id'),
+        holder: '{id}'
       },
       {
-        title: this.tl("_title"),
-        holder: "{title}"
+        title: this.tl('_title'),
+        holder: '{title}'
       },
       {
-        title: this.tl("_author"),
-        holder: "{author}"
+        title: this.tl('_author'),
+        holder: '{author}'
       },
       {
-        title: this.tl("_author_id"),
-        holder: "{authorId}"
+        title: this.tl('_author_id'),
+        holder: '{authorId}'
       },
       {
-        title: this.tl("_year"),
-        holder: "{year}"
+        title: this.tl('_year'),
+        holder: '{year}'
       },
       {
-        title: this.tl("_month"),
-        holder: "{month}"
+        title: this.tl('_month'),
+        holder: '{month}'
       },
       {
-        title: this.tl("_day"),
-        holder: "{day}"
+        title: this.tl('_day'),
+        holder: '{day}'
       }
-    ]
+    ];
   },
 
   methods: {
@@ -209,4 +204,3 @@ export default {
   }
 };
 </script>
-

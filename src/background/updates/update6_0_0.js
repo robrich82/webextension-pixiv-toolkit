@@ -5,9 +5,9 @@
  * @LastEditTime: 2024-09-22 11:24:09
  * @FilePath: \webextension-pixiv-toolkit\src\background\updates\update6_0_0.js
  */
-import { app } from "../Application";
-import pathjoin from "@/modules/Util/pathjoin";
-import defaultSettings from "@/config/default";
+import { app } from '../Application';
+import pathjoin from '@/modules/Util/pathjoin';
+import defaultSettings from '@/config/default';
 
 /**
  * Update to 6.0.0
@@ -18,7 +18,7 @@ import defaultSettings from "@/config/default";
 export default async () => {
   let settings = await app().getService('setting').getSettings();
   let updateSettings = Object.assign({}, defaultSettings, settings, {
-    version: '6.0.0',
+    version: '6.0.0'
   });
 
   /**
@@ -56,17 +56,9 @@ export default async () => {
     settings.illustrationImageRenameFormat
   );
 
-  migrateRule(
-    'novelRenameRule',
-    settings.novelRelativeLocation,
-    settings.novelRenameFormat
-  );
+  migrateRule('novelRenameRule', settings.novelRelativeLocation, settings.novelRenameFormat);
 
-  migrateRule(
-    'pixivComicEpisodeRenameRule',
-    settings.pixivComicRelativeLocation,
-    settings.pixivComicImageRenameFormat
-  );
+  migrateRule('pixivComicEpisodeRenameRule', settings.pixivComicRelativeLocation, settings.pixivComicImageRenameFormat);
 
   updateSettings.illustrationPageNumberStartWithOne = settings.illustrationPageNumberStartWithOne ? 1 : 0;
   updateSettings.mangaPageNumberStartWithOne = settings.mangaPageNumberStartWithOne ? 1 : 0;
@@ -80,4 +72,4 @@ export default async () => {
   await app().getService('setting').updateSettings(updateSettings);
 
   console.log(`update patched, target: 6.0.0`);
-}
+};

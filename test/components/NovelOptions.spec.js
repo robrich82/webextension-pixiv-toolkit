@@ -29,8 +29,16 @@ describe('NovelOptions', () => {
     const wrapper = shallowMountOption(NovelOptions, { browserItems });
 
     expect(wrapper.vm.renameMetas.map(meta => meta.holder)).toEqual([
-      '{id}', '{title}', '{author}', '{authorId}', '{year}', '{month}', '{day}',
-      '{seriesId}', '{seriesTitle}', '{seriesOrder}'
+      '{id}',
+      '{title}',
+      '{author}',
+      '{authorId}',
+      '{year}',
+      '{month}',
+      '{day}',
+      '{seriesId}',
+      '{seriesTitle}',
+      '{seriesOrder}'
     ]);
   });
 

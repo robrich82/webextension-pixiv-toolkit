@@ -50,7 +50,10 @@ beforeEach(async () => {
   worker = { postMessage: vi.fn() };
   vi.stubGlobal('self', worker);
   vi.stubGlobal('OffscreenCanvas', FakeCanvas);
-  vi.stubGlobal('createImageBitmap', vi.fn(async image => bitmaps.get(image)));
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async image => bitmaps.get(image))
+  );
   vi.stubGlobal('reportError', vi.fn());
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -85,7 +88,10 @@ test('the first frame is the whole image, and its buffer is handed over', async 
   expect(first.close).toHaveBeenCalled();
 
   const [[message, transfer]] = worker.postMessage.mock.calls;
-  expect(message).toMatchObject({ index: 0, result: { x: 0, y: 0, width: 3, height: 2, frameWidth: 3, frameHeight: 2 } });
+  expect(message).toMatchObject({
+    index: 0,
+    result: { x: 0, y: 0, width: 3, height: 2, frameWidth: 3, frameHeight: 2 }
+  });
   expect(transfer).toEqual([message.result.data.buffer]);
 
   const apng = probeApng(muxApng({ width: 3, height: 2, alpha: false, frames: [{ ...message.result, delay: 40 }] }));
@@ -99,7 +105,10 @@ test('a later frame decodes the one before it too, and holds only what changed',
 
   await worker.onmessage({ data: { index: 5, image: frame(now), previous: frame(before), alpha: true } });
 
-  expect(FakeCanvas.log.filter(([call]) => call === 'drawImage')).toEqual([['drawImage', 'now', 0, 0], ['drawImage', 'before', 0, 0]]);
+  expect(FakeCanvas.log.filter(([call]) => call === 'drawImage')).toEqual([
+    ['drawImage', 'now', 0, 0],
+    ['drawImage', 'before', 0, 0]
+  ]);
   expect(before.close).toHaveBeenCalled();
   const [[{ index, result }]] = worker.postMessage.mock.calls;
   expect(index).toBe(5);
@@ -117,10 +126,20 @@ test('without alpha a frame is stored as RGB', async () => {
   expect(zlib.inflateSync(result.data).subarray(1)).toEqual(Buffer.from([9, 8, 7]));
 });
 
-test.each([[5, 3], [4, 2]])('a frame whose previous is %ix%i is encoded whole, for the page to refuse', async (width, height) => {
+test.each([
+  [5, 3],
+  [4, 2]
+])('a frame whose previous is %ix%i is encoded whole, for the page to refuse', async (width, height) => {
   const now = bitmap('now', 4, 3, [1, 1, 1, 255]);
 
-  await worker.onmessage({ data: { index: 1, image: frame(now), previous: frame(bitmap('before', width, height, [1, 1, 1, 255])), alpha: false } });
+  await worker.onmessage({
+    data: {
+      index: 1,
+      image: frame(now),
+      previous: frame(bitmap('before', width, height, [1, 1, 1, 255])),
+      alpha: false
+    }
+  });
 
   const [[{ result }]] = worker.postMessage.mock.calls;
   expect(result).toMatchObject({ x: 0, y: 0, width: 4, height: 3, frameWidth: 4, frameHeight: 3 });
@@ -133,7 +152,12 @@ test("a frame whose previous won't decode is encoded whole, leaving the error to
 
   const [[{ index, result }]] = worker.postMessage.mock.calls;
   expect(index).toBe(1);
-  expect(console.warn).toHaveBeenCalledWith('APNG frame', 2, 'is stored whole: the frame before it would not decode', expect.any(TypeError));
+  expect(console.warn).toHaveBeenCalledWith(
+    'APNG frame',
+    2,
+    'is stored whole: the frame before it would not decode',
+    expect.any(TypeError)
+  );
   expect(result).toMatchObject({ x: 0, y: 0, width: 4, height: 3 });
 });
 
@@ -147,7 +171,9 @@ const pngOf = async (pixels, width, height) => {
 test('with exact, a PNG frame is decoded exactly, semi-transparent pixels and all, without the canvas', async () => {
   const pixels = new Uint8Array([200, 100, 50, 3, 10, 20, 30, 255, 0, 0, 0, 0, 255, 1, 2, 128]);
 
-  await worker.onmessage({ data: { index: 0, image: await pngOf(pixels, 2, 2), previous: null, alpha: true, exact: true } });
+  await worker.onmessage({
+    data: { index: 0, image: await pngOf(pixels, 2, 2), previous: null, alpha: true, exact: true }
+  });
 
   expect(createImageBitmap).not.toHaveBeenCalled();
   const [[{ result }]] = worker.postMessage.mock.calls;
@@ -160,7 +186,9 @@ test('with exact, the PNG frame before is decoded by png.js too, so only what ch
   const now = before.slice();
   now.set([9, 9, 9, 255], 8);
 
-  await worker.onmessage({ data: { index: 1, image: await pngOf(now, 2, 2), previous: await pngOf(before, 2, 2), alpha: true, exact: true } });
+  await worker.onmessage({
+    data: { index: 1, image: await pngOf(now, 2, 2), previous: await pngOf(before, 2, 2), alpha: true, exact: true }
+  });
 
   expect(createImageBitmap).not.toHaveBeenCalled();
   const [[{ result }]] = worker.postMessage.mock.calls;
@@ -186,13 +214,21 @@ test('with exact, a JPEG frame still goes through the browser, colours converted
 });
 
 /** A 2x2 palette PNG using colour 5 of a one-colour palette: its header reads fine, but png.js refuses its pixels. */
-const paletteOverrun = name => new Blob([new Uint8Array(Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  pngChunk('IHDR', [0, 0, 0, 2, 0, 0, 0, 2, 8, 3, 0, 0, 0]),
-  pngChunk('PLTE', [1, 2, 3]),
-  pngChunk('IDAT', zlib.deflateSync(Buffer.from([0, 5, 5, 0, 5, 5]))),
-  pngChunk('IEND', [])
-]))], { type: name });
+const paletteOverrun = name =>
+  new Blob(
+    [
+      new Uint8Array(
+        Buffer.concat([
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          pngChunk('IHDR', [0, 0, 0, 2, 0, 0, 0, 2, 8, 3, 0, 0, 0]),
+          pngChunk('PLTE', [1, 2, 3]),
+          pngChunk('IDAT', zlib.deflateSync(Buffer.from([0, 5, 5, 0, 5, 5]))),
+          pngChunk('IEND', [])
+        ])
+      )
+    ],
+    { type: name }
+  );
 
 test("a PNG png.js won't take goes through the browser with its colours as stored, warning once with its frame number", async () => {
   const image = paletteOverrun('now');
@@ -202,48 +238,78 @@ test("a PNG png.js won't take goes through the browser with its colours as store
 
   await worker.onmessage({ data: { index: 3, image, previous, alpha: true, exact: true } });
 
-  expect(createImageBitmap.mock.calls).toEqual([[image, { colorSpaceConversion: 'none' }], [previous, { colorSpaceConversion: 'none' }]]);
+  expect(createImageBitmap.mock.calls).toEqual([
+    [image, { colorSpaceConversion: 'none' }],
+    [previous, { colorSpaceConversion: 'none' }]
+  ]);
   // The previous frame's own job warns about it.
-  expect(console.warn).toHaveBeenCalledExactlyOnceWith('png.js could not decode APNG frame', 4, 'so the browser decodes it',
-    new Error('The PNG uses colour 5 of a palette of 1'));
+  expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+    'png.js could not decode APNG frame',
+    4,
+    'so the browser decodes it',
+    new Error('The PNG uses colour 5 of a palette of 1')
+  );
   const [[{ result }]] = worker.postMessage.mock.calls;
   expect(result).toMatchObject({ x: 0, y: 0, width: 2, height: 2 });
   const apng = probeApng(muxApng({ width: 2, height: 2, alpha: true, frames: [{ ...result, delay: 1 }] }));
   expect(Array.from(apng.frames[0].rgba)).toEqual(Array.from(bitmap('now', 2, 2, [7, 6, 5, 4]).pixels));
 });
 
-test('a PNG fflate inflates for png.js is logged once, with its frame number and the browser\'s reason', async () => {
-  const junkAfter = pixel => new Blob([new Uint8Array(Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    pngChunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]),
-    pngChunk('IDAT', Buffer.concat([zlib.deflateSync(Buffer.from([0, ...pixel])), Buffer.from([1, 2, 3, 4])])),
-    pngChunk('IEND', [])
-  ]))]);
-  vi.stubGlobal('DecompressionStream', class {
-    constructor() {
-      return new TransformStream({ transform() { throw new TypeError('Junk found after end of compressed data.'); } });
+test("a PNG fflate inflates for png.js is logged once, with its frame number and the browser's reason", async () => {
+  const junkAfter = pixel =>
+    new Blob([
+      new Uint8Array(
+        Buffer.concat([
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          pngChunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]),
+          pngChunk('IDAT', Buffer.concat([zlib.deflateSync(Buffer.from([0, ...pixel])), Buffer.from([1, 2, 3, 4])])),
+          pngChunk('IEND', [])
+        ])
+      )
+    ]);
+  vi.stubGlobal(
+    'DecompressionStream',
+    class {
+      constructor() {
+        return new TransformStream({
+          transform() {
+            throw new TypeError('Junk found after end of compressed data.');
+          }
+        });
+      }
     }
-  });
+  );
   vi.spyOn(console, 'info').mockImplementation(() => {});
 
-  await worker.onmessage({ data: { index: 3, image: junkAfter([9, 9, 9, 128]), previous: junkAfter([1, 2, 3, 4]), alpha: true, exact: true } });
+  await worker.onmessage({
+    data: { index: 3, image: junkAfter([9, 9, 9, 128]), previous: junkAfter([1, 2, 3, 4]), alpha: true, exact: true }
+  });
 
   expect(createImageBitmap).not.toHaveBeenCalled();
   // The previous frame's own job logs it.
-  expect(console.info).toHaveBeenCalledExactlyOnceWith('APNG frame', 4, 'was inflated with fflate, as the browser refused its image data:',
-    'Junk found after end of compressed data.');
+  expect(console.info).toHaveBeenCalledExactlyOnceWith(
+    'APNG frame',
+    4,
+    'was inflated with fflate, as the browser refused its image data:',
+    'Junk found after end of compressed data.'
+  );
   const [[{ result }]] = worker.postMessage.mock.calls;
   expect(zlib.inflateSync(result.data).subarray(1)).toEqual(Buffer.from([9, 9, 9, 128]));
 });
 
 test("when the browser can't decode a PNG png.js refused either, the error gives both reasons", async () => {
-  createImageBitmap.mockRejectedValueOnce(new DOMException('The source image could not be decoded.', 'InvalidStateError'));
+  createImageBitmap.mockRejectedValueOnce(
+    new DOMException('The source image could not be decoded.', 'InvalidStateError')
+  );
 
-  await worker.onmessage({ data: { index: 0, image: paletteOverrun('broken'), previous: null, alpha: true, exact: true } });
+  await worker.onmessage({
+    data: { index: 0, image: paletteOverrun('broken'), previous: null, alpha: true, exact: true }
+  });
 
   expect(worker.postMessage).toHaveBeenCalledWith({
     index: 0,
-    error: 'Error: The PNG uses colour 5 of a palette of 1; the browser could not decode it either ' +
+    error:
+      'Error: The PNG uses colour 5 of a palette of 1; the browser could not decode it either ' +
       '(InvalidStateError: The source image could not be decoded.)'
   });
 });
@@ -254,7 +320,10 @@ test('a frame that fails answers with the error, naming its kind, and logs it', 
 
   await worker.onmessage({ data: { index: 2, image: new Blob(['not an image']), previous: null, alpha: false } });
 
-  expect(worker.postMessage).toHaveBeenCalledWith({ index: 2, error: 'EncodingError: The source image cannot be decoded.' });
+  expect(worker.postMessage).toHaveBeenCalledWith({
+    index: 2,
+    error: 'EncodingError: The source image cannot be decoded.'
+  });
   expect(console.error).toHaveBeenCalledWith('Could not encode APNG frame', 3, error);
 });
 

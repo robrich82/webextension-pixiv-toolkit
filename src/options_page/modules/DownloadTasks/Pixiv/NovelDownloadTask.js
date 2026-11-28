@@ -1,8 +1,8 @@
-import AbstractDownloadTask from "../AbstractDownloadTask";
-import GlobalSettings from "@/modules/GlobalSettings";
-import FileSystem from "../../FileSystem";
-import NameFormatter from "@/modules/Util/NameFormatter";
-import pathjoin from "@/modules/Util/pathjoin";
+import AbstractDownloadTask from '../AbstractDownloadTask';
+import GlobalSettings from '@/modules/GlobalSettings';
+import FileSystem from '../../FileSystem';
+import NameFormatter from '@/modules/Util/NameFormatter';
+import pathjoin from '@/modules/Util/pathjoin';
 
 /**
  * @typedef NovelDownloadTaskOptions
@@ -57,14 +57,14 @@ class NovelDownloadTask extends AbstractDownloadTask {
     contentParts.push(this.title);
 
     if (this.options.includeDescription) {
-      contentParts.push(this.context.description.replace(/<br\s*\/>/ig, "\r\n").trim());
+      contentParts.push(this.context.description.replace(/<br\s*\/>/gi, '\r\n').trim());
     }
 
     this.context.sections.forEach(section => {
-      contentParts.push(section.replace(/<br\s*\/>/ig, "\r\n").trim());
+      contentParts.push(section.replace(/<br\s*\/>/gi, '\r\n').trim());
     });
 
-    let content = contentParts.join("\r\n".repeat(2));
+    let content = contentParts.join('\r\n'.repeat(2));
 
     await this.saveBook(new Blob([content], { type: 'text/plain' }), 'txt');
   }
@@ -81,10 +81,13 @@ class NovelDownloadTask extends AbstractDownloadTask {
     try {
       downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
         url,
-        filename: pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(
-          this.options.renameRule,
-          this.context.id + '_' + this.context.title
-        )) + '.' + extension
+        filename:
+          pathjoin(
+            GlobalSettings().downloadRelativeLocation,
+            nameFormatter.format(this.options.renameRule, this.context.id + '_' + this.context.title)
+          ) +
+          '.' +
+          extension
       });
     } finally {
       FileSystem.getDefault().revokeWhenSaved(downloadId, url);

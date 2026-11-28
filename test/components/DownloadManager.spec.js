@@ -16,7 +16,13 @@ vi.mock('@/options_page/DownloadsApplication', () => ({
 
 // Real task ids are strings such as 'pixiv_illust:123' (each resource's getUid).
 const task = (n, overrides) => ({
-  id: `task:${n}`, title: `Task ${n}`, url: 'u', progress: 0, state: 1, type: 'PIXIV_ILLUST', ...overrides
+  id: `task:${n}`,
+  title: `Task ${n}`,
+  url: 'u',
+  progress: 0,
+  state: 1,
+  type: 'PIXIV_ILLUST',
+  ...overrides
 });
 
 describe('DownloadManager', () => {
@@ -47,7 +53,11 @@ describe('DownloadManager', () => {
   };
 
   const titles = () => wrapper.findAll('.download-task__title').map(t => t.text());
-  const dialogButton = label => wrapper.find('v-dialog-stub').findAll('v-btn-stub').find(b => b.text() === label);
+  const dialogButton = label =>
+    wrapper
+      .find('v-dialog-stub')
+      .findAll('v-btn-stub')
+      .find(b => b.text() === label);
 
   test('shows the empty notice until tasks arrive', async () => {
     expect(wrapper.find('.dataset-empty-notice').exists()).toBe(true);

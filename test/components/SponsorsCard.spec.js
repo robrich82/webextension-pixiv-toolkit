@@ -11,7 +11,12 @@ describe('SponsorsCard', () => {
   });
 
   test('shows a loading line until the sponsor list arrives, then lists them', async () => {
-    xhr = installFakeXhr(() => JSON.stringify([{ name: 'Alice', level: 2 }, { name: 'Bob', level: 1 }]));
+    xhr = installFakeXhr(() =>
+      JSON.stringify([
+        { name: 'Alice', level: 2 },
+        { name: 'Bob', level: 1 }
+      ])
+    );
 
     const wrapper = shallowMountOption(SponsorsCard);
 

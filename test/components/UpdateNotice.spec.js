@@ -3,10 +3,11 @@ import { shallowMountOption } from '../helpers/mountOptionComponent';
 import UpdateNotice from '@/options_page/components/UpdateNotice.vue';
 
 // The sponsors card and change log fetch over XHR on mount; neither is under test.
-const mountNotice = browserItems => shallowMountOption(UpdateNotice, {
-  browserItems,
-  global: { stubs: { 'sponsors-card': true, 'change-log': true, 'new-settings': true } }
-});
+const mountNotice = browserItems =>
+  shallowMountOption(UpdateNotice, {
+    browserItems,
+    global: { stubs: { 'sponsors-card': true, 'change-log': true, 'new-settings': true } }
+  });
 
 describe('UpdateNotice', () => {
   test('opens after an update, until the change log has been dismissed', () => {

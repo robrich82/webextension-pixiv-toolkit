@@ -42,33 +42,40 @@ class Request extends Event {
 
   readData(reader) {
     setTimeout(() => {
-      reader.read().then(({ done, value }) => {
-        if (done) {
-          this.dispatch('onload', [this.responseType === 'arrayBuffer' ? new Uint8Array(this.responseData) : this.responseData]);
-        } else {
-          if (this.fetchFallbackAbortSignal) {
-            this.dispatch('onabort', [new Error('Request aborted')]);
-            return;
+      reader
+        .read()
+        .then(({ done, value }) => {
+          if (done) {
+            this.dispatch('onload', [
+              this.responseType === 'arrayBuffer' ? new Uint8Array(this.responseData) : this.responseData
+            ]);
+          } else {
+            if (this.fetchFallbackAbortSignal) {
+              this.dispatch('onabort', [new Error('Request aborted')]);
+              return;
+            }
+
+            if (this.responseType === 'plain') {
+              let textDecoder = new TextDecoder();
+              this.responseData += textDecoder.decode(value);
+            } else if (this.responseType === 'arrayBuffer') {
+              value.forEach(char => {
+                this.responseData.push(char);
+              });
+            }
+
+            this.responseLoadedLength += value.length;
+
+            this.dispatch('ondata', [value]);
+
+            this.dispatch('onprogress', [
+              { totalLength: this.responseContentLength, loadedLength: this.responseLoadedLength }
+            ]);
+
+            this.readData(reader);
           }
-
-          if (this.responseType === 'plain') {
-            let textDecoder = new TextDecoder();
-            this.responseData += textDecoder.decode(value);
-          } else if (this.responseType === 'arrayBuffer') {
-            value.forEach(char => {
-              this.responseData.push(char);
-            });
-          }
-
-          this.responseLoadedLength += value.length;
-
-          this.dispatch('ondata', [value]);
-
-          this.dispatch('onprogress', [{ totalLength: this.responseContentLength, loadedLength: this.responseLoadedLength }]);
-
-          this.readData(reader);
-        }
-      }).catch(error => this.dispatchFailure(error));
+        })
+        .catch(error => this.dispatchFailure(error));
     });
   }
 
@@ -86,26 +93,28 @@ class Request extends Event {
       this.fetchInit.body = data;
     }
 
-    fetch(this.url, this.fetchInit).then(response => {
-      this.response = response;
+    fetch(this.url, this.fetchInit)
+      .then(response => {
+        this.response = response;
 
-      let contentLength = this.getResponseHeader('Content-Length');
+        let contentLength = this.getResponseHeader('Content-Length');
 
-      if (contentLength) {
-        this.responseContentLength = parseInt(contentLength);
-      }
+        if (contentLength) {
+          this.responseContentLength = parseInt(contentLength);
+        }
 
-      switch (this.responseType) {
-        case 'plain':
-          this.responseData = '';
-          break;
-        case 'arrayBuffer':
-        default:
-          this.responseData = [];
-      }
+        switch (this.responseType) {
+          case 'plain':
+            this.responseData = '';
+            break;
+          case 'arrayBuffer':
+          default:
+            this.responseData = [];
+        }
 
-      this.readData(this.response.body.getReader());
-    }).catch(error => this.dispatchFailure(error));
+        this.readData(this.response.body.getReader());
+      })
+      .catch(error => this.dispatchFailure(error));
   }
 
   getResponseHeader(name) {

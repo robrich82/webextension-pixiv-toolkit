@@ -36,8 +36,7 @@ describe('storage.local', () => {
   });
 
   test('falls back to the defaults given as an object', async () => {
-    expect(await browser.storage.local.get({ a: 'x', nope: 'default' }))
-      .toEqual({ a: 1, nope: 'default' });
+    expect(await browser.storage.local.get({ a: 'x', nope: 'default' })).toEqual({ a: 1, nope: 'default' });
   });
 
   test('removes a key', async () => {
@@ -115,8 +114,7 @@ describe('runtime.sendMessage', () => {
       return true;
     });
 
-    expect(await browser.runtime.sendMessage({ action: 'ping' }))
-      .toEqual({ echoed: { action: 'ping' } });
+    expect(await browser.runtime.sendMessage({ action: 'ping' })).toEqual({ echoed: { action: 'ping' } });
   });
 
   test('resolves after a listener that responds asynchronously', async () => {
@@ -139,11 +137,7 @@ describe('runtime.sendMessage', () => {
     browser.runtime.onMessage.addListener(listener);
     await browser.runtime.sendMessage({ action: 'ping' });
 
-    expect(listener).toHaveBeenCalledWith(
-      { action: 'ping' },
-      { id: browser.runtime.id },
-      expect.any(Function)
-    );
+    expect(listener).toHaveBeenCalledWith({ action: 'ping' }, { id: browser.runtime.id }, expect.any(Function));
   });
 });
 
@@ -227,7 +221,9 @@ describe('runtime.connect', () => {
     let server;
     const received = vi.fn();
 
-    browser.runtime.onConnect.addListener(port => { server = port; });
+    browser.runtime.onConnect.addListener(port => {
+      server = port;
+    });
 
     const client = browser.runtime.connect({ name: 'a-port' });
     client.onMessage.addListener(received);
@@ -296,8 +292,10 @@ describe('downloads', () => {
       suggest({ filename: `renamed/${item.filename}`, conflictAction: 'uniquify' });
     });
 
-    expect(browser._fake.determineFilename({ id: 1, filename: 'a.png' }))
-      .toEqual({ filename: 'renamed/a.png', conflictAction: 'uniquify' });
+    expect(browser._fake.determineFilename({ id: 1, filename: 'a.png' })).toEqual({
+      filename: 'renamed/a.png',
+      conflictAction: 'uniquify'
+    });
   });
 });
 

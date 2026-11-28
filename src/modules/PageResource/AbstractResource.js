@@ -1,4 +1,4 @@
-import NotImplementedError from "@/errors/NotImplementedError";
+import NotImplementedError from '@/errors/NotImplementedError';
 
 /**
  * Resource interface
@@ -29,7 +29,7 @@ class AbstractResource {
   unpack() {
     let obj = this.context;
     obj.__PACK_NAME__ = this.packName();
-    return obj
+    return obj;
   }
 
   /**

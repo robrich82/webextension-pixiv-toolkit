@@ -14,7 +14,9 @@ const HOOK = path.join(ROOT, '.claude/hooks/no-mcp-release.js');
 const PROJECT = fs.mkdtempSync(path.join(os.tmpdir(), 'no-mcp-release-'));
 const NO_CONFIG = path.join(PROJECT, 'no-such-config.toml');
 
-fs.writeFileSync(path.join(PROJECT, 'mise.toml'), `
+fs.writeFileSync(
+  path.join(PROJECT, 'mise.toml'),
+  `
 [tasks.ask]
 run = "echo asked"
 confirm = "Really?"
@@ -62,7 +64,8 @@ run = "echo this requires confirmation, as certs are not trusted"
 [tasks.untouched]
 sources = ["mise.toml"]
 run = "echo untouched ran"
-`);
+`
+);
 
 afterAll(() => fs.rmSync(PROJECT, { recursive: true, force: true }));
 
@@ -89,11 +92,16 @@ beforeAll(() => {
   expect(result.status, result.error?.message ?? result.stderr).toBe(0);
 }, 30000);
 
-const hook = (input, hookEnv = env) => spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', env: hookEnv, timeout: 30000 });
+const hook = (input, hookEnv = env) =>
+  spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', env: hookEnv, timeout: 30000 });
 const runTask = (task, args = []) => JSON.stringify({ tool_name: 'mcp__mise__run_task', tool_input: { task, args } });
 
-const denied = (reason) => ({
-  hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: expect.stringContaining(reason) }
+const denied = reason => ({
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'deny',
+    permissionDecisionReason: expect.stringContaining(reason)
+  }
 });
 
 describe('the hook', { timeout: 30000 }, () => {
@@ -131,13 +139,16 @@ describe('the hook', { timeout: 30000 }, () => {
 
     beforeEach(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'no-mcp-release-untrusted-'));
-      fs.writeFileSync(path.join(dir, 'mise.toml'), `
+      fs.writeFileSync(
+        path.join(dir, 'mise.toml'),
+        `
 [env]
 MARK = "{{ exec(command='echo x > MARKER') }}"
 
 [tasks.plain]
 run = "echo plain"
-`);
+`
+      );
       untrusted = { ...rest, CLAUDE_PROJECT_DIR: dir, MISE_CEILING_PATHS: path.dirname(dir) };
     });
 
@@ -155,7 +166,10 @@ run = "echo plain"
 
     // `mise trust --ignore` keeps the trust record; run_task honours the ignore.
     test('is refused once ignored after being trusted', () => {
-      for (const args of [['trust', dir], ['trust', '--ignore', dir]]) {
+      for (const args of [
+        ['trust', dir],
+        ['trust', '--ignore', dir]
+      ]) {
         const result = spawnSync('mise', args, { cwd: dir, env: untrusted, encoding: 'utf8', timeout: 30000 });
         expect(result.status, result.stderr).toBe(0);
       }
@@ -175,7 +189,7 @@ run = "echo plain"
 
   test.each([
     ['a confirm message that only renders when asked', 'templated'],
-    ['a task that doesn\'t exist', 'no-such-task']
+    ["a task that doesn't exist", 'no-such-task']
   ])('refuses when the dry run fails: %s', (_, task) => {
     const result = hook(runTask(task));
 
@@ -192,7 +206,7 @@ run = "echo plain"
     const result = hook(input);
 
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual(denied('Couldn\'t read'));
+    expect(JSON.parse(result.stdout)).toEqual(denied("Couldn't read"));
   });
 
   test.each([
@@ -202,21 +216,21 @@ run = "echo plain"
     const result = hook(runTask('plain', args));
 
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual(denied('can\'t contain'));
+    expect(JSON.parse(result.stdout)).toEqual(denied("can't contain"));
   });
 
   test('refuses, with a reason, a call it fails to check', () => {
     const result = hook(runTask('plain\0'));
 
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual(denied('Couldn\'t check'));
+    expect(JSON.parse(result.stdout)).toEqual(denied("Couldn't check"));
   });
 
   test('refuses a flag in place of a task name', () => {
     const result = hook(runTask('--yes'));
 
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual(denied('isn\'t a task name'));
+    expect(JSON.parse(result.stdout)).toEqual(denied("isn't a task name"));
   });
 
   test('refuses when it cannot run mise to check', () => {
@@ -227,14 +241,14 @@ run = "echo plain"
       const result = hook(runTask('plain'), { ...noMise, PATH: empty });
 
       expect(result.status, result.stderr).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual(denied('Couldn\'t dry-run'));
+      expect(JSON.parse(result.stdout)).toEqual(denied("Couldn't dry-run"));
     } finally {
       fs.rmSync(empty, { recursive: true, force: true });
     }
   });
 
   test.each([
-    ['a task that doesn\'t ask', runTask('plain')],
+    ["a task that doesn't ask", runTask('plain')],
     ['one with arguments', runTask('plain', ['--coverage.enabled=false', 'test/NameFormatter.spec.js'])],
     // Arguments go after a `--`, so this can't start a second task.
     ['a chain in the arguments', runTask('plain', [':::', 'ask'])],
@@ -268,10 +282,10 @@ function bash() {
 describe('.claude/settings.json', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/settings.json'), 'utf8'));
   // Claude Code tests a regular-expression matcher unanchored; this one anchors itself.
-  const runs = (tool) => settings.hooks.PreToolUse
-    .filter(({ matcher }) => new RegExp(matcher).test(tool))
-    .flatMap(({ hooks }) => hooks)
-    .find(({ command }) => command.includes('no-mcp-release.js'));
+  const runs = tool =>
+    settings.hooks.PreToolUse.filter(({ matcher }) => new RegExp(matcher).test(tool))
+      .flatMap(({ hooks }) => hooks)
+      .find(({ command }) => command.includes('no-mcp-release.js'));
 
   test.each([
     'mcp__mise__run_task',
@@ -285,18 +299,16 @@ describe('.claude/settings.json', () => {
     // refused, which fails closed, rather than a mise server going unguarded.
     'mcp__promise__run_task',
     'mcp__plugin_mise_mise__run_task'
-  ])('runs the hook before %s', (tool) => {
+  ])('runs the hook before %s', tool => {
     expect(runs(tool)).toBeDefined();
   });
 
-  test.each([
-    'mcp__mise__list_tasks',
-    'mcp__other__run_task',
-    'mcp__mise__run_task_x',
-    'Bash'
-  ])('leaves %s alone', (tool) => {
-    expect(runs(tool)).toBeUndefined();
-  });
+  test.each(['mcp__mise__list_tasks', 'mcp__other__run_task', 'mcp__mise__run_task_x', 'Bash'])(
+    'leaves %s alone',
+    tool => {
+      expect(runs(tool)).toBeUndefined();
+    }
+  );
 
   test('blocks the call when the hook fails', () => {
     expect(runs('mcp__mise__run_task').onFailure).toBe('block');
@@ -315,6 +327,6 @@ describe('.claude/settings.json', () => {
       timeout: 30000
     });
     expect(result.status, result.error?.message ?? result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual(denied('can\'t contain'));
+    expect(JSON.parse(result.stdout)).toEqual(denied("can't contain"));
   });
 });

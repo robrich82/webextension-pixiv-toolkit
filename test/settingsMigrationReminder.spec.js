@@ -8,8 +8,8 @@ import path from 'path';
 const ROOT = path.resolve(__dirname, '..');
 const HOOK = path.join(ROOT, '.claude/hooks/settings-migration-reminder.js');
 
-const hook = (input) => spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', timeout: 30000 });
-const edit = (filePath) => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: filePath } });
+const hook = input => spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', timeout: 30000 });
+const edit = filePath => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: filePath } });
 
 test.each([
   ['an absolute path', path.join(ROOT, 'src/config/default.js')],
@@ -20,7 +20,10 @@ test.each([
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({
-    hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: expect.stringContaining('add-settings-migration skill') }
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      additionalContext: expect.stringContaining('add-settings-migration skill')
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-import { app } from "../Application";
+import { app } from '../Application';
 
 /**
  * Update to 6.4.3
@@ -13,4 +13,4 @@ export default async () => {
   await app().getService('setting').removeSettings('downloadMode');
 
   console.log(`update patched, target: 6.4.3`);
-}
+};

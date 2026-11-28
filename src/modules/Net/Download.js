@@ -37,7 +37,7 @@ class Download extends Request {
       self.dispatch('onfinish', [self.asBlob ? new Blob([data.buffer], { type: mimeType }) : data.buffer, mimeType]);
     });
 
-    this.send(data)
+    this.send(data);
   }
 }
 

@@ -5,10 +5,7 @@ class NameFormatter {
   /**
    * Define illegal chars in target name
    */
-  illegalChars = [
-    '<', '>', ':', '"', '/', '\\', '|', '?', '*',
-    '/', /** not suggest to use */ '@', '#', '$', '&', '\'',
-  ];
+  illegalChars = ['<', '>', ':', '"', '/', '\\', '|', '?', '*', '/', /** not suggest to use */ '@', '#', '$', '&', "'"];
 
   context = {};
 
@@ -74,10 +71,10 @@ class NameFormatter {
         possibleKeys: ['seriesOrder']
       },
       workTitle: {
-        possibleKeys: ['workTitle'],
+        possibleKeys: ['workTitle']
       },
       numberingTitle: {
-        possibleKeys: ['numberingTitle'],
+        possibleKeys: ['numberingTitle']
       }
     };
 
@@ -101,7 +98,7 @@ class NameFormatter {
       }
     });
 
-    name = name.replace(/\u{200B}/ug, ' ');
+    name = name.replace(/\u{200B}/gu, ' ');
 
     /**
      * Firefox's downloads.download() rejects a filename containing an emoji,
@@ -111,7 +108,7 @@ class NameFormatter {
      * everywhere else in the extension. They're decorative, so dropping them
      * from the saved filename loses nothing a reader needs.
      */
-    name = name.replace(/\p{Extended_Pictographic}|\u{200D}|\u{FE0E}|\u{FE0F}/ug, '');
+    name = name.replace(/\p{Extended_Pictographic}|\u{200D}|\u{FE0E}|\u{FE0F}/gu, '');
 
     /**
      * Windows (and Chrome's downloads API, regardless of OS) rejects a
@@ -143,7 +140,7 @@ class NameFormatter {
   format(rule, fallbackName = '') {
     if (!rule) {
       // A Pixiv Comic episode id is a number.
-      return fallbackName ? (this.sanitizeSegment(String(fallbackName)) || `file_${Date.now()}`) : '';
+      return fallbackName ? this.sanitizeSegment(String(fallbackName)) || `file_${Date.now()}` : '';
     }
 
     /**
@@ -156,7 +153,7 @@ class NameFormatter {
       /**
        * Get all meta placeholders
        */
-      let matches = subRule.match(/\{[a-z]+\}/ig);
+      let matches = subRule.match(/\{[a-z]+\}/gi);
       let name = subRule;
 
       if (matches && matches.length > 0) {
@@ -179,7 +176,7 @@ class NameFormatter {
 
             name = name.substring(0, matchStartPos) + metaValue + name.substr(matchEndPos);
 
-            offset = (matchStartPos + metaValue.length);
+            offset = matchStartPos + metaValue.length;
           }
         });
       }

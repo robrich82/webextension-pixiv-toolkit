@@ -95,12 +95,12 @@ function isPreV6Backup(backup) {
 export default {
   methods: {
     exportSettings() {
-      let blob = new Blob([JSON.stringify(this.browserItems)], {type: 'application/json'})
+      let blob = new Blob([JSON.stringify(this.browserItems)], { type: 'application/json' });
 
-      let a = document.createElement('a')
-      const url = URL.createObjectURL(blob)
-      a.href = url
-      a.download = 'pixiv_toolkit_settings-' + Date.now() + '.json'
+      let a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = 'pixiv_toolkit_settings-' + Date.now() + '.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -111,11 +111,11 @@ export default {
     importSettings() {
       let input = document.createElement('input');
 
-      input.type = 'file'
-      input.addEventListener('change', (e) => {
-        const files = e.target.files
+      input.type = 'file';
+      input.addEventListener('change', e => {
+        const files = e.target.files;
 
-        let fileReader = new FileReader()
+        let fileReader = new FileReader();
 
         fileReader.addEventListener('load', async () => {
           try {
@@ -150,19 +150,18 @@ export default {
           }
         });
 
-        fileReader.readAsText(files[0])
+        fileReader.readAsText(files[0]);
       });
 
       input.click();
     },
-
 
     reload() {
       browser.runtime.reload();
     },
 
     viewDiagnosis() {
-      this.$router.push({ name: 'DiagnosisMessages'});
+      this.$router.push({ name: 'DiagnosisMessages' });
     }
   }
 };

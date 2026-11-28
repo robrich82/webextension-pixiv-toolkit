@@ -1,10 +1,10 @@
-import BadgeService from "./BadgeService";
+import BadgeService from './BadgeService';
 import DownloadFileService from './DownloadFileService';
-import DownloadService from "./DownloadService";
-import FanboxService from "./FanboxService";
-import HistoryService from "./HistoryService";
-import SettingService from "./SettingService";
-import TabService from "./TabService";
+import DownloadService from './DownloadService';
+import FanboxService from './FanboxService';
+import HistoryService from './HistoryService';
+import SettingService from './SettingService';
+import TabService from './TabService';
 
 export default {
   BadgeService,

@@ -1,7 +1,6 @@
 import Browser from './Browser';
 
 class Tabs {
-
   static instance;
 
   constructor() {
@@ -13,10 +12,10 @@ class Tabs {
       return Tabs.instance;
     }
 
-    return Tabs.instance = new Tabs();
+    return (Tabs.instance = new Tabs());
   }
 
-  static getTabs () {
+  static getTabs() {
     let instance = Tabs.getInstance();
 
     return instance.tabs;

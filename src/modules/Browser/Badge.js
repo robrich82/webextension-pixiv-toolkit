@@ -47,6 +47,6 @@ Badge.prototype = {
       tabId: this.tabId
     });
   }
-}
+};
 
 export default Badge;

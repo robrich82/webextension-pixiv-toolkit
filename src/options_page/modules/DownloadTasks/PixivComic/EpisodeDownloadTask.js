@@ -1,11 +1,11 @@
-import GlobalSettings from "@/modules/GlobalSettings";
-import Downloader from "@/modules/Net/Downloader";
-import FileSystem from "@/options_page/modules/FileSystem";
-import NameFormattor from "@/modules/Util/NameFormatter";
-import MimeType from "@/modules/Util/MimeType";
-import pathjoin from "@/modules/Util/pathjoin";
-import { decrypteImage } from "@/modules/Parser/PixivComic/ImageDecrypte";
-import MultipleDownloadTask from "../MultiplePagesDownloadTask";
+import GlobalSettings from '@/modules/GlobalSettings';
+import Downloader from '@/modules/Net/Downloader';
+import FileSystem from '@/options_page/modules/FileSystem';
+import NameFormattor from '@/modules/Util/NameFormatter';
+import MimeType from '@/modules/Util/MimeType';
+import pathjoin from '@/modules/Util/pathjoin';
+import { decrypteImage } from '@/modules/Parser/PixivComic/ImageDecrypte';
+import MultipleDownloadTask from '../MultiplePagesDownloadTask';
 
 /**
  * @class
@@ -52,7 +52,11 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
       },
       // A rejection here fails the file, through Downloader.
       afterItemDownload: async ({ itemFinishData, downloadFile }) => {
-        itemFinishData.blob = await decrypteImage(this.options.pages[downloadFile.args.index], itemFinishData.blob, 'blob');
+        itemFinishData.blob = await decrypteImage(
+          this.options.pages[downloadFile.args.index],
+          itemFinishData.blob,
+          'blob'
+        );
         // The canvas re-encodes the page, so name it by what it is now.
         itemFinishData.mimeType = itemFinishData.blob.type;
       }
@@ -121,7 +125,7 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
    * @param {{progress: number, successCount: number, failCount: number}} param0
    * @fires MultipleDownloadTask#progress
    */
-  onProgress({ progress, successCount, failCount}) {
+  onProgress({ progress, successCount, failCount }) {
     this.progress = progress;
     this.dispatch('progress', [this.progress]);
   }
@@ -140,7 +144,8 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
     if (this.shouldZipFile()) {
       const now = new Date();
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      const file = nameFormatter.format(this.options.renameImageRule, `p${pageNum}`) + `.${MimeType.getExtenstion(mimeType)}`;
+      const file =
+        nameFormatter.format(this.options.renameImageRule, `p${pageNum}`) + `.${MimeType.getExtenstion(mimeType)}`;
       this.zip.file(file, blob, { date: now });
     } else {
       let url = URL.createObjectURL(blob);
@@ -149,10 +154,12 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
       try {
         downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
           url,
-          filename: pathjoin(GlobalSettings().downloadRelativeLocation,
-            nameFormatter.format(this.options.renameRule, this.context.id),
-            nameFormatter.format(this.options.renameImageRule, this.context.id + `_p${pageNum}`),
-          ) + `.${MimeType.getExtenstion(mimeType)}`
+          filename:
+            pathjoin(
+              GlobalSettings().downloadRelativeLocation,
+              nameFormatter.format(this.options.renameRule, this.context.id),
+              nameFormatter.format(this.options.renameImageRule, this.context.id + `_p${pageNum}`)
+            ) + `.${MimeType.getExtenstion(mimeType)}`
         });
       } finally {
         FileSystem.getDefault().revokeWhenSaved(downloadId, url);
@@ -175,7 +182,11 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
       try {
         downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
           url,
-          filename: pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(this.options.renameRule, this.context.id)) + '.zip'
+          filename:
+            pathjoin(
+              GlobalSettings().downloadRelativeLocation,
+              nameFormatter.format(this.options.renameRule, this.context.id)
+            ) + '.zip'
         });
       } finally {
         FileSystem.getDefault().revokeWhenSaved(downloadId, url);

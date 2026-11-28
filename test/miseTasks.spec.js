@@ -29,8 +29,15 @@ const env = {
 };
 
 function mise(...args) {
-  const result = spawnSync('mise', args, { cwd: ROOT, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 });
-  if (result.error) throw new Error(`Couldn't run mise (${result.error.message}); install it from https://mise.jdx.dev.`);
+  const result = spawnSync('mise', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 20000
+  });
+  if (result.error)
+    throw new Error(`Couldn't run mise (${result.error.message}); install it from https://mise.jdx.dev.`);
   return result;
 }
 
@@ -42,8 +49,9 @@ function mise(...args) {
 function dryRun(...args) {
   const { status, stderr } = mise('run', '-n', ...args);
   expect(status, stderr).toBe(0);
-  return [...stderr.matchAll(/^\[([^\]]+)\] \$ (.+)$/gm)]
-    .map(([, task, command]) => `${task}: ${command.replace(/'([^']*)'/g, '$1')}`);
+  return [...stderr.matchAll(/^\[([^\]]+)\] \$ (.+)$/gm)].map(
+    ([, task, command]) => `${task}: ${command.replace(/'([^']*)'/g, '$1')}`
+  );
 }
 
 const listed = mise('tasks', 'ls', '--json');
@@ -62,12 +70,16 @@ describe('mise tasks', { timeout: 30000 }, () => {
   });
 
   test('every script or package binary a command runs exists', () => {
-    const missing = tasks.flatMap(({ name, run }) => run.map((command) => {
-      const script = command.match(/^node (?:--\S+ )*(scripts\/\S+)/)?.[1];
-      const bin = command.match(/^pnpm exec (\S+)/)?.[1];
-      const file = script ?? (bin && `node_modules/.bin/${bin}`);
-      return file && !fs.existsSync(path.join(ROOT, file)) ? `${name}: ${file}` : null;
-    })).filter(Boolean);
+    const missing = tasks
+      .flatMap(({ name, run }) =>
+        run.map(command => {
+          const script = command.match(/^node (?:--\S+ )*(scripts\/\S+)/)?.[1];
+          const bin = command.match(/^pnpm exec (\S+)/)?.[1];
+          const file = script ?? (bin && `node_modules/.bin/${bin}`);
+          return file && !fs.existsSync(path.join(ROOT, file)) ? `${name}: ${file}` : null;
+        })
+      )
+      .filter(Boolean);
     expect(missing).toEqual([]);
   });
 
@@ -80,10 +92,13 @@ describe('mise tasks', { timeout: 30000 }, () => {
     ['test', ['test: pnpm exec vp test run']],
     // The E2E tasks build what they test first.
     ['test:e2e', ['build: node scripts/build.mjs', 'test:e2e: pnpm exec playwright test']],
-    ['test:e2e:firefox', [
-      'build:firefox: node scripts/build.mjs --platform=firefox',
-      'test:e2e:firefox: node --test --test-reporter=spec "e2e-firefox/*.test.mjs"'
-    ]],
+    [
+      'test:e2e:firefox',
+      [
+        'build:firefox: node scripts/build.mjs --platform=firefox',
+        'test:e2e:firefox: node --test --test-reporter=spec "e2e-firefox/*.test.mjs"'
+      ]
+    ],
     ['lint', ['lint: pnpm exec vp check --deny-warnings']],
     ['fmt', ['fmt: pnpm exec vp fmt']],
     ['audit', ['audit: pnpm audit --audit-level=moderate']],
@@ -94,8 +109,18 @@ describe('mise tasks', { timeout: 30000 }, () => {
 
   test('every task but release:firefox is in the table above', () => {
     expect(tasks.map(({ name }) => name).sort()).toEqual([
-      'audit', 'build', 'build:firefox', 'dev', 'dev:firefox', 'fmt', 'lint', 'package:chrome', 'release:firefox',
-      'test', 'test:e2e', 'test:e2e:firefox'
+      'audit',
+      'build',
+      'build:firefox',
+      'dev',
+      'dev:firefox',
+      'fmt',
+      'lint',
+      'package:chrome',
+      'release:firefox',
+      'test',
+      'test:e2e',
+      'test:e2e:firefox'
     ]);
   });
 

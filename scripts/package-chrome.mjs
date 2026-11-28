@@ -22,7 +22,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  * build it has loaded, which it then refuses to load from a package.
  */
 export function packagedFiles(dir) {
-  return fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
     .filter(name => !name.split('/').some(part => part.startsWith('.')))
@@ -48,7 +49,9 @@ export function packageChrome({ dir, version, zipPath }) {
   }
 
   const files = packagedFiles(dir);
-  const zip = zipSync(Object.fromEntries(files.map(name => [name, fs.readFileSync(path.join(dir, name))])), { level: 9 });
+  const zip = zipSync(Object.fromEntries(files.map(name => [name, fs.readFileSync(path.join(dir, name))])), {
+    level: 9
+  });
 
   fs.mkdirSync(path.dirname(zipPath), { recursive: true });
   fs.writeFileSync(zipPath, zip);
@@ -71,7 +74,8 @@ if (import.meta.main) {
     console.log('Upload it as a new package at https://chrome.google.com/webstore/devconsole');
   } catch (error) {
     // As in build.mjs: a bundler error's message already names the file, and its stack is the bundler's.
-    const expected = error instanceof PackageError || error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc;
+    const expected =
+      error instanceof PackageError || error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc;
     console.error(expected ? error.message : error);
     process.exit(1);
   }

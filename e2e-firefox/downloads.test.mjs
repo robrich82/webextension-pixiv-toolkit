@@ -87,7 +87,10 @@ async function convertUgoira(label, mime, { odd = false, moving = false, setting
 
   // The animation is the only file a conversion saves.
   const files = await firefox.savedFiles(1);
-  assert.deepEqual(files.map(file => file.mime), [mime]);
+  assert.deepEqual(
+    files.map(file => file.mime),
+    [mime]
+  );
 
   return files[0];
 }
@@ -129,7 +132,10 @@ test('DL Zip saves the frames zip and converts nothing', { timeout: TIMEOUT }, a
   assert.equal(file.name, '10000003_rain loop.zip');
   const entries = await firefox.unzip(file.path);
   // With animation.json, which the default animationJsonFormat packs.
-  assert.deepEqual(entries.map(entry => entry.name), ['000000.jpg', '000001.jpg', '000002.jpg', 'animation.json']);
+  assert.deepEqual(
+    entries.map(entry => entry.name),
+    ['000000.jpg', '000001.jpg', '000002.jpg', 'animation.json']
+  );
   await firefox.waitForButton(tab, 'DL Zip ✔');
   assertNoErrors();
 });
@@ -140,10 +146,23 @@ test('DL GIF gives each frame its own palette and delay, and loops', { timeout: 
   const gif = probeGif(fs.readFileSync(animation.path));
   assert.deepEqual({ width: gif.width, height: gif.height, loops: gif.loops }, { ...FRAME_SIZE, loops: 0 });
   // The fixture's frames are red, green and blue, for 100, 100 and 150ms.
-  assert.deepEqual(gif.frames.map(frame => frame.delay), [100, 100, 150]);
-  assert.ok(nearColors(gif.frames, [[254, 0, 0], [0, 129, 0], [0, 0, 254]]), 'frame colours');
+  assert.deepEqual(
+    gif.frames.map(frame => frame.delay),
+    [100, 100, 150]
+  );
+  assert.ok(
+    nearColors(gif.frames, [
+      [254, 0, 0],
+      [0, 129, 0],
+      [0, 0, 254]
+    ]),
+    'frame colours'
+  );
   // Frames after the first carry their own palette, where FFmpeg's GIF shared one.
-  assert.deepEqual(gif.frames.map(frame => frame.localPalette), [false, true, true]);
+  assert.deepEqual(
+    gif.frames.map(frame => frame.localPalette),
+    [false, true, true]
+  );
   assertNoErrors();
 });
 
@@ -152,46 +171,89 @@ test('DL GIF keeps an odd frame size and every frame of a longer PNG ugoira', { 
 
   const gif = probeGif(fs.readFileSync(animation.path));
   assert.deepEqual({ width: gif.width, height: gif.height, loops: gif.loops }, { width: 37, height: 35, loops: 0 });
-  assert.deepEqual(gif.frames.map(frame => frame.delay), ODD_DELAYS);
+  assert.deepEqual(
+    gif.frames.map(frame => frame.delay),
+    ODD_DELAYS
+  );
   // Each frame has two colours, which a palette of its own keeps.
-  assert.deepEqual(gif.frames.map(frame => frame.distinctColors), ODD_DELAYS.map(() => 2));
+  assert.deepEqual(
+    gif.frames.map(frame => frame.distinctColors),
+    ODD_DELAYS.map(() => 2)
+  );
   assertNoErrors();
 });
 
-test('DL GIF keeps the transparency of PNG frames, each frame clearing before the next', { timeout: TIMEOUT }, async () => {
-  const animation = await convertUgoira('DL GIF', 'image/gif', { moving: true });
+test(
+  'DL GIF keeps the transparency of PNG frames, each frame clearing before the next',
+  { timeout: TIMEOUT },
+  async () => {
+    const animation = await convertUgoira('DL GIF', 'image/gif', { moving: true });
 
-  const gif = probeGif(fs.readFileSync(animation.path));
-  assert.deepEqual({ width: gif.width, height: gif.height, loops: gif.loops }, { width: 37, height: 35, loops: 0 });
-  assert.deepEqual(gif.frames.map(frame => frame.dispose), MOVING.delays.map(() => 2));
-  const expected = await zipFrames(MOVING.zip);
-  assert.deepEqual(composeGif(gif).map((frame, i) => oneBitAlphaMismatch(frame, expected[i])), expected.map(() => null));
-  assertNoErrors();
-});
+    const gif = probeGif(fs.readFileSync(animation.path));
+    assert.deepEqual({ width: gif.width, height: gif.height, loops: gif.loops }, { width: 37, height: 35, loops: 0 });
+    assert.deepEqual(
+      gif.frames.map(frame => frame.dispose),
+      MOVING.delays.map(() => 2)
+    );
+    const expected = await zipFrames(MOVING.zip);
+    assert.deepEqual(
+      composeGif(gif).map((frame, i) => oneBitAlphaMismatch(frame, expected[i])),
+      expected.map(() => null)
+    );
+    assertNoErrors();
+  }
+);
 
 test('DL APNG gives JPEG frames their delays as RGB, and loops', { timeout: TIMEOUT }, async () => {
   const animation = await convertUgoira('DL APNG', 'image/apng');
 
   const apng = probeApng(fs.readFileSync(animation.path));
-  assert.deepEqual({ width: apng.width, height: apng.height, colorType: apng.colorType, plays: apng.plays },
-    { ...FRAME_SIZE, colorType: 2, plays: 0 });
+  assert.deepEqual(
+    { width: apng.width, height: apng.height, colorType: apng.colorType, plays: apng.plays },
+    { ...FRAME_SIZE, colorType: 2, plays: 0 }
+  );
   // The fixture's frames are red, green and blue, for 100, 100 and 150ms.
-  assert.deepEqual(apng.frames.map(frame => frame.delay), [100, 100, 150]);
-  assert.ok(nearApngColors(apng.frames, [[254, 0, 0], [0, 129, 0], [0, 0, 254]]), 'frame colours');
+  assert.deepEqual(
+    apng.frames.map(frame => frame.delay),
+    [100, 100, 150]
+  );
+  assert.ok(
+    nearApngColors(apng.frames, [
+      [254, 0, 0],
+      [0, 129, 0],
+      [0, 0, 254]
+    ]),
+    'frame colours'
+  );
   assertNoErrors();
 });
 
-test('DL APNG keeps PNG frames exactly, semi-transparent pixels too, each after the first holding only what moved', { timeout: TIMEOUT }, async () => {
-  const animation = await convertUgoira('DL APNG', 'image/apng', { moving: true });
+test(
+  'DL APNG keeps PNG frames exactly, semi-transparent pixels too, each after the first holding only what moved',
+  { timeout: TIMEOUT },
+  async () => {
+    const animation = await convertUgoira('DL APNG', 'image/apng', { moving: true });
 
-  const apng = probeApng(fs.readFileSync(animation.path));
-  assert.deepEqual({ width: apng.width, height: apng.height, colorType: apng.colorType, plays: apng.plays },
-    { width: 37, height: 35, colorType: 6, plays: 0 });
-  assert.deepEqual(apng.frames.map(frame => frame.delay), MOVING.delays);
-  assert.deepEqual(apng.frames.map(({ x, y, width, height }) => [x, y, width, height]), MOVING.areas);
-  assert.deepEqual(apng.frames.map(frame => Array.from(frame.rgba)), await zipFrames(MOVING.zip));
-  assertNoErrors();
-});
+    const apng = probeApng(fs.readFileSync(animation.path));
+    assert.deepEqual(
+      { width: apng.width, height: apng.height, colorType: apng.colorType, plays: apng.plays },
+      { width: 37, height: 35, colorType: 6, plays: 0 }
+    );
+    assert.deepEqual(
+      apng.frames.map(frame => frame.delay),
+      MOVING.delays
+    );
+    assert.deepEqual(
+      apng.frames.map(({ x, y, width, height }) => [x, y, width, height]),
+      MOVING.areas
+    );
+    assert.deepEqual(
+      apng.frames.map(frame => Array.from(frame.rgba)),
+      await zipFrames(MOVING.zip)
+    );
+    assertNoErrors();
+  }
+);
 
 test('DL WEBM encodes VP9 through WebCodecs, each frame for its own delay', { timeout: TIMEOUT }, async () => {
   const animation = await convertUgoira('DL WEBM', 'video/webm');
@@ -212,14 +274,18 @@ test('DL WEBM keeps an odd frame size and every frame of a longer PNG ugoira', {
 });
 
 // The odd fixture, not the 16x16 one: Firefox 160's Windows H.264 encoder fails below 34px and would fall back to VP9.
-test('DL MP4 encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay', { timeout: TIMEOUT }, async () => {
-  const animation = await convertUgoira('DL MP4', 'video/mp4', { odd: true });
+test(
+  'DL MP4 encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay',
+  { timeout: TIMEOUT },
+  async () => {
+    const animation = await convertUgoira('DL MP4', 'video/mp4', { odd: true });
 
-  assert.deepEqual(await probeVideo(animation.path), { codec: 'avc', ...ODD_TIMES });
-  const { width, height } = await firefox.decodeMedia(animation.path, 'video/mp4');
-  assert.deepEqual({ width, height }, { width: 38, height: 36 });
-  assertNoErrors();
-});
+    assert.deepEqual(await probeVideo(animation.path), { codec: 'avc', ...ODD_TIMES });
+    const { width, height } = await firefox.decodeMedia(animation.path, 'video/mp4');
+    assert.deepEqual({ width, height }, { width: 38, height: 36 });
+    assertNoErrors();
+  }
+);
 
 // The odd fixture, where H.264 encodes: the 16x16 one would fall back to VP9 without the setting.
 // VP9 keeps 37x35, while the H.264 default would pad it to 38x36.
@@ -243,8 +309,13 @@ test('the download manager names the codec a fallback chose', { timeout: TIMEOUT
 
   assert.equal(codec, 'avc');
   // The download manager polls its tasks.
-  const tag = await poll(() => firefox.inDownloadManager(() => document.querySelector('.download-task__type-tag')?.textContent.trim())
-    .then(text => text?.includes('·') && text), "the codec in the task's tag");
+  const tag = await poll(
+    () =>
+      firefox
+        .inDownloadManager(() => document.querySelector('.download-task__type-tag')?.textContent.trim())
+        .then(text => text?.includes('·') && text),
+    "the codec in the task's tag"
+  );
   assert.equal(tag, 'Pixiv Ugoira MP4 · H.264 (AVC)');
   assertNoErrors();
 });
@@ -253,14 +324,18 @@ for (const { label, mime, extension } of [
   { label: 'DL MKV', mime: 'video/x-matroska', extension: '.mkv' },
   { label: 'DL MOV', mime: 'video/quicktime', extension: '.mov' }
 ]) {
-  test(`${label} encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay`, { timeout: TIMEOUT }, async () => {
-    const animation = await convertUgoira(label, mime, { odd: true });
+  test(
+    `${label} encodes H.264 through WebCodecs, padded to an even size, each frame for its own delay`,
+    { timeout: TIMEOUT },
+    async () => {
+      const animation = await convertUgoira(label, mime, { odd: true });
 
-    assert.ok(animation.name.endsWith(extension), animation.name);
-    assert.deepEqual(await probeVideo(animation.path), { codec: 'avc', ...ODD_TIMES });
-    assert.deepEqual(await videoSize(animation.path), { width: 38, height: 36 });
-    assertNoErrors();
-  });
+      assert.ok(animation.name.endsWith(extension), animation.name);
+      assert.deepEqual(await probeVideo(animation.path), { codec: 'avc', ...ODD_TIMES });
+      assert.deepEqual(await videoSize(animation.path), { width: 38, height: 36 });
+      assertNoErrors();
+    }
+  );
 }
 
 test('a novel is saved as a text file with its url, author, title and text', { timeout: TIMEOUT }, async () => {
@@ -304,7 +379,10 @@ test('every page of a manga is saved under its configured name', { timeout: TIME
   // Firefox saves under the requested names, subfolders included.
   const files = await firefox.savedFiles(3);
   const folder = '10000002_the lighthouse keeper, ch.2';
-  assert.deepEqual(files.map(file => file.name).sort(), [1, 2, 3].map(n => `${folder}/page-${n}.png`));
+  assert.deepEqual(
+    files.map(file => file.name).sort(),
+    [1, 2, 3].map(n => `${folder}/page-${n}.png`)
+  );
   // Page n of the post is the file named page-(n+1).
   for (const file of files) {
     const n = Number(file.name.match(/page-(\d)\.png$/)[1]);

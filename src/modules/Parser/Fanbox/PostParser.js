@@ -1,6 +1,6 @@
-import { RestrictedPostError, RuntimeError } from "@/errors";
-import DateFormatter from "@/modules/Util/DateFormatter";
-import browser from "@/modules/Extension/browser";
+import { RestrictedPostError, RuntimeError } from '@/errors';
+import DateFormatter from '@/modules/Util/DateFormatter';
+import browser from '@/modules/Extension/browser';
 
 /**
  * @class
@@ -122,7 +122,7 @@ class PostParser {
    * @param {Object} context
    * @returns {Object}
    */
-   standardContext(context) {
+  standardContext(context) {
     let dateFormatter = new DateFormatter(context.publishedDatetime);
     let pages = this.findImages(context);
 
@@ -143,7 +143,7 @@ class PostParser {
       day: dateFormatter.getDay(),
       pages,
       r: context.hasAdultContent,
-      __raw: context,
+      __raw: context
     };
 
     sContext.totalPages = sContext.pages.length;
@@ -168,7 +168,7 @@ class PostParser {
     let response = await browser.runtime.sendMessage({
       to: 'ws',
       action: 'fanbox:postInfo',
-      args: { postId: this.context.postId },
+      args: { postId: this.context.postId }
     });
 
     if (this.aborted) {

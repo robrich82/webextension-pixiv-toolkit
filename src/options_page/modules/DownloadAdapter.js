@@ -1,15 +1,10 @@
-import { RuntimeError } from "@/errors";
-import {
-  FanboxPostAdapter,
-  PixivComicEpisodeAdapter,
-  PixivIllustAdapter,
-  PixivNovelAdapter,
- } from "./DownloadAdapters";
+import { RuntimeError } from '@/errors';
+import { FanboxPostAdapter, PixivComicEpisodeAdapter, PixivIllustAdapter, PixivNovelAdapter } from './DownloadAdapters';
 import {
   FanboxPostResource,
   PixivComicEpisdoeResource,
   PixivIllustResource,
-  PixivNovelResource,
+  PixivNovelResource
 } from '@/modules/PageResource/index';
 /** @import AbstractAdapter from "@/content_scripts/modules/PageAdapters/AbstractAdapter" */
 /** @import AbstractDownloadTask from "./DownloadTasks/AbstractDownloadTask" */

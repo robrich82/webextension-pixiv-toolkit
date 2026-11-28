@@ -5,8 +5,10 @@
       rounded="pill"
       variant="flat"
       theme="light"
-      class="support-btn" @click="openInNewTab('https://github.com/leoding86/webextension-pixiv-toolkit')">
-      <img src="../assets/github.svg">
+      class="support-btn"
+      @click="openInNewTab('https://github.com/leoding86/webextension-pixiv-toolkit')"
+    >
+      <img src="../assets/github.svg" />
       <span class="button-text" v-show="largeWindow">{{ tl('_star_it') }}</span>
       <v-icon end>mdi-open-in-new</v-icon>
     </v-btn>
@@ -20,7 +22,7 @@
       class="support-btn"
       @click="openInNewTab(reviewInfo.url)"
     >
-      <img :src="reviewInfo.icon">
+      <img :src="reviewInfo.icon" />
       <span class="button-text" v-show="largeWindow">{{ tl('_give_5_stars') }}</span>
       <v-icon end>mdi-open-in-new</v-icon>
     </v-btn>
@@ -35,12 +37,15 @@
       <v-icon end>mdi-open-in-new</v-icon>
     </v-btn> -->
 
-    <v-btn v-if="showInlineSponsorsLink"
+    <v-btn
+      v-if="showInlineSponsorsLink"
       size="small"
       variant="flat"
       rounded="pill"
       theme="light"
-      class="support-btn" @click="openSponsorsInNew ? openInNewTab(sponsorsURL) : routeTo('Sponsors')">
+      class="support-btn"
+      @click="openSponsorsInNew ? openInNewTab(sponsorsURL) : routeTo('Sponsors')"
+    >
       😍<span class="button-text" v-show="largeWindow">{{ tl('Sponsors') }}</span>
       <v-icon v-if="openSponsorsInNew">mdi-open-in-new</v-icon>
       <v-icon v-else>mdi-chevron-right</v-icon>
@@ -49,8 +54,8 @@
 </template>
 
 <script>
-import browser from "@/modules/Extension/browser";
-import common from "@@/modules/common";
+import browser from '@/modules/Extension/browser';
+import common from '@@/modules/common';
 import chromeEsIcon from '../assets/chrome-es.png';
 import firefoxAmoIcon from '../assets/firefox-amo.png';
 
@@ -85,18 +90,18 @@ export default {
 
   computed: {
     reviewInfo() {
-      if (common.isBrowser("edge")) {
+      if (common.isBrowser('edge')) {
         return null;
-      } else if (common.isBrowser("chrome")) {
+      } else if (common.isBrowser('chrome')) {
         return {
           icon: chromeEsIcon,
           url: 'https://chrome.google.com/webstore/detail/pixiv-toolkit/ajlcnbbeidbackfknkgknjefhmbngdnj'
         };
-      } else if (common.isBrowser("firefox")) {
+      } else if (common.isBrowser('firefox')) {
         return {
           icon: firefoxAmoIcon,
           url: 'https://addons.mozilla.org/en-US/firefox/addon/pixiv-toolkit/'
-        }
+        };
       }
     },
 
@@ -121,12 +126,11 @@ export default {
     },
 
     openInNewTab(url) {
-      window.open(url, "_blank");
+      window.open(url, '_blank');
     }
   }
 };
 </script>
-
 
 <style lang="scss" scoped>
 #supports {

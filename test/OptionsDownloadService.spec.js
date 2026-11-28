@@ -27,32 +27,38 @@ let background;
 const send = (action, args) => browser.runtime.sendMessage({ action, args });
 
 /** What App.vue sends for an illustration: the unpacked resource, JSON round-tripped. */
-const addDownloadArgs = (id, options = {}) => JSON.parse(JSON.stringify({
-  unpackedResource: IllustResource.create({
-    id: `${id}`,
-    title: `Work ${id}`,
-    url: `https://www.pixiv.net/artworks/${id}`,
-    illustType: IllustResource.ILLUST_TYPE,
-    pages: [`https://i.pximg.net/img/${id}_p0.png`],
-    totalPages: 1
-  }).unpack(),
-  options: { selectedIndexes: [], ...options }
-}));
+const addDownloadArgs = (id, options = {}) =>
+  JSON.parse(
+    JSON.stringify({
+      unpackedResource: IllustResource.create({
+        id: `${id}`,
+        title: `Work ${id}`,
+        url: `https://www.pixiv.net/artworks/${id}`,
+        illustType: IllustResource.ILLUST_TYPE,
+        pages: [`https://i.pximg.net/img/${id}_p0.png`],
+        totalPages: 1
+      }).unpack(),
+      options: { selectedIndexes: [], ...options }
+    })
+  );
 
 /** The same for an ugoira, whose options name the format to convert to. */
-const addUgoiraDownloadArgs = (id, options = {}) => JSON.parse(JSON.stringify({
-  unpackedResource: IllustResource.create({
-    id: `${id}`,
-    title: `Work ${id}`,
-    url: `https://www.pixiv.net/artworks/${id}`,
-    illustType: IllustResource.UGOIRA_TYPE,
-    illustOriginalSrc: `https://i.pximg.net/img-zip-ugoira/${id}_ugoira1920x1080.zip`,
-    illustFrames: [{ file: '000000.jpg', delay: 100 }],
-    pages: [],
-    totalPages: 1
-  }).unpack(),
-  options: { selectedIndexes: [], ...options }
-}));
+const addUgoiraDownloadArgs = (id, options = {}) =>
+  JSON.parse(
+    JSON.stringify({
+      unpackedResource: IllustResource.create({
+        id: `${id}`,
+        title: `Work ${id}`,
+        url: `https://www.pixiv.net/artworks/${id}`,
+        illustType: IllustResource.UGOIRA_TYPE,
+        illustOriginalSrc: `https://i.pximg.net/img-zip-ugoira/${id}_ugoira1920x1080.zip`,
+        illustFrames: [{ file: '000000.jpg', delay: 100 }],
+        pages: [],
+        totalPages: 1
+      }).unpack(),
+      options: { selectedIndexes: [], ...options }
+    })
+  );
 
 beforeEach(async () => {
   Application.instance = undefined;
@@ -105,27 +111,35 @@ describe('download:addDownload', () => {
     expect(await storedSetting('statIllustDownloaded')).toBe(1);
   });
 
-  test.each(['zip', 'gif', 'apng', 'webm'])('an ugoira with convert type %s gets its own task of that type', async convertType => {
-    const frames = [{ file: '000000.jpg', delay: 100 }];
-    const resource = IllustResource.create({
-      id: '7',
-      title: 'Work 7',
-      url: 'https://www.pixiv.net/artworks/7',
-      illustType: IllustResource.UGOIRA_TYPE,
-      illustOriginalSrc: 'https://i.pximg.net/img-zip-ugoira/img/7_ugoira1920x1080.zip',
-      illustFrames: frames
-    });
+  test.each(['zip', 'gif', 'apng', 'webm'])(
+    'an ugoira with convert type %s gets its own task of that type',
+    async convertType => {
+      const frames = [{ file: '000000.jpg', delay: 100 }];
+      const resource = IllustResource.create({
+        id: '7',
+        title: 'Work 7',
+        url: 'https://www.pixiv.net/artworks/7',
+        illustType: IllustResource.UGOIRA_TYPE,
+        illustOriginalSrc: 'https://i.pximg.net/img-zip-ugoira/img/7_ugoira1920x1080.zip',
+        illustFrames: frames
+      });
 
-    await send('download:addDownload', JSON.parse(JSON.stringify({
-      unpackedResource: resource.unpack(),
-      options: { selectedIndexes: [], ugoiraConvertType: convertType }
-    })));
+      await send(
+        'download:addDownload',
+        JSON.parse(
+          JSON.stringify({
+            unpackedResource: resource.unpack(),
+            options: { selectedIndexes: [], ugoiraConvertType: convertType }
+          })
+        )
+      );
 
-    const task = manager().getTask(resource.getDownloadTaskId(convertType));
-    expect(task.id).toBe(`pixiv_illust:7:${convertType}`);
-    expect(task.options).toMatchObject({ convertType, frames });
-    expect(task.isZipOnly()).toBe(convertType === 'zip');
-  });
+      const task = manager().getTask(resource.getDownloadTaskId(convertType));
+      expect(task.id).toBe(`pixiv_illust:7:${convertType}`);
+      expect(task.options).toMatchObject({ convertType, frames });
+      expect(task.isZipOnly()).toBe(convertType === 'zip');
+    }
+  );
 
   test('a video ugoira task tries the codec its format is set to, as the setting is when it is added', async () => {
     const codec = async id => {
@@ -163,7 +177,9 @@ describe('download:addDownload', () => {
     background.request('https://i.pximg.net/img/1_p0.png').complete();
     await vi.waitFor(() => expect(finished.isComplete()).toBe(true));
 
-    await expect(send('download:addDownload', addDownloadArgs(1, { redownload: true }))).resolves.toEqual({ result: true });
+    await expect(send('download:addDownload', addDownloadArgs(1, { redownload: true }))).resolves.toEqual({
+      result: true
+    });
 
     expect(manager().getTask('pixiv_illust:1')).not.toBe(finished);
     expect(finished.isDelete).toBe(true);
@@ -194,16 +210,18 @@ describe('download:addDownload', () => {
   test('a resource of an unknown kind is refused by name', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await expect(send('download:addDownload', { unpackedResource: { __PACK_NAME__: 'NoSuchResource' } }))
-      .resolves.toMatchObject({ result: false, errorName: expect.any(String) });
+    await expect(
+      send('download:addDownload', { unpackedResource: { __PACK_NAME__: 'NoSuchResource' } })
+    ).resolves.toMatchObject({ result: false, errorName: expect.any(String) });
     expect(console.error).toHaveBeenCalledWith('Could not add the download', expect.any(Error));
   });
 });
 
 describe('download:addDownload for an ugoira', () => {
   test('a known format starts a task named after it', async () => {
-    await expect(send('download:addDownload', addUgoiraDownloadArgs(3, { ugoiraConvertType: 'apng' })))
-      .resolves.toEqual({ result: true });
+    await expect(
+      send('download:addDownload', addUgoiraDownloadArgs(3, { ugoiraConvertType: 'apng' }))
+    ).resolves.toEqual({ result: true });
 
     const task = manager().getTask('pixiv_illust:3:apng');
     expect(task.options.convertType).toBe('apng');
@@ -217,8 +235,10 @@ describe('download:addDownload for an ugoira', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     // Not undefined, which App.vue alerted as "Unknown error: undefined" (#461).
-    await expect(send('download:addDownload', addUgoiraDownloadArgs(3, options)))
-      .resolves.toEqual({ result: false, errorName: 'Error' });
+    await expect(send('download:addDownload', addUgoiraDownloadArgs(3, options))).resolves.toEqual({
+      result: false,
+      errorName: 'Error'
+    });
 
     expect(manager().tasks.size).toBe(0);
     expect(error).toHaveBeenCalledWith(
@@ -237,7 +257,9 @@ describe('download history', () => {
     BackgroundApplication.instance = undefined;
     HistoryService.instance = undefined;
     const backgroundApp = BackgroundApplication.createApp();
-    browser.runtime.onMessage.addListener((message, sender, sendResponse) => backgroundApp.onMessage(message, sender, sendResponse));
+    browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
+      backgroundApp.onMessage(message, sender, sendResponse)
+    );
     // The real background saves the files, so the fake mustn't answer them too.
     background.leaveSaves(() => true);
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -270,7 +292,9 @@ describe('download history', () => {
     await browser._fake.flush();
 
     expect(await historyItem()).toBeUndefined();
-    expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ action: 'history:itemDownload' }));
+    expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'history:itemDownload' })
+    );
   });
 
   test('a task deleted before it completes leaves no download history', async () => {
@@ -296,7 +320,9 @@ describe('download history', () => {
     await vi.waitFor(() => expect(manager().getTask('pixiv_illust:1').isComplete()).toBe(true));
     await browser._fake.flush();
 
-    expect(browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === 'history:itemDownload')).toHaveLength(2);
+    expect(
+      browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === 'history:itemDownload')
+    ).toHaveLength(2);
   });
 });
 
@@ -323,7 +349,11 @@ describe('updateDownloadedStat', () => {
 
 describe('download:download', () => {
   test('saves a url under the filename asked for, without its leading slash, with saveAs as a boolean', async () => {
-    const downloadId = await send('download:download', { saveAs: 1, filename: '/pixiv/1.zip', url: 'https://example.test/1.zip' });
+    const downloadId = await send('download:download', {
+      saveAs: 1,
+      filename: '/pixiv/1.zip',
+      url: 'https://example.test/1.zip'
+    });
 
     expect(browser._fake.lastDownload()).toEqual({
       id: downloadId,
@@ -351,7 +381,7 @@ describe('download:download', () => {
   });
 });
 
-describe("what the background asks", () => {
+describe('what the background asks', () => {
   test('download:checkReady is true once the service has its manager', async () => {
     await expect(send('download:checkReady')).resolves.toBe(true);
   });
@@ -361,7 +391,10 @@ describe("what the background asks", () => {
     window.__CURRENT_ACTIVE_DM__ = true;
 
     try {
-      await expect(send('download:checkIfDownloadManagerOpened')).resolves.toEqual({ result: true, data: { tabId: 5, windowId: 2 } });
+      await expect(send('download:checkIfDownloadManagerOpened')).resolves.toEqual({
+        result: true,
+        data: { tabId: 5, windowId: 2 }
+      });
     } finally {
       delete window.__CURRENT_ACTIVE_DM__;
     }
@@ -369,7 +402,7 @@ describe("what the background asks", () => {
 });
 
 // DownloadManager.vue calls these on the service directly, with a bare id.
-describe("what the manager page calls", () => {
+describe('what the manager page calls', () => {
   test('lists the tasks, flushes what changed, and pauses, stops and deletes a task by id', async () => {
     const service = app.getService('download');
     await send('download:addDownload', addDownloadArgs(1));

@@ -85,17 +85,23 @@ describe('gifDelays', () => {
 
 describe('encodeGifFrame and joinGif', () => {
   test('make a looping GIF of the frames, each with its own delay and palette', () => {
-    const gif = probeGif(joinGif([
-      encodeGifFrame(solid(4, 3, [255, 0, 0]), 4, 3, { delay: 100, first: true }),
-      encodeGifFrame(solid(4, 3, [0, 0, 255]), 4, 3, { delay: 250, first: false }),
-      encodeGifFrame(solid(4, 3, [0, 255, 0]), 4, 3, { delay: 10, first: false })
-    ]));
+    const gif = probeGif(
+      joinGif([
+        encodeGifFrame(solid(4, 3, [255, 0, 0]), 4, 3, { delay: 100, first: true }),
+        encodeGifFrame(solid(4, 3, [0, 0, 255]), 4, 3, { delay: 250, first: false }),
+        encodeGifFrame(solid(4, 3, [0, 255, 0]), 4, 3, { delay: 10, first: false })
+      ])
+    );
 
     expect(gif).toMatchObject({ width: 4, height: 3, loops: 0 });
     expect(gif.frames.map(frame => frame.delay)).toEqual([100, 250, 20]);
     // The first frame's palette is the GIF's; each later one carries its own.
     expect(gif.frames.map(frame => frame.localPalette)).toEqual([false, true, true]);
-    expect(gif.frames.map(frame => pixels(frame, 1)[0])).toEqual([[255, 0, 0], [0, 0, 255], [0, 255, 0]]);
+    expect(gif.frames.map(frame => pixels(frame, 1)[0])).toEqual([
+      [255, 0, 0],
+      [0, 0, 255],
+      [0, 255, 0]
+    ]);
     expect(gif.frames.map(frame => frame.distinctColors)).toEqual([1, 1, 1]);
     // Every frame clears itself, so the next one's transparent pixels show none of it.
     expect(gif.frames.map(frame => frame.dispose)).toEqual([2, 2, 2]);
@@ -103,11 +109,13 @@ describe('encodeGifFrame and joinGif', () => {
   });
 
   test('round a delay to the 10ms a GIF stores, and cap it at 655.35s', () => {
-    const gif = probeGif(joinGif([
-      encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: 1005, first: true }),
-      encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: 1e9, first: false }),
-      encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: undefined, first: false })
-    ]));
+    const gif = probeGif(
+      joinGif([
+        encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: 1005, first: true }),
+        encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: 1e9, first: false }),
+        encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: undefined, first: false })
+      ])
+    );
 
     expect(gif.frames.map(frame => frame.delay)).toEqual([1010, 655350, FALLBACK_DELAY]);
   });
@@ -122,11 +130,15 @@ describe('encodeGifFrame and joinGif', () => {
 
   test('make pixels under half alpha transparent, and keep the rest opaque in their own colours', () => {
     const rgba = solid(6, 1, [200, 100, 50]);
-    [0, 3, 127, 128, 200, 255].forEach((alpha, i) => rgba[i * 4 + 3] = alpha);
+    [0, 3, 127, 128, 200, 255].forEach((alpha, i) => (rgba[i * 4 + 3] = alpha));
     const [frame] = probeGif(joinGif([encodeGifFrame(rgba, 6, 1, { delay: 100, first: true })])).frames;
 
     expect(Array.from(frame.transparent)).toEqual([1, 1, 1, 0, 0, 0]);
-    expect(pixels(frame).slice(3)).toEqual([[200, 100, 50], [200, 100, 50], [200, 100, 50]]);
+    expect(pixels(frame).slice(3)).toEqual([
+      [200, 100, 50],
+      [200, 100, 50],
+      [200, 100, 50]
+    ]);
     expect(frame.distinctColors).toBe(1);
     expect(frame.dispose).toBe(2);
   });
@@ -143,12 +155,16 @@ describe('encodeGifFrame and joinGif', () => {
     const opaque = Array.from({ length: width * height }, (_, i) => i).filter(i => rgba[i * 4 + 3] === 255);
 
     expect(frame).toMatchObject({ width, height, colors: 256 });
-    expect(Array.from(frame.transparent)).toEqual(Array.from({ length: width * height }, (_, i) => Number(rgba[i * 4 + 3] === 0)));
+    expect(Array.from(frame.transparent)).toEqual(
+      Array.from({ length: width * height }, (_, i) => Number(rgba[i * 4 + 3] === 0))
+    );
     expect(frame.distinctColors).toBeLessThanOrEqual(255);
-    expect(psnr(
-      Uint8Array.from(opaque.flatMap(i => [...rgba.subarray(i * 4, i * 4 + 4)])),
-      Uint8Array.from(opaque.flatMap(i => [...frame.rgb.subarray(i * 3, i * 3 + 3)]))
-    )).toBeGreaterThan(35);
+    expect(
+      psnr(
+        Uint8Array.from(opaque.flatMap(i => [...rgba.subarray(i * 4, i * 4 + 4)])),
+        Uint8Array.from(opaque.flatMap(i => [...frame.rgb.subarray(i * 3, i * 3 + 3)]))
+      )
+    ).toBeGreaterThan(35);
   });
 
   test('make a frame with no opaque pixel all transparent', () => {
@@ -161,10 +177,14 @@ describe('encodeGifFrame and joinGif', () => {
   test("show the screen, not the frame before, through a frame's transparent pixels", () => {
     const holed = solid(2, 2, [0, 0, 255]);
     holed[3] = holed[15] = 0;
-    const frames = composeGif(probeGif(joinGif([
-      encodeGifFrame(solid(2, 2, [255, 0, 0]), 2, 2, { delay: 100, first: true }),
-      encodeGifFrame(holed, 2, 2, { delay: 100, first: false })
-    ])));
+    const frames = composeGif(
+      probeGif(
+        joinGif([
+          encodeGifFrame(solid(2, 2, [255, 0, 0]), 2, 2, { delay: 100, first: true }),
+          encodeGifFrame(holed, 2, 2, { delay: 100, first: false })
+        ])
+      )
+    );
 
     expect(Array.from(frames[0])).toEqual(Array.from(solid(2, 2, [255, 0, 0])));
     expect(Array.from(frames[1])).toEqual([0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 0, 0]);
@@ -210,9 +230,10 @@ describe('encodeGif', () => {
         }
 
         this.onmessage({
-          data: FakeWorker.failWith && index === 1 ?
-            { index, error: FakeWorker.failWith } :
-            { index, result: encodeGifFrame(image.rgba, image.width, image.height, { delay, first }) }
+          data:
+            FakeWorker.failWith && index === 1
+              ? { index, error: FakeWorker.failWith }
+              : { index, result: encodeGifFrame(image.rgba, image.width, image.height, { delay, first }) }
         });
       }, image.wait ?? 0);
     }
@@ -222,12 +243,19 @@ describe('encodeGif', () => {
     }
   }
 
-  const COLORS = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 255, 255]];
+  const COLORS = [
+    [255, 0, 0],
+    [0, 255, 0],
+    [0, 0, 255],
+    [255, 255, 0],
+    [0, 255, 255]
+  ];
   /** One 3x2 frame per colour, the first ones slowest, so workers finish out of order. */
-  const frames = (colors = COLORS) => colors.map((color, i) => ({
-    image: { rgba: solid(3, 2, color), width: 3, height: 2, wait: (colors.length - i) * 5 },
-    delay: 40 * (i + 1)
-  }));
+  const frames = (colors = COLORS) =>
+    colors.map((color, i) => ({
+      image: { rgba: solid(3, 2, color), width: 3, height: 2, wait: (colors.length - i) * 5 },
+      delay: 40 * (i + 1)
+    }));
   const createWorker = () => new FakeWorker();
   /** Workers that answer every frame with `answer(worker, message)` instead of encoding it. */
   const workersThat = answer => () => {
@@ -257,8 +285,18 @@ describe('encodeGif', () => {
 
     // 4 cores leave 3 workers, which share the five frames; only frame 0 writes the header.
     expect(FakeWorker.created).toHaveLength(3);
-    expect(FakeWorker.created.flatMap(worker => worker.posted).map(({ index, first }) => [index, first]).sort())
-      .toEqual([[0, true], [1, false], [2, false], [3, false], [4, false]]);
+    expect(
+      FakeWorker.created
+        .flatMap(worker => worker.posted)
+        .map(({ index, first }) => [index, first])
+        .sort()
+    ).toEqual([
+      [0, true],
+      [1, false],
+      [2, false],
+      [3, false],
+      [4, false]
+    ]);
     expect(FakeWorker.created.every(worker => worker.terminated)).toBe(true);
   });
 
@@ -267,7 +305,11 @@ describe('encodeGif', () => {
 
     // Frames take 25, 20, 15, 10 and 5ms: frame 2's worker is free first and takes frame 3, then
     // frame 1's worker takes frame 4.
-    expect(FakeWorker.created.map(worker => worker.posted.map(message => message.index))).toEqual([[0], [1, 4], [2, 3]]);
+    expect(FakeWorker.created.map(worker => worker.posted.map(message => message.index))).toEqual([
+      [0],
+      [1, 4],
+      [2, 3]
+    ]);
   });
 
   test("rounds each frame's start to 10ms, so 30fps frames don't play fast", async () => {
@@ -280,7 +322,11 @@ describe('encodeGif', () => {
   test('reports the share of frames encoded', async () => {
     const progresses = [];
 
-    await encodeGif({ frames: frames(COLORS.slice(0, 3)), createWorker, onProgress: progress => progresses.push(progress) });
+    await encodeGif({
+      frames: frames(COLORS.slice(0, 3)),
+      createWorker,
+      onProgress: progress => progresses.push(progress)
+    });
 
     expect(progresses).toEqual([1 / 3, 2 / 3, 1]);
   });
@@ -323,8 +369,9 @@ describe('encodeGif', () => {
   test('a frame that fails to encode rejects naming it, and ends every worker', async () => {
     FakeWorker.failWith = 'The source image cannot be decoded.';
 
-    await expect(encodeGif({ frames: frames(), createWorker }))
-      .rejects.toThrow('Could not encode GIF frame 2: The source image cannot be decoded.');
+    await expect(encodeGif({ frames: frames(), createWorker })).rejects.toThrow(
+      'Could not encode GIF frame 2: The source image cannot be decoded.'
+    );
     expect(FakeWorker.created.every(worker => worker.terminated)).toBe(true);
   });
 
@@ -342,12 +389,15 @@ describe('encodeGif', () => {
     FakeWorker.failWith = 'The source image cannot be decoded.';
     const progresses = [];
 
-    await expect(encodeGif({ frames: frames(), createWorker, onProgress: progress => progresses.push(progress) }))
-      .rejects.toThrow('Could not encode GIF frame 2');
+    await expect(
+      encodeGif({ frames: frames(), createWorker, onProgress: progress => progresses.push(progress) })
+    ).rejects.toThrow('Could not encode GIF frame 2');
     const reported = progresses.length;
     const [worker] = FakeWorker.created;
 
-    worker.onmessage({ data: { index: 0, result: encodeGifFrame(solid(3, 2, [5, 5, 5]), 3, 2, { delay: 40, first: true }) } });
+    worker.onmessage({
+      data: { index: 0, result: encodeGifFrame(solid(3, 2, [5, 5, 5]), 3, 2, { delay: 40, first: true }) }
+    });
     expect(progresses).toHaveLength(reported);
   });
 
@@ -408,7 +458,9 @@ describe('encodeGif', () => {
   ])("a worker's uncaught error rejects with %s and where it was thrown", async (_, message, expected) => {
     const encoding = encodeGif({
       frames: frames(),
-      createWorker: workersThat(worker => worker.onerror({ message, filename: 'gif.worker-abc.js', lineno: 7, preventDefault() {} }))
+      createWorker: workersThat(worker =>
+        worker.onerror({ message, filename: 'gif.worker-abc.js', lineno: 7, preventDefault() {} })
+      )
     });
 
     await expect(encoding).rejects.toThrow(`The GIF encoder failed: ${expected}`);

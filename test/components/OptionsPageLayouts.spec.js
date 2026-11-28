@@ -14,16 +14,24 @@ describe('layout pages', () => {
   test('Options shows every settings section except the disabled search one', () => {
     const wrapper = shallowMountOption(Options);
 
-    expect(missing(wrapper, ['download-task-settings', 'download-options', 'history-options', 'interface-options', 'other-options']))
-      .toEqual([]);
+    expect(
+      missing(wrapper, [
+        'download-task-settings',
+        'download-options',
+        'history-options',
+        'interface-options',
+        'other-options'
+      ])
+    ).toEqual([]);
     expect(wrapper.find('search-options-stub').exists()).toBe(false);
   });
 
   test('NewSettings lists the newest option items', () => {
     const wrapper = shallowMountOption(NewSettings);
 
-    expect(missing(wrapper, ['download-save-mode', 'zip-downloads', 'dont-create-work-folder', 'combine-rename-rules']))
-      .toEqual([]);
+    expect(
+      missing(wrapper, ['download-save-mode', 'zip-downloads', 'dont-create-work-folder', 'combine-rename-rules'])
+    ).toEqual([]);
   });
 
   test('ChangeLogs titles and wraps the change log', () => {
@@ -50,8 +58,20 @@ describe('ThirdParty', () => {
     const items = wrapper.findAll('.v-list-item');
 
     expect(items.map(item => item.find('.third-party__name').text())).toEqual([
-      'Mediabunny', 'gifenc', 'fflate', 'JSZip', 'Dexie.js', 'Vue.js', 'Vue Router', 'Vuetify',
-      'vue-i18n', 'vue-virtual-scroller', 'Material Design Icons', 'Moment.js', 'mitt', 'md5'
+      'Mediabunny',
+      'gifenc',
+      'fflate',
+      'JSZip',
+      'Dexie.js',
+      'Vue.js',
+      'Vue Router',
+      'Vuetify',
+      'vue-i18n',
+      'vue-virtual-scroller',
+      'Material Design Icons',
+      'Moment.js',
+      'mitt',
+      'md5'
     ]);
 
     await items[0].trigger('click');
@@ -60,9 +80,13 @@ describe('ThirdParty', () => {
   });
 
   test("shows each npm package's installed version", () => {
-    const installed = name => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../node_modules', name, 'package.json'), 'utf8')).version;
-    const versions = Object.fromEntries(mountOption(ThirdParty).findAll('.v-list-item')
-      .map(item => [item.find('.third-party__name').text(), item.find('.third-party__version').text()]));
+    const installed = name =>
+      JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../node_modules', name, 'package.json'), 'utf8')).version;
+    const versions = Object.fromEntries(
+      mountOption(ThirdParty)
+        .findAll('.v-list-item')
+        .map(item => [item.find('.third-party__name').text(), item.find('.third-party__version').text()])
+    );
 
     expect(versions).toMatchObject({
       Mediabunny: installed('mediabunny'),

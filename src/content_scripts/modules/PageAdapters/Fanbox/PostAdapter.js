@@ -1,6 +1,6 @@
-import { FanboxPostParser } from "@/modules/Parser";
-import { FanboxPostResource } from "@/modules/PageResource";
-import AbstractAdapter from "@/content_scripts/modules/PageAdapters/AbstractAdapter";
+import { FanboxPostParser } from '@/modules/Parser';
+import { FanboxPostResource } from '@/modules/PageResource';
+import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
 
 /**
  * @class

@@ -3,7 +3,6 @@
  * @property {Date} date
  */
 class DateFormatter {
-
   /**
    * @constructor
    * @param {String} date

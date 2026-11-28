@@ -79,7 +79,7 @@ describe('MangaOptions', () => {
 
   test.each([
     [0, '_rename_manga.message'],
-    [1, '_rename_manga_image.message'],
+    [1, '_rename_manga_image.message']
   ])('clicking list item %i opens the "%s" rename dialog', async (index, title) => {
     const wrapper = mountOption(MangaOptions, { browserItems });
     const dialogs = wrapper.findAllComponents(RenameDialog);

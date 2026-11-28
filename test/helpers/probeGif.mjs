@@ -82,7 +82,9 @@ export function probeGif(bytes) {
       const indices = lzwDecode(minCodeSize, subBlocks(), frameWidth * frameHeight);
 
       if (indices.length !== frameWidth * frameHeight) {
-        throw new Error(`GIF frame ${frames.length + 1} decodes to ${indices.length} pixels, not its ${frameWidth * frameHeight}`);
+        throw new Error(
+          `GIF frame ${frames.length + 1} decodes to ${indices.length} pixels, not its ${frameWidth * frameHeight}`
+        );
       }
 
       const rgb = new Uint8Array(indices.length * 3);
@@ -122,7 +124,7 @@ export function composeGif({ width, height, frames }) {
 
   return frames.map(frame => {
     const before = screen.slice();
-    const area = (fn) => {
+    const area = fn => {
       for (let row = 0; row < frame.height; row++) {
         for (let column = 0; column < frame.width; column++) {
           fn(row * frame.width + column, ((frame.y + row) * width + frame.x + column) * 4);
@@ -160,7 +162,10 @@ export function oneBitAlphaMismatch(screen, rgba) {
     const opaque = rgba[at + 3] >= 128;
     const pixel = Array.from(screen.subarray(at, at + 4));
 
-    if (pixel[3] !== (opaque ? 255 : 0) || (opaque && pixel.slice(0, 3).some((value, c) => Math.abs(value - rgba[at + c]) > 8))) {
+    if (
+      pixel[3] !== (opaque ? 255 : 0) ||
+      (opaque && pixel.slice(0, 3).some((value, c) => Math.abs(value - rgba[at + c]) > 8))
+    ) {
       return `pixel ${at / 4}: got ${pixel}, want ${Array.from(rgba).slice(at, at + 4)}`;
     }
   }
@@ -174,9 +179,10 @@ export function oneBitAlphaMismatch(screen, rgba) {
  * @returns {boolean}
  */
 export function nearColors(frames, colors) {
-  return frames.length === colors.length && frames.every((frame, i) => frame.rgb.every(
-    (value, at) => Math.abs(value - colors[i][at % 3]) <= 4
-  ));
+  return (
+    frames.length === colors.length &&
+    frames.every((frame, i) => frame.rgb.every((value, at) => Math.abs(value - colors[i][at % 3]) <= 4))
+  );
 }
 
 /**

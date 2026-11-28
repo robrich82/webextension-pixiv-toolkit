@@ -33,7 +33,8 @@ test('the diagnosis page lists tracked errors without the download manager open'
   });
 
   const page = await bidi.openTab(`${origin}/options_page/index.html#/diagnosis_messages`);
-  const errorsBox = () => bidi.evaluate(page, () => document.querySelectorAll('.diagnosis-messages textarea')[2]?.value || '');
+  const errorsBox = () =>
+    bidi.evaluate(page, () => document.querySelectorAll('.diagnosis-messages textarea')[2]?.value || '');
   let value = '';
 
   for (const deadline = Date.now() + 20000; !value && Date.now() < deadline;) {

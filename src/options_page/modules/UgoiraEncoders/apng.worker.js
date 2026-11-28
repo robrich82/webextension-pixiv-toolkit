@@ -40,13 +40,20 @@ async function decode(image, exact, frame) {
       }
 
       return decodeInBrowser(image, 'none').catch(error => {
-        throw new Error(`${pngError.message}; the browser could not decode it either (${error.name}: ${error.message})`,
-          { cause: error });
+        throw new Error(
+          `${pngError.message}; the browser could not decode it either (${error.name}: ${error.message})`,
+          { cause: error }
+        );
       });
     }
 
     if (frame && decoded.refused) {
-      console.info('APNG frame', frame, 'was inflated with fflate, as the browser refused its image data:', decoded.refused);
+      console.info(
+        'APNG frame',
+        frame,
+        'was inflated with fflate, as the browser refused its image data:',
+        decoded.refused
+      );
     }
 
     return decoded;
@@ -64,10 +71,12 @@ async function encode({ index, image, previous, alpha, exact }) {
   // Decoding the previous frame here too keeps every frame independent of the other workers. If it
   // won't decode, this frame is stored whole, and the previous frame's own job warns about png.js
   // and reports the error.
-  const before = previous && await decode(previous, exact).catch(error => {
-    console.warn('APNG frame', index + 1, 'is stored whole: the frame before it would not decode', error);
-    return null;
-  });
+  const before =
+    previous &&
+    (await decode(previous, exact).catch(error => {
+      console.warn('APNG frame', index + 1, 'is stored whole: the frame before it would not decode', error);
+      return null;
+    }));
   const sameSize = before?.width === width && before?.height === height;
   const frame = await encodeApngFrame({ pixels, previous: sameSize ? before.pixels : null, width, height, alpha });
 
@@ -79,12 +88,13 @@ async function encode({ index, image, previous, alpha, exact }) {
  * muxes, and answers { index, result } or { index, error }. Whatever it can't answer goes to
  * reportError(), which reaches the page's onerror; a rejection here would not.
  */
-self.onmessage = ({ data }) => encode(data)
-  .then(result => self.postMessage({ index: data.index, result }, [result.data.buffer]))
-  .catch(error => {
-    console.error('Could not encode APNG frame', data ? data.index + 1 : data, error);
-    self.postMessage({ index: data?.index, error: String(error) });
-  })
-  .catch(error => reportError(error));
+self.onmessage = ({ data }) =>
+  encode(data)
+    .then(result => self.postMessage({ index: data.index, result }, [result.data.buffer]))
+    .catch(error => {
+      console.error('Could not encode APNG frame', data ? data.index + 1 : data, error);
+      self.postMessage({ index: data?.index, error: String(error) });
+    })
+    .catch(error => reportError(error));
 
 self.onmessageerror = () => reportError(new Error('The APNG worker could not read a frame'));

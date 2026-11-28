@@ -1,6 +1,6 @@
-import AbstractService from "./AbstractService";
-import browser from "@/modules/Extension/browser"
-import DownloadManager from "../modules/DownloadManager";
+import AbstractService from './AbstractService';
+import browser from '@/modules/Extension/browser';
+import DownloadManager from '../modules/DownloadManager';
 
 class SettingService extends AbstractService {
   static instance;
@@ -29,7 +29,9 @@ class SettingService extends AbstractService {
 
   getSettings() {
     return new Promise((resolve, reject) => {
-      browser.storage.local.get(null, items => { resolve(items) });
+      browser.storage.local.get(null, items => {
+        resolve(items);
+      });
     });
   }
 

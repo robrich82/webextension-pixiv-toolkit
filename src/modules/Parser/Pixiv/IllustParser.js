@@ -1,6 +1,6 @@
-import { RuntimeError } from "@/errors";
-import DateFormatter from "@/modules/Util/DateFormatter";
-import Request from "@/modules/Net/Request";
+import { RuntimeError } from '@/errors';
+import DateFormatter from '@/modules/Util/DateFormatter';
+import Request from '@/modules/Net/Request';
 
 /**
  * @class
@@ -135,7 +135,7 @@ class IllustParser {
     const unlistedMatches = url.match(unlistedPattern);
 
     if (unlistedMatches) {
-      this.context.unlistedId = unlistedMatches[2]
+      this.context.unlistedId = unlistedMatches[2];
       return;
     }
 
@@ -202,7 +202,7 @@ class IllustParser {
       month: dateFormatter.getMonth(),
       day: dateFormatter.getDay(),
       __raw: context
-    }
+    };
   }
 
   /**
@@ -225,7 +225,7 @@ class IllustParser {
 
       this.request.addListener('onerror', error => {
         reject(error);
-      })
+      });
 
       this.request.send();
     });
@@ -253,7 +253,7 @@ class IllustParser {
 
       this.request.addListener('onerror', error => {
         reject(error);
-      })
+      });
 
       this.request.send();
     });
@@ -339,7 +339,7 @@ class IllustParser {
         this.context.illustMimeType = json.body.mime_type;
         this.context.__metadata = json.body;
 
-        let duration = 0
+        let duration = 0;
 
         this.context.illustFrames.forEach(function (frame) {
           duration += frame.delay;

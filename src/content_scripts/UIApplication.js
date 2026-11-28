@@ -70,7 +70,7 @@ class UIApplication {
             return {
               globalBrowserItems: items,
               isFirefox_: navigator.userAgent.toLowerCase().indexOf('firefox') > -1
-            }
+            };
           },
 
           beforeMount() {
@@ -120,7 +120,7 @@ class UIApplication {
              */
             getItem(offset) {
               return this.globalBrowserItems[offset];
-            },
+            }
           }
         });
 

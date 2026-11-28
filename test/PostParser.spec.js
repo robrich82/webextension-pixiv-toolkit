@@ -83,7 +83,7 @@ describe('an article post', () => {
       userName: 'sketchbook',
       cover: article.body.post.coverImageUrl,
       r: false,
-      totalPages: 2,
+      totalPages: 2
     });
   });
 
@@ -94,7 +94,7 @@ describe('an article post', () => {
 
     expect(context.pages).toEqual([
       'https://downloads.fanbox.cc/images/post/60000001/img1.png',
-      'https://downloads.fanbox.cc/images/post/60000001/img2.png',
+      'https://downloads.fanbox.cc/images/post/60000001/img2.png'
     ]);
   });
 
@@ -121,8 +121,7 @@ describe('an article post', () => {
 
     const { year, month, day } = localDateParts(article.body.post.publishedDatetime);
 
-    expect({ year: context.year, month: context.month, day: context.day })
-      .toEqual({ year, month, day });
+    expect({ year: context.year, month: context.month, day: context.day }).toEqual({ year, month, day });
   });
 });
 
@@ -140,7 +139,7 @@ describe('an image post in the older, flat response shape', () => {
 
     expect(context.pages).toEqual([
       'https://downloads.fanbox.cc/images/post/60000002/img1.png',
-      'https://downloads.fanbox.cc/images/post/60000002/img2.png',
+      'https://downloads.fanbox.cc/images/post/60000002/img2.png'
     ]);
     expect(context.totalPages).toBe(2);
   });
@@ -173,8 +172,11 @@ describe('a response missing a field we depend on', () => {
 
     const { context } = await parse(articleUrl, response);
 
-    expect({ year: context.year, month: context.month, day: context.day })
-      .toEqual({ year: 'NaN', month: 'NaN', day: 'NaN' });
+    expect({ year: context.year, month: context.month, day: context.day }).toEqual({
+      year: 'NaN',
+      month: 'NaN',
+      day: 'NaN'
+    });
   });
 
   test('throws on a post type it has no image path for', async () => {
@@ -184,15 +186,15 @@ describe('a response missing a field we depend on', () => {
 
     backgroundReplies(response);
 
-    await expect(PostParser.create(articleUrl).parseContext())
-      .rejects.toThrow('Invalid post type. type: video');
+    await expect(PostParser.create(articleUrl).parseContext()).rejects.toThrow('Invalid post type. type: video');
   });
 
   test('throws when the worker reports an error', async () => {
     backgroundReplies({ error: 'not authorised' });
 
-    await expect(PostParser.create(articleUrl).parseContext())
-      .rejects.toThrow("Can't fetch fanbox post 60000001 context: not authorised");
+    await expect(PostParser.create(articleUrl).parseContext()).rejects.toThrow(
+      "Can't fetch fanbox post 60000001 context: not authorised"
+    );
   });
 
   test('a null body without the restricted flag is a changed response, not a locked post', async () => {
@@ -213,8 +215,9 @@ describe('a response missing a field we depend on', () => {
   test('throws when the worker answers with nothing', async () => {
     backgroundReplies(undefined);
 
-    await expect(PostParser.create(articleUrl).parseContext())
-      .rejects.toThrow("Can't fetch fanbox post 60000001 context");
+    await expect(PostParser.create(articleUrl).parseContext()).rejects.toThrow(
+      "Can't fetch fanbox post 60000001 context"
+    );
   });
 });
 
@@ -235,15 +238,13 @@ describe('a post the session is not entitled to', () => {
 
     backgroundReplies(response);
 
-    await expect(PostParser.create(articleUrl).parseContext())
-      .rejects.toBeInstanceOf(RestrictedPostError);
+    await expect(PostParser.create(articleUrl).parseContext()).rejects.toBeInstanceOf(RestrictedPostError);
   });
 
   test('reads the flag off the older, flat response shape too', async () => {
     backgroundReplies({ body: clone(restrictedPost).body.post });
 
-    await expect(PostParser.create(restrictedUrl).parseContext())
-      .rejects.toBeInstanceOf(RestrictedPostError);
+    await expect(PostParser.create(restrictedUrl).parseContext()).rejects.toBeInstanceOf(RestrictedPostError);
   });
 
   test('leaves the context holding only what the url gave it', async () => {

@@ -68,8 +68,16 @@ function dumpDatabase(name) {
 // shapes replication could leave (it never replicated, but the reader shouldn't care).
 async function useLikeV5() {
   const illust = (id, viewed_at, extra) => ({
-    _id: String(id), id: String(id), title: `Illust ${id}`, userId: '7', userName: 'Artist', type: 0, r: false,
-    images: { thumb: `https://i.pximg.net/c/250x250/img/${id}_p0.jpg` }, viewed_at, ...extra
+    _id: String(id),
+    id: String(id),
+    title: `Illust ${id}`,
+    userId: '7',
+    userName: 'Artist',
+    type: 0,
+    r: false,
+    images: { thumb: `https://i.pximg.net/c/250x250/img/${id}_p0.jpg` },
+    viewed_at,
+    ...extra
   });
   const db = new PouchDB('illust_histories', { revs_limit: 1 });
 
@@ -78,12 +86,19 @@ async function useLikeV5() {
   await db.put(illust(1001, 1600000001));
   await db.put(illust(1002, 1600000002, { type: 2, r: true }));
   await db.put({
-    _id: 'N3003', id: 'N3003', title: 'Novel 3003', userId: '8', userName: 'Writer', r: false, isNovel: true,
-    image: 'https://i.pximg.net/novel-cover/3003.jpg', viewed_at: 1600000003
+    _id: 'N3003',
+    id: 'N3003',
+    title: 'Novel 3003',
+    userId: '8',
+    userName: 'Writer',
+    r: false,
+    isNovel: true,
+    image: 'https://i.pximg.net/novel-cover/3003.jpg',
+    viewed_at: 1600000003
   });
 
   // A revisit: v5 merged the visit into the stored doc and put it again.
-  await db.put({ ...await db.get('1001'), viewed_at: 1600000010 });
+  await db.put({ ...(await db.get('1001')), viewed_at: 1600000010 });
 
   // Deleted from the History page, or by the cap's trim.
   const deleted = await db.put(illust(1004, 1500000000));
@@ -98,8 +113,12 @@ async function useLikeV5() {
 
   // A deleted branch beside a live one: the live leaf wins.
   await db.bulkDocs([{ ...illust(1006, 1600000006), _rev: '1-yyy' }], { new_edits: false });
-  await db.bulkDocs([{ ...illust(1006, 1600000006, { title: 'Deleted branch' }), _rev: '1-zzz' }], { new_edits: false });
-  await db.bulkDocs([{ _id: '1006', _rev: '2-ccc', _deleted: true, _revisions: { start: 2, ids: ['ccc', 'zzz'] } }], { new_edits: false });
+  await db.bulkDocs([{ ...illust(1006, 1600000006, { title: 'Deleted branch' }), _rev: '1-zzz' }], {
+    new_edits: false
+  });
+  await db.bulkDocs([{ _id: '1006', _rev: '2-ccc', _deleted: true, _revisions: { start: 2, ids: ['ccc', 'zzz'] } }], {
+    new_edits: false
+  });
 
   // The History page queried by viewed_at, which brings the index database up to date.
   await db.find({ selector: { viewed_at: { $gte: null } }, sort: [{ viewed_at: 'desc' }] });

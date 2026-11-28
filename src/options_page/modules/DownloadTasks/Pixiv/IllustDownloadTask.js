@@ -5,7 +5,7 @@
  * @LastEditTime: 2024-09-22 13:05:04
  * @FilePath: \webextension-pixiv-toolkit\src\options_page\modules\DownloadTasks\Pixiv\IllustDownloadTask.js
  */
-import MultipleDownloadTask from "../MultiplePagesDownloadTask";
+import MultipleDownloadTask from '../MultiplePagesDownloadTask';
 
 /**
  * @class

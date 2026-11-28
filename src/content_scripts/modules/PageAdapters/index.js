@@ -3,9 +3,4 @@ import PixivNovelAdapter from '@/content_scripts/modules/PageAdapters/Pixiv/Nove
 import PixivComicEpisodeAdapter from '@/content_scripts/modules/PageAdapters/PixivComic/EpisodeAdapter';
 import FanboxPostAdapter from '@/content_scripts/modules/PageAdapters/Fanbox/PostAdapter';
 
-export {
-  PixivIllustAdapter,
-  PixivNovelAdapter,
-  PixivComicEpisodeAdapter,
-  FanboxPostAdapter,
-};
+export { PixivIllustAdapter, PixivNovelAdapter, PixivComicEpisodeAdapter, FanboxPostAdapter };

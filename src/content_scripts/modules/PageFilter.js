@@ -1,5 +1,5 @@
-import { default as urlFilters } from "@/config/urlFilters";
-import { RuntimeError } from "@/errors";
+import { default as urlFilters } from '@/config/urlFilters';
+import { RuntimeError } from '@/errors';
 
 /**
  * @class

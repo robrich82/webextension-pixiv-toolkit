@@ -20,4 +20,4 @@ export default (...args) => {
       return path;
     }
   }
-}
+};

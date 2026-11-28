@@ -21,7 +21,7 @@ export default {
   data() {
     return {
       enablePtkSearch: true
-    }
+    };
   },
 
   beforeMount() {
@@ -35,5 +35,5 @@ export default {
       });
     }
   }
-}
+};
 </script>

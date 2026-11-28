@@ -15,12 +15,17 @@ import migrateHistoryBackup from '@/background/modules/migrateHistoryBackup';
 import { writeStore, deletePouchDatabases } from './helpers/pouchdbV5Store';
 
 const v5 = (id, viewed_at, overrides) => ({
-  id: String(id), title: `Old ${id}`, userName: `Artist ${id}`, type: 0, r: false,
-  images: { thumb: `https://i.pximg.net/${id}.jpg` }, viewed_at, ...overrides
+  id: String(id),
+  title: `Old ${id}`,
+  userName: `Artist ${id}`,
+  type: 0,
+  r: false,
+  images: { thumb: `https://i.pximg.net/${id}.jpg` },
+  viewed_at,
+  ...overrides
 });
 
-const storedUids = async () =>
-  (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(item => item.uid);
+const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(item => item.uid);
 
 describe('the 6.4.7 historyBackup migration', () => {
   let app;
@@ -52,7 +57,10 @@ describe('the 6.4.7 historyBackup migration', () => {
   });
 
   test('imports alongside the PouchDB store, one entry per work with the latest visit', async () => {
-    await writeStore([{ _id: '1', ...v5(1, 400) }, { _id: '3', ...v5(3, 200) }]);
+    await writeStore([
+      { _id: '1', ...v5(1, 400) },
+      { _id: '3', ...v5(3, 200) }
+    ]);
     await browser.storage.local.set({ historyBackup: [v5(1, 100), v5(2, 300)] });
 
     await update6_4_7();
@@ -62,9 +70,18 @@ describe('the 6.4.7 historyBackup migration', () => {
   });
 
   test('merges with history the user already has', async () => {
-    await Db.getDb().historyRepo().importItems([
-      { uid: 'pixiv_illust:1', title: 'New 1', url: 'https://www.pixiv.net/artworks/1', cover: '', type: 'pixiv_illust', visited_at: 500 }
-    ]);
+    await Db.getDb()
+      .historyRepo()
+      .importItems([
+        {
+          uid: 'pixiv_illust:1',
+          title: 'New 1',
+          url: 'https://www.pixiv.net/artworks/1',
+          cover: '',
+          type: 'pixiv_illust',
+          visited_at: 500
+        }
+      ]);
     await browser.storage.local.set({ historyBackup: [v5(1, 100), v5(2, 300)] });
 
     await update6_4_7();

@@ -1,12 +1,11 @@
 <template>
   <div class="container container--small page-history">
-    <v-alert
-      type="warning"
-      v-if="!enableSaveVisitHistory">{{ tl('_save_visit_history_has_been_disabled') }}</v-alert>
+    <v-alert type="warning" v-if="!enableSaveVisitHistory">{{ tl('_save_visit_history_has_been_disabled') }}</v-alert>
 
     <div class="history__header">
       <!-- Searchbar -->
-      <v-text-field class="search-panel"
+      <v-text-field
+        class="search-panel"
         single-line
         variant="solo"
         flat
@@ -17,19 +16,12 @@
     </div>
 
     <div class="history__header-action">
-      <v-btn
-        variant="text"
-        icon
-        @click="disableBlurOnRClicked"
-      >
+      <v-btn variant="text" icon @click="disableBlurOnRClicked">
         <v-icon>{{ disableBlurOnR ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon>
       </v-btn>
     </div>
 
-    <div
-      class="history-items"
-      v-if="historyItems.length > 0"
-    >
+    <div class="history-items" v-if="historyItems.length > 0">
       <recycle-scroller
         class="scroller"
         :items="historyItems"
@@ -39,37 +31,49 @@
         v-slot="{ item }"
       >
         <v-card class="history-item">
-          <div class="history-item__thumb"
+          <div
+            class="history-item__thumb"
             @click="openInNew(item)"
             :style="{ width: coverSize.width + 'px', height: coverSize.height + 'px' }"
           >
-            <cacheable-image class="history-item__thumb-body"
-              :class="{'history-item__thumb-body--blur': item.r && !disableBlurOnR}"
+            <cacheable-image
+              class="history-item__thumb-body"
+              :class="{ 'history-item__thumb-body--blur': item.r && !disableBlurOnR }"
               :src="item.cover"
               mode="background"
             ></cacheable-image>
           </div>
           <div class="history-item__info">
             <div class="history-item__info-entity history-item__info-entity--blod">
-              <span v-if="displayWorkTypeLabel"
+              <span
+                v-if="displayWorkTypeLabel"
                 class="history-item__info-tag"
                 :class="`history-item__info-tag--type${item.type}`"
-              >{{ castWorkType(item) }}</span>
-              <span v-if="item.downloaded_at"
-                class="history-item__info-tag history-item__info-tag--success"
-              >{{ tl('_downloaded') }}</span>
+                >{{ castWorkType(item) }}</span
+              >
+              <span v-if="item.downloaded_at" class="history-item__info-tag history-item__info-tag--success">{{
+                tl('_downloaded')
+              }}</span>
               {{ item.title }}
             </div>
-            <div class="history-item__info-entity history-item__info-entity--sub"><a :href="item.url" target="_blank">{{ item.url }}</a> <v-icon size="small">mdi-open-in-new</v-icon></div>
+            <div class="history-item__info-entity history-item__info-entity--sub">
+              <a :href="item.url" target="_blank">{{ item.url }}</a> <v-icon size="small">mdi-open-in-new</v-icon>
+            </div>
             <div class="history-item__info-entity history-item__info-entity--sub">{{ castDate(item.visited_at) }}</div>
           </div>
           <div class="history-item__actions">
-            <v-btn class="history-item__actions-btn"
-              variant="text" icon size="small"
-              @click="deleteOne(item)"
-            >
-              <svg class="c01204" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" width="16" height="16">
-                <path d="M1115 1024l690 691-90 90-691-690-691 690-90-90 690-691-690-691 90-90 691 690 691-690 90 90-690 691z"></path>
+            <v-btn class="history-item__actions-btn" variant="text" icon size="small" @click="deleteOne(item)">
+              <svg
+                class="c01204"
+                fill="currentColor"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 2048 2048"
+                width="16"
+                height="16"
+              >
+                <path
+                  d="M1115 1024l690 691-90 90-691-690-691 690-90-90 690-691-690-691 90-90 691 690 691-690 90 90-690 691z"
+                ></path>
               </svg>
             </v-btn>
           </div>
@@ -77,30 +81,23 @@
       </recycle-scroller>
     </div>
 
-    <p v-if="!loading && statusNotice"
-      class="history__status-notice"
-    >
+    <p v-if="!loading && statusNotice" class="history__status-notice">
       {{ statusNotice }}
     </p>
 
-    <div style="text-align:center;clear:both;margin-top:20px;" v-if="loading">
-      <v-progress-circular
-        indeterminate
-        color="primary"
-      ></v-progress-circular>
+    <div style="text-align: center; clear: both; margin-top: 20px" v-if="loading">
+      <v-progress-circular indeterminate color="primary"></v-progress-circular>
     </div>
 
-    <v-dialog v-model="confirmDialog"
-      width="500">
+    <v-dialog v-model="confirmDialog" width="500">
       <v-card>
         <v-card-title>{{ tl('_notice') }}</v-card-title>
         <v-card-text>
-          <p style="font-size:14px;">{{ tl('_this_operation_cannot_be_reversed_are_you_sure') }}</p>
+          <p style="font-size: 14px">{{ tl('_this_operation_cannot_be_reversed_are_you_sure') }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn @click="deleteIllust"
-            color="error">{{ tl('_delete') }}</v-btn>
+          <v-btn @click="deleteIllust" color="error">{{ tl('_delete') }}</v-btn>
           <v-btn @click="confirmDialog = false">{{ tl('_keep') }}</v-btn>
         </v-card-actions>
       </v-card>
@@ -137,7 +134,7 @@ export default {
       searchQuery: '',
       searchTimeout: null,
       enableSaveVisitHistory: true,
-      itemTypeMaps,
+      itemTypeMaps
     };
   },
 
@@ -181,14 +178,14 @@ export default {
 
     importProgress() {
       if (this.importTotal === 0) {
-        return ''
+        return '';
       }
 
-      return ' (' + this.importedCount + '/' + this.importTotal + ')'
+      return ' (' + this.importedCount + '/' + this.importTotal + ')';
     },
 
     disableBlurOnRText() {
-      return this.tl(this.disableBlurOnR ? '_enable_mask' : '_disable_mask')
+      return this.tl(this.disableBlurOnR ? '_enable_mask' : '_disable_mask');
     },
 
     displayWorkTypeLabel() {
@@ -264,9 +261,10 @@ export default {
     },
 
     handleScroll() {
-      if (document.documentElement.scrollHeight - window.innerHeight - window.scrollY < (window.innerHeight / 2)
-        && !this.loading
-        && !this.allLoaded
+      if (
+        document.documentElement.scrollHeight - window.innerHeight - window.scrollY < window.innerHeight / 2 &&
+        !this.loading &&
+        !this.allLoaded
       ) {
         if (this.searchQuery.trim().length > 0) {
           this.searchHistoryItems();
@@ -290,7 +288,7 @@ export default {
     },
 
     deleteIllust() {
-      this.confirmDialog = false
+      this.confirmDialog = false;
 
       let index = this.historyItems.indexOf(this.itemDeleteReady);
 
@@ -400,7 +398,7 @@ export default {
     z-index: 5;
 
     .v-field {
-      box-shadow: 0 0 3px 0 rgba(0,0,0,.3);
+      box-shadow: 0 0 3px 0 rgba(0, 0, 0, 0.3);
     }
 
     .v-input__details {
@@ -430,7 +428,11 @@ export default {
 
       &:hover {
         // Blended over the surface: the card's own background would otherwise be replaced.
-        background: color-mix(in srgb, rgb(var(--v-theme-on-surface)) calc(var(--v-hover-opacity) * 100%), rgb(var(--v-theme-surface)));
+        background: color-mix(
+          in srgb,
+          rgb(var(--v-theme-on-surface)) calc(var(--v-hover-opacity) * 100%),
+          rgb(var(--v-theme-surface))
+        );
 
         .history-item__actions {
           width: 120px;
@@ -438,7 +440,7 @@ export default {
       }
     }
 
-    .history-item__thumb{
+    .history-item__thumb {
       position: relative;
       cursor: pointer;
       overflow: hidden;
@@ -549,6 +551,6 @@ export default {
 }
 
 .vue-recycle-scroller__item-wrapper {
-  overflow:visible;
+  overflow: visible;
 }
 </style>

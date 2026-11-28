@@ -1,5 +1,5 @@
-import { Runtime } from "@/modules/Browser";
-import AbstractService from "./AbstractService";
+import { Runtime } from '@/modules/Browser';
+import AbstractService from './AbstractService';
 
 /**
  * @class

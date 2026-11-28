@@ -144,7 +144,8 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
   });
 
   it('reads Dexie from its global only in the options pages', () => {
-    const options = fs.readdirSync(path.join(out, 'options_page/static'))
+    const options = fs
+      .readdirSync(path.join(out, 'options_page/static'))
       .filter(f => f.endsWith('.js'))
       .map(f => read(out, `options_page/static/${f}`))
       .join('\n');
@@ -200,7 +201,8 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
 
   // OptionsPageLayouts.spec.js runs against vite.config.mjs's define, not this build's.
   it('substitutes the Third Party versions into the options pages', () => {
-    const options = fs.readdirSync(path.join(out, 'options_page/static'))
+    const options = fs
+      .readdirSync(path.join(out, 'options_page/static'))
       .filter(f => f.endsWith('.js'))
       .map(f => read(out, `options_page/static/${f}`))
       .join('\n');
@@ -258,8 +260,10 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
 });
 
 it('rejects an unknown platform', async () => {
-  await expect(run(process.execPath, [SCRIPT, '--platform=safari'], { cwd: ROOT }))
-    .rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('Unknown --platform=safari') });
+  await expect(run(process.execPath, [SCRIPT, '--platform=safari'], { cwd: ROOT })).rejects.toMatchObject({
+    code: 1,
+    stderr: expect.stringContaining('Unknown --platform=safari')
+  });
 }, 30000);
 
 it('leaves an unrelated --out-dir untouched and fails', async () => {
@@ -267,8 +271,10 @@ it('leaves an unrelated --out-dir untouched and fails', async () => {
   fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, 'keep.txt'), '');
 
-  await expect(run(process.execPath, [SCRIPT, `--out-dir=${dir}`], { cwd: ROOT }))
-    .rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('Refusing to build into') });
+  await expect(run(process.execPath, [SCRIPT, `--out-dir=${dir}`], { cwd: ROOT })).rejects.toMatchObject({
+    code: 1,
+    stderr: expect.stringContaining('Refusing to build into')
+  });
   expect(fs.existsSync(path.join(dir, 'keep.txt'))).toBe(true);
 }, 30000);
 
@@ -388,9 +394,8 @@ describe('assertSafeOutDir', () => {
   });
 
   // realpath keeps a UNC path as UNC, so only the directory's identity shows it is the repo.
-  const unc = process.platform === 'win32' && /^[A-Za-z]:\\/.test(ROOT)
-    ? `\\\\localhost\\${ROOT[0]}$${ROOT.slice(2)}`
-    : null;
+  const unc =
+    process.platform === 'win32' && /^[A-Za-z]:\\/.test(ROOT) ? `\\\\localhost\\${ROOT[0]}$${ROOT.slice(2)}` : null;
 
   it.skipIf(!unc || !fs.existsSync(unc))('refuses a UNC spelling of a repo directory outside dist/', () => {
     refuses(path.join(unc, 'src/new'));

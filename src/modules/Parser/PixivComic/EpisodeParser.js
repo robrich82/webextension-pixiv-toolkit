@@ -1,9 +1,9 @@
-import { RuntimeError } from "@/errors";
-import moment from "moment";
-import Request from "@/modules/Net/Request";
-import { decrypteImage } from "./ImageDecrypte";
-import Download from "@/modules/Net/Download";
-import { encrypteHashKey } from "./config";
+import { RuntimeError } from '@/errors';
+import moment from 'moment';
+import Request from '@/modules/Net/Request';
+import { decrypteImage } from './ImageDecrypte';
+import Download from '@/modules/Net/Download';
+import { encrypteHashKey } from './config';
 
 /**
  * @class
@@ -12,60 +12,60 @@ class EpisodeParser {
   /**
    * @type {string} yek
    */
-   yek = encrypteHashKey;
+  yek = encrypteHashKey;
 
-   /**
-    * @type {string} Target page url
-    */
-   url;
+  /**
+   * @type {string} Target page url
+   */
+  url;
 
-   /**
-    * @type {Object} Target context data
-    */
-   context;
+  /**
+   * @type {Object} Target context data
+   */
+  context;
 
-   /**
-    * @type {Request}
-    */
-   request;
+  /**
+   * @type {Request}
+   */
+  request;
 
-   /**
-    * @constructor
-    * @param {string} url Target page url
-    */
-   constructor(url) {
-     this.url = url;
-     this.context = {};
-   }
+  /**
+   * @constructor
+   * @param {string} url Target page url
+   */
+  constructor(url) {
+    this.url = url;
+    this.context = {};
+  }
 
-   /**
-    * Create a parser instance
-    * @param {string} url Target page url
-    * @returns {EpisodeParser}
-    */
-   static create(url) {
-     return new EpisodeParser(url);
-   }
+  /**
+   * Create a parser instance
+   * @param {string} url Target page url
+   * @returns {EpisodeParser}
+   */
+  static create(url) {
+    return new EpisodeParser(url);
+  }
 
-   /**
-    * Set url which need to be parsed. Call this method will reset property
-    * context
-    * @param {string} url
-    */
-   setUrl(url) {
-     this.url = url;
-     this.context = {};
-   }
+  /**
+   * Set url which need to be parsed. Call this method will reset property
+   * context
+   * @param {string} url
+   */
+  setUrl(url) {
+    this.url = url;
+    this.context = {};
+  }
 
-   /**
-    * Get illust's context data
-    * @returns {Object}
-    */
-   getContext() {
-     return this.context;
-   }
+  /**
+   * Get illust's context data
+   * @returns {Object}
+   */
+  getContext() {
+    return this.context;
+  }
 
-   parseUrl(url) {
+  parseUrl(url) {
     let regexes = [/https:\/\/comic\.pixiv\.net\/viewer\/stories\/(\d+)/];
 
     for (let regex of regexes) {
@@ -78,38 +78,38 @@ class EpisodeParser {
     }
 
     throw new RuntimeError(`Can't parse the episode id out. url: ${this.url}`);
-   }
+  }
 
-   /**
-    *
-    * @param {string} id
-    * @returns {string}
-    */
-   buildContextUrl(id) {
+  /**
+   *
+   * @param {string} id
+   * @returns {string}
+   */
+  buildContextUrl(id) {
     return `https://comic.pixiv.net/api/app/episodes/${id}/read_v4`;
-   }
+  }
 
-   /**
-    * Make context standard
-    * @param {object} context
-    * @returns {{ pages: { url: string, height: number, width: number, gridsize: number, key: string } }}
-    */
-    standardContext(context) {
-      let sContext = {
-        id: context.reading_episode.id,
-        title: context.reading_episode.title,
-        subTitle: context.reading_episode.sub_title,
-        cover: context.reading_episode.thumbnail_image_url,
-        numberingTitle: context.reading_episode.numbering_title,
-        workId: context.reading_episode.work_id,
-        workTitle: context.reading_episode.work_title,
-        pages: context.reading_episode.pages,
-      };
+  /**
+   * Make context standard
+   * @param {object} context
+   * @returns {{ pages: { url: string, height: number, width: number, gridsize: number, key: string } }}
+   */
+  standardContext(context) {
+    let sContext = {
+      id: context.reading_episode.id,
+      title: context.reading_episode.title,
+      subTitle: context.reading_episode.sub_title,
+      cover: context.reading_episode.thumbnail_image_url,
+      numberingTitle: context.reading_episode.numbering_title,
+      workId: context.reading_episode.work_id,
+      workTitle: context.reading_episode.work_title,
+      pages: context.reading_episode.pages
+    };
 
-      sContext.totalPages = sContext.pages.length;
+    sContext.totalPages = sContext.pages.length;
 
-      return sContext;
-    }
+    return sContext;
+  }
 
   /**
    * Load episode context
@@ -123,7 +123,9 @@ class EpisodeParser {
       'SHA-256',
       new TextEncoder().encode(clientTime.concat(this.yek))
     );
-    let clientHash = Array.from(new Uint8Array(cryptedArrayBuffer)).map(i => i.toString(16).padStart(2, '0')).join('');
+    let clientHash = Array.from(new Uint8Array(cryptedArrayBuffer))
+      .map(i => i.toString(16).padStart(2, '0'))
+      .join('');
 
     return new Promise((resolve, reject) => {
       this.request = new Request(this.buildContextUrl(this.context.id), {
@@ -150,7 +152,7 @@ class EpisodeParser {
            * context, then target page can call the resolver to get the url of the
            * images
            */
-          this.context.pageResolver = (page) => {
+          this.context.pageResolver = page => {
             return new Promise((resolve, reject) => {
               const download = new Download(page.url, {
                 method: 'GET',
@@ -181,7 +183,7 @@ class EpisodeParser {
 
       this.request.addListener('onerror', error => {
         reject(error);
-      })
+      });
 
       this.request.send();
     });

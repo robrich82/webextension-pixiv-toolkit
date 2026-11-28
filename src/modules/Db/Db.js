@@ -17,7 +17,7 @@ class Db {
     this.database = new Dexie('PixivToolkitDatabase');
     this.database.version(1).stores({
       histories: '++id,&uid,title,userName,cover,url,type,r,downloaded_at,visited_at',
-      tracked_errors: '++id,error,created_at',
+      tracked_errors: '++id,error,created_at'
     });
   }
 

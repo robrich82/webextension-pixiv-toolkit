@@ -32,15 +32,18 @@ const buildContext = () => ({
 
 const buildTask = (pages, settingsOverrides = {}) => {
   window.$app = {
-    settings: Object.assign({
-      downloadSaveMode: 0,
-      globalZipMultipleImages: 1,
-      downloadTasksWhenDownloadingImages: 1,
-      downloadRelativeLocation: '',
-      enableDownloadMetadata: false,
-      dontCreateWorkFolder: 0,
-      combinWRRuleAndIRRuleWhenDontCreateWorkFolder: 0
-    }, settingsOverrides)
+    settings: Object.assign(
+      {
+        downloadSaveMode: 0,
+        globalZipMultipleImages: 1,
+        downloadTasksWhenDownloadingImages: 1,
+        downloadRelativeLocation: '',
+        enableDownloadMetadata: false,
+        dontCreateWorkFolder: 0,
+        combinWRRuleAndIRRuleWhenDontCreateWorkFolder: 0
+      },
+      settingsOverrides
+    )
   };
 
   return new MultipleDownloadTask({
@@ -84,8 +87,9 @@ test('a single page that is already a zip is saved directly under the post name,
   await task.onItemFinish({ blob, args: { index: 0 }, mimeType: 'application/zip' });
   await task.onFinish();
 
-  const saveFileCalls = browser.runtime.sendMessage.mock.calls
-    .filter(([message]) => message.action === 'download:saveFile');
+  const saveFileCalls = browser.runtime.sendMessage.mock.calls.filter(
+    ([message]) => message.action === 'download:saveFile'
+  );
 
   expect(saveFileCalls).toHaveLength(1);
   expect(saveFileCalls[0][0].args.filename).toBe('12148167_いろいろなえっち絵.zip');
@@ -106,8 +110,9 @@ test('a single zip page with no Content-Type header still saves as an archive, b
   await task.onItemFinish({ blob, args: { index: 0 }, mimeType: null });
   await task.onFinish();
 
-  const saveFileCalls = browser.runtime.sendMessage.mock.calls
-    .filter(([message]) => message.action === 'download:saveFile');
+  const saveFileCalls = browser.runtime.sendMessage.mock.calls.filter(
+    ([message]) => message.action === 'download:saveFile'
+  );
 
   expect(saveFileCalls).toHaveLength(1);
   expect(saveFileCalls[0][0].args.filename).toBe('12148167_いろいろなえっち絵.zip');
@@ -116,18 +121,16 @@ test('a single zip page with no Content-Type header still saves as an archive, b
 });
 
 test('multiple image pages are still packed into one post-named zip as before', async () => {
-  const task = buildTask([
-    'https://example.fanbox.cc/images/1.png',
-    'https://example.fanbox.cc/images/2.png'
-  ]);
+  const task = buildTask(['https://example.fanbox.cc/images/1.png', 'https://example.fanbox.cc/images/2.png']);
 
   await task.onItemFinish({ blob: new Blob(['a']), args: { index: 0 }, mimeType: 'image/png' });
   await task.onItemFinish({ blob: new Blob(['b']), args: { index: 1 }, mimeType: 'image/png' });
   await task.onFinish();
   await browser._fake.flush();
 
-  const saveFileCalls = browser.runtime.sendMessage.mock.calls
-    .filter(([message]) => message.action === 'download:saveFile');
+  const saveFileCalls = browser.runtime.sendMessage.mock.calls.filter(
+    ([message]) => message.action === 'download:saveFile'
+  );
 
   expect(saveFileCalls).toHaveLength(1);
   expect(saveFileCalls[0][0].args.filename).toBe('12148167_いろいろなえっち絵.zip');
@@ -141,8 +144,9 @@ test('a single image page (not an archive) still gets zipped as before', async (
   await task.onFinish();
   await browser._fake.flush();
 
-  const saveFileCalls = browser.runtime.sendMessage.mock.calls
-    .filter(([message]) => message.action === 'download:saveFile');
+  const saveFileCalls = browser.runtime.sendMessage.mock.calls.filter(
+    ([message]) => message.action === 'download:saveFile'
+  );
 
   expect(saveFileCalls).toHaveLength(1);
   expect(saveFileCalls[0][0].args.filename).toBe('12148167_いろいろなえっち絵.zip');

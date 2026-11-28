@@ -24,15 +24,15 @@ export default {
   components: {
     'change-log': ChangeLog
   }
-}
+};
 </script>
 
 <style lang="scss" scoped>
 #app {
-    .card-title {
-        display: block;
-        font-size: 18px;
-        margin-bottom: 10px;
-    }
+  .card-title {
+    display: block;
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
 }
 </style>

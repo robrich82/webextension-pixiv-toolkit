@@ -1,6 +1,13 @@
 const fs = require('fs');
 const {
-  test, expect, mockPixiv, collectErrors, openPanel, seedSettings, recordSaveNames, savedFiles
+  test,
+  expect,
+  mockPixiv,
+  collectErrors,
+  openPanel,
+  seedSettings,
+  recordSaveNames,
+  savedFiles
 } = require('./fixtures');
 const { PIXEL } = require('./fakePixivRoutes');
 
@@ -31,7 +38,10 @@ test('saves every page of a manga under its configured name', async ({ context, 
   const page = await openPanel(context, MANGA_URL);
 
   // The page selector has a Download button of its own.
-  await page.locator('.ptk__action__wrapper__body > a').filter({ hasText: /^Download$/ }).click();
+  await page
+    .locator('.ptk__action__wrapper__body > a')
+    .filter({ hasText: /^Download$/ })
+    .click();
 
   const files = await savedFiles(serviceWorker, 3);
   const folder = '10000002_the lighthouse keeper, ch.2';

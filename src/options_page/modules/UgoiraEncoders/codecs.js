@@ -46,22 +46,26 @@ const PROBE_CODEC_STRINGS = {
  * @returns {Promise<Object<string, boolean>>} Each of VIDEO_CODECS, true when it can be encoded
  */
 export async function encodableCodecs() {
-  const entries = await Promise.all(VIDEO_CODECS.map(async codec => {
-    try {
-      const { supported } = await globalThis.VideoEncoder.isConfigSupported({
-        codec: PROBE_CODEC_STRINGS[codec], width: 1920, height: 1080
-      });
+  const entries = await Promise.all(
+    VIDEO_CODECS.map(async codec => {
+      try {
+        const { supported } = await globalThis.VideoEncoder.isConfigSupported({
+          codec: PROBE_CODEC_STRINGS[codec],
+          width: 1920,
+          height: 1080
+        });
 
-      return [codec, supported === true];
-    } catch (error) {
-      // Without WebCodecs nothing encodes. A rejection means the config is invalid, which is our bug.
-      if (globalThis.VideoEncoder) {
-        console.warn(`Couldn't check whether this browser encodes ${codec}`, error);
+        return [codec, supported === true];
+      } catch (error) {
+        // Without WebCodecs nothing encodes. A rejection means the config is invalid, which is our bug.
+        if (globalThis.VideoEncoder) {
+          console.warn(`Couldn't check whether this browser encodes ${codec}`, error);
+        }
+
+        return [codec, false];
       }
-
-      return [codec, false];
-    }
-  }));
+    })
+  );
 
   return Object.fromEntries(entries);
 }

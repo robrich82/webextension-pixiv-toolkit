@@ -39,7 +39,12 @@ describe('popup App', () => {
     [2, 'works']
   ])('%i downloaded reads as "%s"', async (downloaded, noun) => {
     const counted = mountOption(PopupApp, {
-      browserItems: { statIllustDownloaded: downloaded, statUgoiraDownloaded: 0, statMangaDownloaded: 0, statNovelDownloaded: 0 }
+      browserItems: {
+        statIllustDownloaded: downloaded,
+        statUgoiraDownloaded: 0,
+        statMangaDownloaded: 0,
+        statNovelDownloaded: 0
+      }
     });
     await flushPromises();
 

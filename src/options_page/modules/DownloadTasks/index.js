@@ -1,9 +1,9 @@
 import FanboxPostDownloadTask from './Fanbox/PostDownloadTask';
 import PixivComicEpisodeDownloadTask from './PixivComic/EpisodeDownloadTask';
-import PixivIllustDownloadTask from "./Pixiv/IllustDownloadTask";
-import PixivMangaDownloadTask from "./Pixiv/MangaDownloadTask";
-import PixivNovelDownloadTask from "./Pixiv/NovelDownloadTask";
-import PixivUgoiraDownloadTask from "./Pixiv/UgoiraDownloadTask";
+import PixivIllustDownloadTask from './Pixiv/IllustDownloadTask';
+import PixivMangaDownloadTask from './Pixiv/MangaDownloadTask';
+import PixivNovelDownloadTask from './Pixiv/NovelDownloadTask';
+import PixivUgoiraDownloadTask from './Pixiv/UgoiraDownloadTask';
 
 export {
   FanboxPostDownloadTask,
@@ -11,5 +11,5 @@ export {
   PixivIllustDownloadTask,
   PixivMangaDownloadTask,
   PixivNovelDownloadTask,
-  PixivUgoiraDownloadTask,
+  PixivUgoiraDownloadTask
 };

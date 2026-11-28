@@ -21,7 +21,7 @@ const createDownloader = (ns, options = {}) => {
   ns.forEach(n => downloader.appendFile(file(n), { n }));
 
   // Per downloader, so a late event from an earlier test can't land in this one's log.
-  const log = events = [];
+  const log = (events = []);
   ['start', 'progress', 'item-finish', 'item-error', 'finish', 'failure', 'pause'].forEach(name => {
     downloader.addListener(name, (...args) => log.push([name, ...args]));
   });
@@ -34,10 +34,14 @@ const named = name => events.filter(([eventName]) => eventName === name).map(([,
 const lastProgress = () => named('progress').pop();
 
 /** The `index`th request to reach the network, once it has. */
-const nthRequest = index => vi.waitFor(() => {
-  expect(server.requests.length).toBeGreaterThan(index);
-  return server.requests[index];
-}, { interval: 1 });
+const nthRequest = index =>
+  vi.waitFor(
+    () => {
+      expect(server.requests.length).toBeGreaterThan(index);
+      return server.requests[index];
+    },
+    { interval: 1 }
+  );
 
 const requestedUrls = () => server.requests.map(request => request.url);
 
@@ -70,7 +74,10 @@ test('downloads its files one at a time, handing each over with its args and typ
 
   const items = named('item-finish');
   expect(await Promise.all(items.map(item => item.blob.text()))).toEqual(['one', 'two']);
-  expect(items.map(item => [item.args, item.mimeType])).toEqual([[{ n: 1 }, 'image/png'], [{ n: 2 }, 'image/jpeg']]);
+  expect(items.map(item => [item.args, item.mimeType])).toEqual([
+    [{ n: 1 }, 'image/png'],
+    [{ n: 2 }, 'image/jpeg']
+  ]);
   expect(requestedUrls()).toEqual([file(1), file(2)]);
   expect(named('failure')).toHaveLength(0);
 });
@@ -82,7 +89,9 @@ test('reports progress across all files as each body arrives, counting a body of
   downloader.download();
   const first = await nthRequest(0);
   first.respond('abcd', { stall: true });
-  await vi.waitFor(() => expect(lastProgress()).toEqual({ progress: 0.25, successCount: 0, failCount: 0 }), { interval: 1 });
+  await vi.waitFor(() => expect(lastProgress()).toEqual({ progress: 0.25, successCount: 0, failCount: 0 }), {
+    interval: 1
+  });
 
   first.finish();
   (await nthRequest(1)).respond('xyz', { contentLength: false });
@@ -180,7 +189,11 @@ test('a file whose afterItemDownload rejects counts as failed', async () => {
 });
 
 test('a file whose afterItemDownload throws counts as failed', async () => {
-  createDownloader([1], { afterItemDownload: () => { throw new Error('bad page key'); } });
+  createDownloader([1], {
+    afterItemDownload: () => {
+      throw new Error('bad page key');
+    }
+  });
   const failed = nextEvent('failure');
 
   downloader.download();
@@ -194,7 +207,12 @@ test('a file still in afterItemDownload is in flight: resuming then does not fin
   const backgroundPorts = [];
   browser.runtime.onConnect.addListener(port => backgroundPorts.push(port));
   let decrypted;
-  createDownloader([1], { afterItemDownload: () => new Promise(resolve => { decrypted = resolve; }) });
+  createDownloader([1], {
+    afterItemDownload: () =>
+      new Promise(resolve => {
+        decrypted = resolve;
+      })
+  });
   downloader.download();
   (await nthRequest(0)).respond('one');
   await vi.waitFor(() => expect(decrypted).toBeDefined(), { interval: 1 });
@@ -311,23 +329,30 @@ test('with room for several files, all of them download at once', async () => {
   started[2].respond('three');
   await finished;
 
-  expect(named('item-finish').map(item => item.args.n).sort()).toEqual([1, 2, 3, 4]);
+  expect(
+    named('item-finish')
+      .map(item => item.args.n)
+      .sort()
+  ).toEqual([1, 2, 3, 4]);
   expect(named('finish')).toHaveLength(1);
 });
 
-test.each([0, -1, NaN, undefined, 'x'])('a processors setting of %s still downloads, one file at a time', async processors => {
-  createDownloader([1, 2], { processors });
-  const finished = nextEvent('finish');
+test.each([0, -1, NaN, undefined, 'x'])(
+  'a processors setting of %s still downloads, one file at a time',
+  async processors => {
+    createDownloader([1, 2], { processors });
+    const finished = nextEvent('finish');
 
-  downloader.download();
-  const first = await nthRequest(0);
-  await browser._fake.flush();
-  expect(requestedUrls()).toEqual([file(1)]);
+    downloader.download();
+    const first = await nthRequest(0);
+    await browser._fake.flush();
+    expect(requestedUrls()).toEqual([file(1)]);
 
-  first.respond('one');
-  (await nthRequest(1)).respond('two');
-  await finished;
-});
+    first.respond('one');
+    (await nthRequest(1)).respond('two');
+    await finished;
+  }
+);
 
 test('with room for several files, one started while an abort is on its way still finishes once, after both', async () => {
   createDownloader([1], { processors: 3 });
@@ -436,7 +461,11 @@ test('a file that ends after pause(), with no abort to answer, still pauses the 
   let decrypted;
   // Holds only the first file.
   createDownloader([1, 2], {
-    afterItemDownload: ({ downloadFile }) => downloadFile.args.n === 1 && new Promise(resolve => { decrypted = resolve; })
+    afterItemDownload: ({ downloadFile }) =>
+      downloadFile.args.n === 1 &&
+      new Promise(resolve => {
+        decrypted = resolve;
+      })
   });
   downloader.download();
   (await nthRequest(0)).respond('one');
@@ -466,7 +495,14 @@ test('a file that ends after pause(), with no abort to answer, still pauses the 
 test('a file is in flight until its item-finish handlers settle; one that rejects fails the file', async () => {
   createDownloader([1, 2]);
   let rejectSave;
-  downloader.addListener('item-finish', ({ args }) => args.n === 1 && new Promise((resolve, reject) => { rejectSave = reject; }));
+  downloader.addListener(
+    'item-finish',
+    ({ args }) =>
+      args.n === 1 &&
+      new Promise((resolve, reject) => {
+        rejectSave = reject;
+      })
+  );
   const failed = nextEvent('failure');
 
   downloader.download();

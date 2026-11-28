@@ -1,4 +1,4 @@
-import versionCompare from "@/modules/Util/versionCompare";
+import versionCompare from '@/modules/Util/versionCompare';
 
 class Updater {
   /**
