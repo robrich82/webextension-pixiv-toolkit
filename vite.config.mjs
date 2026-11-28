@@ -27,8 +27,23 @@ export default defineConfig({
       { files: ['src/modules/Parser/PixivComic/ImageDecrypte.js'], rules: { 'no-unused-expressions': 'off' } }
     ]
   },
-  // Until there is an fmt block.
-  check: { fmt: false },
+  // Oxfmt; `mise run fmt` writes it, and `mise run lint` fails on a file it would change.
+  // Code only, not config or prose: JSON indentation varies, and tools rewrite some of it.
+  // Indentation and line endings come from .editorconfig.
+  fmt: {
+    singleQuote: true,
+    printWidth: 120,
+    trailingComma: 'none',
+    arrowParens: 'avoid',
+    ignorePatterns: [
+      '**/*.{json,jsonc,json5,code-workspace,toml,yml,yaml,md,mdx,markdown}',
+      'src/statics/lib/**',
+      // Kept close to its minified source, as for lint above.
+      'src/modules/Parser/PixivComic/ImageDecrypte.js',
+      '.agents/**',
+      '.cursor/**'
+    ]
+  },
   plugins: [vue()],
   // scripts/build.mjs defines PRESET_BROWSER per platform.
   define: { PRESET_BROWSER: JSON.stringify('chrome'), ...thirdPartyVersionsDefine(here('.')) },

@@ -22,8 +22,9 @@ describe('jobsFor', () => {
     ['docs', ['docs/testing.md', 'docs/img/shot.png'], []],
     ['markdown outside src/', ['README.md', '.github/pull_request_template.md'], []],
     ['agent config', ['.claude/settings.local.json', '.cursor/rules/x.mdc', '.agents', '.mcp.json'], []],
-    ['editor config', ['.editorconfig', 'jsconfig.json'], []],
+    ['editor config', ['jsconfig.json'], []],
     ['.gitignore, which Oxlint follows', ['.gitignore'], ['lint']],
+    ['.editorconfig, which Oxfmt follows', ['.editorconfig'], ['lint']],
     ['a skill template', ['.claude/skills/add-settings-migration/template.js'], ['lint']],
     ['a skill helper in TypeScript', ['.claude/skills/x/helper.ts'], ['lint']],
     ['a nested .gitignore, which Oxlint also follows', ['.claude/skills/.gitignore', 'docs/.gitignore'], ['lint']],
@@ -120,8 +121,25 @@ describe.each([
   });
 });
 
-test('a change to any file Oxlint checks runs lint', () => {
-  const linted = TRACKED.filter((file) => /\.([cm]?[jt]sx?|vue)$/.test(file));
+// Oxfmt 0.79's code types; vite.config.mjs skips its config and prose ones.
+const CHECKED = /\.([cm]?[jt]sx?|vue|s?css|less|x?html?|graphql|gql|hbs|handlebars)$/;
+
+test.each([
+  'docs/a.js',
+  'docs/x/a.vue',
+  'docs/a.css',
+  '.claude/skills/x/a.less',
+  '.claude/skills/x/a.htm',
+  '.claude/skills/x/a.xhtml',
+  '.claude/skills/x/q.graphql',
+  '.claude/skills/x/t.hbs'
+])('%s, which Oxlint or Oxfmt checks, runs lint', file => {
+  expect(CHECKED.test(file)).toBe(true);
+  expect(jobsFor([file]).lint).toBe(true);
+});
+
+test('a change to any file Oxlint or Oxfmt checks runs lint', () => {
+  const linted = TRACKED.filter(file => CHECKED.test(file));
 
   expect(linted.length).toBeGreaterThan(0);
   expect(linted.filter((file) => !jobsFor([file]).lint)).toEqual([]);

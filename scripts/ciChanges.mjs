@@ -17,7 +17,8 @@ const E2E = ['e2e_chrome', 'e2e_firefox'];
 
 // [pattern, jobs whose inputs it is]; the first match wins. Oxlint checks
 // every JS, TS and Vue file that a .gitignore and vite.config.mjs don't
-// exclude, so each rule matching one includes lint.
+// exclude, and Oxfmt those and its other code types (CSS, HTML and so on),
+// so each rule matching one includes lint.
 const RULES = [
   // Shared by the unit specs and the E2E suites. Some helpers are unit-only,
   // which over-runs E2E rather than risk skipping it.
@@ -31,15 +32,16 @@ const RULES = [
   // Hooks, which specs such as test/relatedTestsHook.spec.js import and run,
   // and the settings that register them (test/noMcpRelease.spec.js).
   [/^\.claude\/(hooks\/|settings\.json$)/, ['test', 'lint']],
-  // Skill templates, and the .gitignore files Oxlint follows. .cursor and
-  // .agents link to .claude, and aren't linted again.
-  [/^\.claude\/.*\.([cm]?[jt]sx?|vue)$/, ['lint']],
+  // Skill templates and any code under docs, and the .gitignore files both
+  // follow. .cursor and .agents link to .claude, and aren't checked again.
+  [/^(docs|\.claude)\/.*\.([cm]?[jt]sx?|vue|s?css|less|x?html?|graphql|gql|hbs|handlebars)$/, ['lint']],
   [/^(docs|\.claude)\/(.*\/)?\.gitignore$/, ['lint']],
   // Read by people and agents only. Markdown under src/ can ship, so it isn't here.
   [/^(docs|\.claude|\.cursor|\.agents)(\/|$)/, []],
   [/^(?!src\/).*\.md$/, []],
-  [/^\.gitignore$/, ['lint']],
-  [/^(\.mcp\.json|\.editorconfig|jsconfig\.json)$/, []],
+  // Oxfmt takes indentation and line endings from .editorconfig.
+  [/^\.(gitignore|editorconfig)$/, ['lint']],
+  [/^(\.mcp\.json|jsconfig\.json)$/, []],
   // Validated by its own workflow.
   [/^(renovate\.json|\.github\/workflows\/renovate-config\.yml)$/, []]
 ];

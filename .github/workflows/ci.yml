@@ -65,7 +65,7 @@ jobs:
       - name: Run tests
         run: mise run test
 
-  # Oxlint through Vite+ (vite.config.mjs); a warning fails it.
+  # Oxlint and the Oxfmt check through Vite+ (vite.config.mjs); a warning or an unformatted file fails it.
   lint:
     needs: changes
     if: needs.changes.outputs.lint != 'false'
