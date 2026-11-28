@@ -41,7 +41,7 @@ const RULES = [
   [/^(?!src\/).*\.md$/, []],
   // Oxfmt takes indentation and line endings from .editorconfig.
   [/^\.(gitignore|editorconfig)$/, ['lint']],
-  [/^(\.mcp\.json|jsconfig\.json)$/, []],
+  [/^(\.mcp\.json|\.git-blame-ignore-revs|jsconfig\.json)$/, []],
   // Validated by its own workflow.
   [/^(renovate\.json|\.github\/workflows\/renovate-config\.yml)$/, []]
 ];

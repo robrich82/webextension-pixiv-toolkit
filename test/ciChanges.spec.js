@@ -26,6 +26,7 @@ describe('jobsFor', () => {
     ['markdown outside src/', ['README.md', '.github/pull_request_template.md'], []],
     ['agent config', ['.claude/settings.local.json', '.cursor/rules/x.mdc', '.agents', '.mcp.json'], []],
     ['editor config', ['jsconfig.json'], []],
+    ['the blame ignore list', ['.git-blame-ignore-revs'], []],
     ['.gitignore, which Oxlint follows', ['.gitignore'], ['lint']],
     ['.editorconfig, which Oxfmt follows', ['.editorconfig'], ['lint']],
     ['a skill template', ['.claude/skills/add-settings-migration/template.js'], ['lint']],
