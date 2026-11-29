@@ -149,9 +149,7 @@ release on its own. The `0.x` pins are tighter still — caret on a `0.x`
 version locks the *minor*, so `fflate: ^0.8.3` resolves
 `>=0.8.3 <0.9.0`.
 
-`typescript` is exact-pinned. It is there only for the editor's language
-server, which TypeScript 7 serves itself (`tsc --lsp`); TypeScript 7 ships no
-tsserver, so a typescript-language-server setup needs a 6.x of its own.
+`typescript` is exact-pinned; see "TypeScript" below.
 
 The committed lockfile is the second layer, and `minimumReleaseAge` is the
 third: caret bounds *which* versions are admissible, the lockfile fixes which
@@ -175,6 +173,37 @@ decision.
 
 The commands are `[tasks]` in `mise.toml`, and `mise tasks` lists them.
 `test/miseTasks.spec.js` checks them through the real mise.
+
+## TypeScript
+
+`mise run typecheck` checks without emitting anything: Vite strips the types
+when it builds. Every project is `strict`, and `erasableSyntaxOnly` keeps to
+syntax that stripping removes whole (no enums, namespaces or parameter
+properties). `allowJs` with `checkJs` off lets JavaScript that hasn't been
+converted yet (#531) import and be imported unchecked.
+
+`tsconfig.json` only lists the projects, one per runtime, and extends
+`tsconfig.base.json`:
+
+| Project | Covers | Globals |
+| --- | --- | --- |
+| `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
+| `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker |
+
+`src/types` declares what the build or the pages provide without an import:
+the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules.
+
+TypeScript 7, the `typescript` devDependency, runs `tsc -b` and the editors'
+language server (`tsc --lsp`). It has no JavaScript compiler API, so vue-tsc
+can't run on it: the `.vue` files go through vue-tsc on TypeScript 6
+(`@typescript/typescript6`), started by `scripts/vue-tsc.mjs` because
+vue-tsc otherwise loads the project's own `typescript`. A pnpm override can't
+change that: vue-tsc takes `typescript` as a peer dependency. #532 moves the
+`.vue` files to TypeScript 7 once Vue Language Tools' content mappers are
+stable. A typescript-language-server setup needs a TypeScript 6 of its own,
+since TypeScript 7 ships no tsserver.
+
+`tsc -b` keeps its incremental state in `node_modules/.cache/tsc`.
 
 ## Vite+
 

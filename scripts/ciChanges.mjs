@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint'];
+export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint', 'typecheck'];
 const E2E = ['e2e_chrome', 'e2e_firefox'];
 
 // [pattern, jobs whose inputs it is]; the first match wins. Oxlint checks
@@ -42,7 +42,8 @@ const RULES = [
   [/^(?!src\/).*\.md$/, []],
   // Oxfmt takes indentation and line endings from .editorconfig.
   [/^\.(gitignore|editorconfig)$/, ['lint']],
-  [/^(\.mcp\.json|\.git-blame-ignore-revs|jsconfig\.json)$/, []],
+  // tsconfig*.json falls through to every job: Vite reads it when it transforms TypeScript.
+  [/^(\.mcp\.json|\.git-blame-ignore-revs)$/, []],
   // Validated by its own workflow.
   [/^(renovate\.json|\.github\/workflows\/renovate-config\.yml)$/, []]
 ];

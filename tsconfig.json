@@ -1,0 +1,5 @@
+{
+  // One project per runtime; `mise run typecheck` checks each, and editors load them from here.
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.worker.json" }]
+}

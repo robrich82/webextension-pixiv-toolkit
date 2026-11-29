@@ -1,0 +1,20 @@
+{
+  // The extension's pages, content scripts and background, built by scripts/build.mjs.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["chrome"],
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/app.tsbuildinfo",
+    // Mirrors the aliases in scripts/build.mjs and vite.config.mjs.
+    "paths": {
+      "@/*": ["./src/*"],
+      "@@/*": ["./src/options_page/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  // Copied into the build as they are; the workers have their own project.
+  "exclude": ["src/statics/**", "src/**/*.worker.*"],
+  "vueCompilerOptions": {
+    "target": 3.5
+  }
+}

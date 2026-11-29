@@ -1,0 +1,13 @@
+{
+  // The ugoira encoder workers, which run with the worker globals instead of the DOM's.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "webworker"],
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/worker.tsbuildinfo",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@@/*": ["./src/options_page/*"]
+    }
+  },
+  "include": ["src/**/*.worker.*", "src/types/build.d.ts"]
+}

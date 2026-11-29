@@ -100,6 +100,7 @@ describe('mise tasks', { timeout: 30000 }, () => {
       ]
     ],
     ['lint', ['lint: pnpm exec vp check --deny-warnings']],
+    ['typecheck', ['typecheck: pnpm exec tsc -b', 'typecheck: node scripts/vue-tsc.mjs --noEmit -p tsconfig.app.json']],
     ['fmt', ['fmt: pnpm exec vp fmt']],
     ['audit', ['audit: pnpm audit --audit-level=moderate']],
     ['package:chrome', ['package:chrome: node scripts/package-chrome.mjs']]
@@ -120,7 +121,8 @@ describe('mise tasks', { timeout: 30000 }, () => {
       'release:firefox',
       'test',
       'test:e2e',
-      'test:e2e:firefox'
+      'test:e2e:firefox',
+      'typecheck'
     ]);
   });
 
