@@ -87,7 +87,9 @@ function comicHashKey() {
     .map(name => path.join(ROOT, 'src/modules/Parser/PixivComic', name))
     .find(candidate => fs.existsSync(candidate));
   if (!file) throw new Error('No src/modules/Parser/PixivComic/config.ts or config.js');
-  return fs.readFileSync(file, 'utf8').match(/encrypteHashKey(?:\s*:\s*string)?\s*=\s*['"]([^'"]+)['"]/)[1];
+  const match = fs.readFileSync(file, 'utf8').match(/encrypteHashKey(?:\s*:\s*string)?\s*=\s*['"]([^'"]+)['"]/);
+  if (!match) throw new Error(`No encrypteHashKey string literal in ${path.relative(ROOT, file)}`);
+  return match[1];
 }
 
 /**

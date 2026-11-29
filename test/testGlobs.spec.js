@@ -1,18 +1,32 @@
 /**
- * vite.config.mjs and playwright.config.js pick spec and coverage files by glob, and a file no
- * glob matches is skipped without failing anything. These check that every tracked spec, E2E test
- * and source file is picked up, and that every coverage threshold still covers a file.
- * Node's glob matcher stands in for Vitest's picomatch; they agree on every glob here.
+ * vite.config.mjs, playwright.config.js and mise.toml's Firefox E2E task pick their files by glob,
+ * and a file no glob matches is skipped without failing anything. These check that every spec,
+ * E2E test and source file in the checkout is picked up, and that every coverage threshold still
+ * covers a file. Node's glob matcher stands in for Vitest's picomatch; they agree on every glob here.
  */
 import { execFileSync } from 'child_process';
+import fs from 'fs';
 import path from 'path';
 import playwright from '../playwright.config.js';
 import config from '../vite.config.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
-const TRACKED = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+// Untracked files too, so a spec written but not yet added is checked locally.
+const FILES = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+  cwd: ROOT,
+  encoding: 'utf8'
+})
+  .split('\0')
+  .filter(file => file && fs.existsSync(path.join(ROOT, file)));
 
 const matches = (file, globs = []) => globs.some(glob => path.posix.matchesGlob(file, glob));
+
+/** The files whose paths match `pattern`, failing rather than leaving a test.each empty. */
+function filesLike(pattern) {
+  const found = FILES.filter(file => pattern.test(file));
+  if (!found.length) throw new Error(`No file matches ${pattern}`);
+  return found;
+}
 
 /** The Vitest project that runs `file`, if any. */
 const projectFor = file =>
@@ -22,11 +36,16 @@ const projectFor = file =>
 const playwrightRuns = file =>
   file.startsWith(`${path.posix.normalize(playwright.testDir)}/`) && path.posix.matchesGlob(file, playwright.testMatch);
 
+/** The glob `mise run test:e2e:firefox` passes to `node --test`. */
+const firefoxGlob = fs
+  .readFileSync(path.join(ROOT, 'mise.toml'), 'utf8')
+  .match(/^run = 'node --test[^"\n]*"([^"]+)"/m)[1];
+
 /** Whether `file` counts toward coverage. */
 const covered = file => matches(file, config.test.coverage.include) && !matches(file, config.test.coverage.exclude);
 
 describe('Vitest', () => {
-  test.each(TRACKED.filter(file => /^test\/.*\.spec\.[cm]?[jt]s$/.test(file)))('runs %s', file => {
+  test.each(filesLike(/^test\/.*\.spec\.[cm]?[jt]s$/))('runs %s', file => {
     expect(projectFor(file)).toBeDefined();
   });
 
@@ -41,7 +60,7 @@ describe('Vitest', () => {
 });
 
 describe('Playwright', () => {
-  test.each(TRACKED.filter(file => /^e2e\/.*\.e2e\.[cm]?[jt]s$/.test(file)))('runs %s', file => {
+  test.each(filesLike(/^e2e\/.*\.e2e\.[cm]?[jt]s$/))('runs %s', file => {
     expect(playwrightRuns(file)).toBe(true);
   });
 
@@ -50,10 +69,22 @@ describe('Playwright', () => {
   });
 });
 
+describe('Firefox E2E', () => {
+  test.each(filesLike(/^e2e-firefox\/.*\.test\.[cm]?[jt]s$/))('runs %s', file => {
+    expect(path.posix.matchesGlob(file, firefoxGlob)).toBe(true);
+  });
+
+  test.each([
+    ['e2e-firefox/x.test.mjs', true],
+    ['e2e-firefox/x.test.ts', true],
+    ['e2e-firefox/firefox.mjs', false]
+  ])('runs %s: %s', (file, expected) => {
+    expect(path.posix.matchesGlob(file, firefoxGlob)).toBe(expected);
+  });
+});
+
 describe('coverage', () => {
-  const sources = TRACKED.filter(
-    file => /^src\/(?!statics\/).*\.([cm]?[jt]s|vue)$/.test(file) && !/\.d\.[cm]?ts$/.test(file)
-  );
+  const sources = filesLike(/^src\/(?!statics\/).*\.([cm]?[jt]s|vue)$/).filter(file => !/\.d\.[cm]?ts$/.test(file));
 
   test.each(sources)('counts %s', file => {
     expect(covered(file)).toBe(true);
@@ -61,9 +92,12 @@ describe('coverage', () => {
 
   test.each([
     ['src/x.js', true],
+    ['src/x.mjs', true],
     ['src/x.ts', true],
+    ['src/x.mts', true],
     ['src/x.vue', true],
     ['src/x.d.ts', false],
+    ['src/x.d.mts', false],
     ['src/statics/lib/x.js', false]
   ])('counts %s: %s', (file, expected) => {
     expect(covered(file)).toBe(expected);

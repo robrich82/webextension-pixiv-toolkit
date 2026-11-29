@@ -79,7 +79,7 @@ UI strings are in `src/statics/_locales`. `src/statics/HISTORY_<locale>` (one pe
 
 `docs/testing.md` is the reference. Key points:
 
-- Vitest has two projects: `unit` (node environment, `test/**/*.spec.js`) and `components` (jsdom, `test/components/**`). Playwright files are named `*.e2e.js` so Vitest doesn't pick them up.
+- Vitest has two projects: `unit` (node environment, `test/**/*.spec.{js,ts}`) and `components` (jsdom, `test/components/**`). Playwright files are named `*.e2e.{js,ts}` so Vitest doesn't pick them up.
 - `@/modules/Extension/browser` is mapped to the in-memory fake in `test/doubles/browser.js`. Its test controls are under `browser._fake` (`reset`, `flush`, `addTab`, …), and it's reset before every test. Specs that open a port need `await browser._fake.flush()`.
 - Services are singletons that register listeners in their constructor. Clear `Service.instance = undefined` in `beforeEach` when a spec needs live listeners.
 - `coverage.thresholds` in `vite.config.mjs` is a ratchet with per-directory floors. A new untested file can fail `mise run test`, so either cover it or lower the floor in the same PR and say why.

@@ -70,7 +70,7 @@ export default defineConfig({
       enabled: true,
       provider: 'v8',
       include: ['src/**/*.{js,mjs,ts,mts,vue}'],
-      exclude: ['src/statics/lib/**', 'src/**/*.d.ts'],
+      exclude: ['src/statics/lib/**', 'src/**/*.d.{ts,mts,cts}'],
       reporter: ['text', 'lcov'],
       // A ratchet: each floor sits just under the measured number. A glob pools
       // its files unless it sets perFile, and every file also counts toward the

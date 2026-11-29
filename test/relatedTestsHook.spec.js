@@ -17,26 +17,46 @@ describe('relatedArgs', () => {
     [
       'source',
       'src/modules/Util/index.js',
-      ['src/modules/Util/index.js', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+      [
+        'src/modules/Util/index.js',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
     ],
     [
       'TypeScript source',
       'src/modules/Util/index.ts',
-      ['src/modules/Util/index.ts', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+      [
+        'src/modules/Util/index.ts',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
     ],
     [
       'a declaration file',
       'src/types/globals.d.ts',
-      ['src/types/globals.d.ts', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+      [
+        'src/types/globals.d.ts',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
     ],
     [
       'a component',
       'src/popup_page/App.vue',
-      ['src/popup_page/App.vue', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+      [
+        'src/popup_page/App.vue',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
     ],
     ['an imported JSON file', 'src/statics/histories.json', ['src/statics/histories.json']],
-    ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js']],
-    ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts']],
+    ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js', 'test/testGlobs.spec.js']],
+    ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts', 'test/testGlobs.spec.js']],
     ['a fixture', 'test/fixtures/pixiv/illust.json', ['test/fixtures/pixiv/illust.json']],
     ['a script', 'scripts/ciChanges.mjs', ['scripts/ciChanges.mjs']],
     ['a TypeScript script', 'scripts/build.ts', ['scripts/build.ts']],
@@ -68,7 +88,8 @@ describe('relatedArgs', () => {
     ['the mise config', 'mise.toml', ['test/miseTasks.spec.js', 'test/toolchainPins.spec.js']],
     ['the mise lockfile', 'mise.lock', ['test/toolchainPins.spec.js']],
     ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.js']],
-    ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js']],
+    ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
+    ['an E2E helper', 'e2e/fakePixivRoutes.js', ['test/ciChanges.spec.js']],
     ['this hook', '.claude/hooks/related-tests.js', ['test/relatedTestsHook.spec.js']],
     [
       'the settings reminder hook',
@@ -134,6 +155,7 @@ function vitePlusCheckout(root, script) {
 describe.each([
   ['a Vite+ checkout', 'vite.config.mjs', vitePlusCheckout],
   ['a Vite+ checkout with a TypeScript config', 'vite.config.ts', vitePlusCheckout],
+  ['a Vite+ checkout with an .mts config', 'vite.config.mts', vitePlusCheckout],
   [
     'a checkout from before Vite+',
     'vitest.config.mjs',

@@ -15,7 +15,8 @@ test.each([
   ['an absolute path', path.join(ROOT, 'src/config/default.js')],
   ['a Windows path', 'C:\\Users\\me\\code\\worktrees\\repo\\branch\\src\\config\\default.js'],
   ['a relative path', 'src/config/default.js'],
-  ['the defaults in TypeScript', path.join(ROOT, 'src/config/default.ts')]
+  ['the defaults in TypeScript', path.join(ROOT, 'src/config/default.ts')],
+  ['the defaults as an ES module', path.join(ROOT, 'src/config/default.mts')]
 ])('adds the reminder for %s to the defaults', (_, filePath) => {
   const result = hook(edit(filePath));
 
@@ -31,7 +32,7 @@ test.each([
 test.each(['src/config/default.js', 'src/config/default.ts'])('names %s in the reminder', file => {
   const result = hook(edit(path.join(ROOT, file)));
 
-  expect(JSON.parse(result.stdout).hookSpecificOutput.additionalContext).toMatch(new RegExp(`^${file} changed\\.`));
+  expect(JSON.parse(result.stdout).hookSpecificOutput.additionalContext.startsWith(`${file} changed.`)).toBe(true);
 });
 
 test.each([

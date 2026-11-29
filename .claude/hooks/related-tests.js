@@ -41,6 +41,10 @@ const READ_BY = [
   [/^mise\.toml$/, ['test/miseTasks.spec.js', 'test/toolchainPins.spec.js']],
   [/^mise\.lock$/, ['test/toolchainPins.spec.js']],
   [/^(\.github\/workflows\/ci\.yml|e2e\/|e2e-firefox\/)/, ['test/ciChanges.spec.js']],
+  [
+    /^(src\/(?!statics\/).*|(test|e2e|e2e-firefox)\/.*\.(spec|e2e|test))\.([cm]?[jt]s|vue)$/,
+    ['test/testGlobs.spec.js']
+  ],
   [/^\.claude\/hooks\/related-tests\.js$/, ['test/relatedTestsHook.spec.js']],
   [/^\.claude\/hooks\/settings-migration-reminder\.js$/, ['test/settingsMigrationReminder.spec.js']],
   [/^\.claude\/(hooks\/no-mcp-release\.js|settings\.json)$/, ['test/noMcpRelease.spec.js']]

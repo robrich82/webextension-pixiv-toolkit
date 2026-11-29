@@ -149,7 +149,7 @@ describe.each([
 
   // A renamed root would otherwise drop out of `start` without failing anything.
   test('starts from roots that exist', () => {
-    expect(TRACKED).toEqual(expect.arrayContaining(roots.filter(root => !root.endsWith('/'))));
+    expect(roots.filter(root => !root.endsWith('/') && !TRACKED.includes(root))).toEqual([]);
   });
 
   test('finds the files it is known to reach', () => {
