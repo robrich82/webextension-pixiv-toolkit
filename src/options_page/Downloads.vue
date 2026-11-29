@@ -2,27 +2,24 @@
   <div id="app">
     <v-app>
       <v-app-bar class="v-primary" height="56">
-        <v-btn variant="text" icon
-          @click="drawer = !drawer" v-if="drawerTemporary">
+        <v-btn variant="text" icon @click="drawer = !drawer" v-if="drawerTemporary">
           <v-icon>mdi-menu</v-icon>
         </v-btn>
         <span class="text-h6 v-primary header-title">
           Pixiv<strong>Toolkit</strong>
-          <span style="font-size:12px">Next</span>
+          <span style="font-size: 12px">Next</span>
         </span>
 
         <v-spacer></v-spacer>
 
-        <supports style="margin-bottom:0"
+        <supports
+          style="margin-bottom: 0"
           :show-sponsors-link="false"
           :show-inline-sponsors-link="true"
-          :open-sponsors-in-new="true"></supports>
+          :open-sponsors-in-new="true"
+        ></supports>
       </v-app-bar>
-      <v-navigation-drawer
-        v-model="drawer"
-        :temporary="drawerTemporary"
-        scrim="transparent">
-
+      <v-navigation-drawer v-model="drawer" :temporary="drawerTemporary" scrim="transparent">
         <v-toolbar flat>
           <v-list>
             <v-list-item>
@@ -36,9 +33,7 @@
         <v-divider></v-divider>
 
         <v-list density="compact">
-          <v-list-item
-            ripple
-          >
+          <v-list-item ripple>
             <span>{{ tl('_all') }}</span>
           </v-list-item>
         </v-list>
@@ -52,14 +47,18 @@
         </v-list>
       </v-navigation-drawer>
       <v-main>
-        <download-manager v-if="openedTabId <= 0"
-          class="container conatiner-small" style="max-width:800px;"
+        <download-manager
+          v-if="openedTabId <= 0"
+          class="container conatiner-small"
+          style="max-width: 800px"
         ></download-manager>
-        <div v-else class="container container small" style="max-width:800px;">
+        <div v-else class="container container small" style="max-width: 800px">
           <v-alert type="warning">
             {{ tl('_download_manager_is_already_opened') }}
-            <a style="text-decoration: underline;color:#fff;" @click="switchToActive">{{ tl('_switch_to_it_and_close') }}</a>
-            <v-icon style="font-size:16px;color:#fff">mdi-open-in-new</v-icon>
+            <a style="text-decoration: underline; color: #fff" @click="switchToActive">{{
+              tl('_switch_to_it_and_close')
+            }}</a>
+            <v-icon style="font-size: 16px; color: #fff">mdi-open-in-new</v-icon>
           </v-alert>
         </div>
       </v-main>
@@ -77,18 +76,18 @@ export default {
 
   components: {
     'download-manager': DownloadManager,
-    'supports': Supports
+    supports: Supports
   },
 
-  data () {
+  data() {
     return {
       drawer: true,
-      drawerTemporary: false,
-    }
+      drawerTemporary: false
+    };
   },
 
   computed: {
-    version () {
+    version() {
       return 'v' + browser.runtime.getManifest().version;
     },
 
@@ -106,7 +105,7 @@ export default {
   },
 
   beforeMount() {
-    window.addEventListener('resize', this.resizeHandle)
+    window.addEventListener('resize', this.resizeHandle);
 
     this.resizeHandle();
 
@@ -115,7 +114,7 @@ export default {
         this.displayAppSuggest = true;
 
         this.$nextTick(() => {
-          setTimeout(() => this.showAppSuggest = true, 1000);
+          setTimeout(() => (this.showAppSuggest = true), 1000);
         });
       }
     });
@@ -129,13 +128,13 @@ export default {
     resizeHandle() {
       if (window.innerWidth < 1400) {
         if (!this.drawerTemporary) {
-          this.drawerTemporary = true
-          this.drawer = false
+          this.drawerTemporary = true;
+          this.drawer = false;
         }
       } else {
         if (this.drawerTemporary) {
-          this.drawerTemporary = false
-          this.drawer = true
+          this.drawerTemporary = false;
+          this.drawer = true;
         }
       }
     },
@@ -144,19 +143,20 @@ export default {
       window.open(browser.runtime.getURL('options_page/index.html'), '_blank');
     },
 
-    async switchToActive() {console.log(this.openedTabId)
+    async switchToActive() {
+      console.log(this.openedTabId);
       await browser.windows.update(this.openedWindowId, {
-        focused: true,
+        focused: true
       });
 
       await browser.tabs.update(this.openedTabId, {
-        active: true,
+        active: true
       });
 
       window.close();
     }
   }
-}
+};
 </script>
 
 <style lang="scss">
@@ -164,21 +164,21 @@ $primary-blue-color: #3367d6;
 $primary-blue-text-color: #fff;
 
 #app {
-    .v-primary {
-        background: $primary-blue-color;
-        color: $primary-blue-text-color;
-    }
+  .v-primary {
+    background: $primary-blue-color;
+    color: $primary-blue-text-color;
+  }
 
-    .v-toolbar {
-        min-height: 56px;
-    }
+  .v-toolbar {
+    min-height: 56px;
+  }
 
-    .header-title {
-      font-weight: 300;
+  .header-title {
+    font-weight: 300;
 
-      strong {
-        font-weight: 700;
-      }
+    strong {
+      font-weight: 700;
     }
+  }
 }
 </style>

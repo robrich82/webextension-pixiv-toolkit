@@ -1,5 +1,5 @@
-import browser from "@/modules/Extension/browser";
-import Application from "./Application";
+import browser from '@/modules/Extension/browser';
+import Application from './Application';
 
 class Bootstrap {
   static initializeApplication(application) {
@@ -9,8 +9,14 @@ class Bootstrap {
   }
 
   static bindableRuntimeEvents = [
-    'onConnect', 'onInstalled', 'onMessage', 'onRestartRequired',
-    'onStartup', 'onSuspend', 'onSuspendCanceled', 'onUpdateAvailable',
+    'onConnect',
+    'onInstalled',
+    'onMessage',
+    'onRestartRequired',
+    'onStartup',
+    'onSuspend',
+    'onSuspendCanceled',
+    'onUpdateAvailable'
   ];
 
   static bindEvents(bindableInstance) {
@@ -27,7 +33,7 @@ class Bootstrap {
         return;
       }
 
-      browser.runtime[event].addListener(function() {
+      browser.runtime[event].addListener(function () {
         const handlerResult = bindableInstance[event].apply(bindableInstance, arguments);
 
         /**

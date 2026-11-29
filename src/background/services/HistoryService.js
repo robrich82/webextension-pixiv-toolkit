@@ -1,12 +1,12 @@
-import History from "@/modules/History";
-import Db from "@/modules/Db/Db";
-import { toHistoryItem } from "@/modules/HistoryItem";
-import AbstractService from "./AbstractService";
+import History from '@/modules/History';
+import Db from '@/modules/Db/Db';
+import { toHistoryItem } from '@/modules/HistoryItem';
+import AbstractService from './AbstractService';
 
 /**
  * @class History service
  */
- class HistoryService extends AbstractService {
+class HistoryService extends AbstractService {
   /**
    * @type {HistoryService}
    */

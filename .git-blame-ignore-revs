@@ -1,0 +1,5 @@
+# Layout-only commits. GitHub's blame skips them, as does
+# `git blame --ignore-revs-file .git-blame-ignore-revs`.
+
+# style: format the code with Oxfmt
+b7558dced6b6c87d28119f8b35b70e6440a49929

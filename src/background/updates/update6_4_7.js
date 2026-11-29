@@ -1,7 +1,7 @@
-import { app } from "../Application";
-import migrateIllustHistory from "../modules/migrateIllustHistory";
-import migrateHistoryBackup from "../modules/migrateHistoryBackup";
-import repairMangaRenameRule from "@/config/repairMangaRenameRule";
+import { app } from '../Application';
+import migrateIllustHistory from '../modules/migrateIllustHistory';
+import migrateHistoryBackup from '../modules/migrateHistoryBackup';
+import repairMangaRenameRule from '@/config/repairMangaRenameRule';
 
 /**
  * Update to 6.4.7
@@ -30,8 +30,13 @@ export default async () => {
   const settingService = app().getService('setting');
 
   await settingService.removeSettings([
-    'ugoiraConvertTool', 'maxDownloadRecords', 'ugoiraCustomFFmpegCommand',
-    'ugoiraFFmpegGIFCliArgs', 'ugoiraFFmpegAPNGCliArgs', 'ugoiraFFmpegWEBMCliArgs', 'ugoiraFFmpegMP4CliArgs'
+    'ugoiraConvertTool',
+    'maxDownloadRecords',
+    'ugoiraCustomFFmpegCommand',
+    'ugoiraFFmpegGIFCliArgs',
+    'ugoiraFFmpegAPNGCliArgs',
+    'ugoiraFFmpegWEBMCliArgs',
+    'ugoiraFFmpegMP4CliArgs'
   ]);
 
   const { mangaRenameRule } = await settingService.getSetting('mangaRenameRule');
@@ -46,4 +51,4 @@ export default async () => {
   await migrateHistoryBackup(app().getService('setting'), app().getService('history'));
 
   console.log(`update patched, target: 6.4.7`);
-}
+};

@@ -11,8 +11,13 @@ import defaultSettings from '../src/config/default';
 import update6_4_7 from '../src/background/updates/update6_4_7';
 
 const REMOVED = [
-  'ugoiraConvertTool', 'maxDownloadRecords', 'ugoiraCustomFFmpegCommand',
-  'ugoiraFFmpegGIFCliArgs', 'ugoiraFFmpegAPNGCliArgs', 'ugoiraFFmpegWEBMCliArgs', 'ugoiraFFmpegMP4CliArgs'
+  'ugoiraConvertTool',
+  'maxDownloadRecords',
+  'ugoiraCustomFFmpegCommand',
+  'ugoiraFFmpegGIFCliArgs',
+  'ugoiraFFmpegAPNGCliArgs',
+  'ugoiraFFmpegWEBMCliArgs',
+  'ugoiraFFmpegMP4CliArgs'
 ];
 
 beforeEach(() => {
@@ -40,12 +45,15 @@ test.each([...REMOVED, 'historyBackup'])('fresh installs no longer get %s', key 
 
 test('leaves every other setting alone', async () => {
   await browser.storage.local.set({
-    ugoiraConvertTool: 'default', maxDownloadRecords: 10000, ugoiraCustomFFmpegCommand: '-f concat -i input.txt out.gif',
+    ugoiraConvertTool: 'default',
+    maxDownloadRecords: 10000,
+    ugoiraCustomFFmpegCommand: '-f concat -i input.txt out.gif',
     ugoiraFFmpegGIFCliArgs: '-f concat -i input.txt -plays 0 out.gif',
     ugoiraFFmpegAPNGCliArgs: '-f concat -i input.txt -plays 0 output.apng',
     ugoiraFFmpegWEBMCliArgs: '-f concat -i input.txt -safe 0 output.webm',
     ugoiraFFmpegMP4CliArgs: '-f concat -i input.txt -safe 0 output.mp4',
-    language: 'ja', downloadSaveMode: 1
+    language: 'ja',
+    downloadSaveMode: 1
   });
 
   await update6_4_7();
@@ -56,7 +64,9 @@ test('leaves every other setting alone', async () => {
 test('an update from 6.4.6 clears them through onInstalled', async () => {
   browser._fake.setManifest({ version: '6.4.7', manifest_version: 3 });
   await browser.storage.local.set({
-    ...Object.fromEntries(REMOVED.map(key => [key, 'stale'])), version: '6.4.6', language: 'ja'
+    ...Object.fromEntries(REMOVED.map(key => [key, 'stale'])),
+    version: '6.4.6',
+    language: 'ja'
   });
 
   await Application.app().onInstalled({ reason: 'update' });

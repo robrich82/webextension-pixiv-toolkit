@@ -22,24 +22,29 @@ export default {
     return {
       value: 1,
       showThis: false
-    }
+    };
   },
 
   computed: {
     options() {
-      return [{
-        text: this.tl('_enable'),
-        value: 1,
-      }, {
-        text: this.tl('_only_if_the_work_has_multiple_images'),
-        value: 2
-      }, {
-        text: this.tl('_only_when_downloading_multiple_images'),
-        value: 3,
-      }, {
-        text: this.tl('_disable'),
-        value: 0
-      }]
+      return [
+        {
+          text: this.tl('_enable'),
+          value: 1
+        },
+        {
+          text: this.tl('_only_if_the_work_has_multiple_images'),
+          value: 2
+        },
+        {
+          text: this.tl('_only_when_downloading_multiple_images'),
+          value: 3
+        },
+        {
+          text: this.tl('_disable'),
+          value: 0
+        }
+      ];
     }
   },
 
@@ -70,12 +75,7 @@ export default {
   <v-list-item v-if="showThis">
     <template #title>{{ tl('_zip_multiple_images') }}</template>
     <template #append>
-      <v-select :items="options"
-        item-title="text"
-        item-value="value"
-        v-model="value"
-        style="width:220px;"
-      ></v-select>
+      <v-select :items="options" item-title="text" item-value="value" v-model="value" style="width: 220px"></v-select>
     </template>
   </v-list-item>
 </template>

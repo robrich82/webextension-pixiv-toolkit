@@ -2,8 +2,7 @@
   <v-list-item>
     <template #title>{{ tl('_disable_downloads_shelf') }}</template>
     <template #append>
-      <v-switch v-model="disableDownloadsShelf"
-        @update:model-value="onDisableDownloadsShelf"></v-switch>
+      <v-switch v-model="disableDownloadsShelf" @update:model-value="onDisableDownloadsShelf"></v-switch>
     </template>
   </v-list-item>
 </template>
@@ -12,7 +11,7 @@
 export default {
   data() {
     return {
-      disableDownloadsShelf: false,
+      disableDownloadsShelf: false
     };
   },
 
@@ -29,13 +28,16 @@ export default {
      * If disableDownloadsShelf option value if true, then should check the browser has the necessary permissions.
      */
     if (this.browserItems.disableDownloadsShelf) {
-      browser.permissions.contains({
-        permissions: ['downloads', 'downloads.shelf']
-      }, result => {
-        this.disableDownloadsShelf = !!result;
+      browser.permissions.contains(
+        {
+          permissions: ['downloads', 'downloads.shelf']
+        },
+        result => {
+          this.disableDownloadsShelf = !!result;
 
-        this.updateSettings({ disableDownloadsShelf: false });
-      });
+          this.updateSettings({ disableDownloadsShelf: false });
+        }
+      );
     }
   },
 
@@ -46,15 +48,18 @@ export default {
 
     onDisableDownloadsShelf(val) {
       if (val === true) {
-        browser.permissions.request({
-          permissions: ['downloads', 'downloads.shelf']
-        }, result => {
-          this.disableDownloadsShelf = !!result;
-        });
+        browser.permissions.request(
+          {
+            permissions: ['downloads', 'downloads.shelf']
+          },
+          result => {
+            this.disableDownloadsShelf = !!result;
+          }
+        );
       } else {
         this.disableDownloadsShelf = false;
       }
     }
   }
-}
+};
 </script>

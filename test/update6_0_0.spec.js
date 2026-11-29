@@ -100,10 +100,12 @@ describe('a realistic v5 install', () => {
   });
 
   test('preserves settings it does not migrate', async () => {
-    const migrated = await migrate(Object.assign(v5Settings(), {
-      language: 'ja',
-      enableExtTakeOverDownloads: true
-    }));
+    const migrated = await migrate(
+      Object.assign(v5Settings(), {
+        language: 'ja',
+        enableExtTakeOverDownloads: true
+      })
+    );
 
     expect(migrated.language).toBe('ja');
     expect(migrated.enableExtTakeOverDownloads).toBe(true);
@@ -112,11 +114,13 @@ describe('a realistic v5 install', () => {
 
 describe('page numbering', () => {
   test('is off when the v5 setting was off', async () => {
-    const migrated = await migrate(Object.assign(v5Settings(), {
-      illustrationPageNumberStartWithOne: false,
-      mangaPageNumberStartWithOne: false,
-      pixivComicPageNumberStartWithOne: false
-    }));
+    const migrated = await migrate(
+      Object.assign(v5Settings(), {
+        illustrationPageNumberStartWithOne: false,
+        mangaPageNumberStartWithOne: false,
+        pixivComicPageNumberStartWithOne: false
+      })
+    );
 
     expect(migrated.illustrationPageNumberStartWithOne).toBe(0);
     expect(migrated.mangaPageNumberStartWithOne).toBe(0);
@@ -130,9 +134,11 @@ describe('page numbering', () => {
      * version of the settings, so manga page numbering was silently switched
      * off for every user who had it on.
      */
-    const migrated = await migrate(Object.assign(v5Settings(), {
-      mangaPageNumberStartWithOne: true
-    }));
+    const migrated = await migrate(
+      Object.assign(v5Settings(), {
+        mangaPageNumberStartWithOne: true
+      })
+    );
 
     expect(migrated.mangaPageNumberStartWithOne).toBe(1);
   });
@@ -140,19 +146,23 @@ describe('page numbering', () => {
 
 describe('the zip/save-mode pairing', () => {
   test('turns zipping back on and switches to save-in-folder', async () => {
-    const migrated = await migrate(Object.assign(v5Settings(), {
-      globalZipMultipleImages: 0
-    }));
+    const migrated = await migrate(
+      Object.assign(v5Settings(), {
+        globalZipMultipleImages: 0
+      })
+    );
 
     expect(migrated.globalZipMultipleImages).toBe(1);
     expect(migrated.downloadSaveMode).toBe(1);
   });
 
   test('leaves save mode alone when zipping was already on', async () => {
-    const migrated = await migrate(Object.assign(v5Settings(), {
-      globalZipMultipleImages: 1,
-      downloadSaveMode: 0
-    }));
+    const migrated = await migrate(
+      Object.assign(v5Settings(), {
+        globalZipMultipleImages: 1,
+        downloadSaveMode: 0
+      })
+    );
 
     expect(migrated.downloadSaveMode).toBe(0);
   });
@@ -194,10 +204,12 @@ describe('a partial or malformed v5 install', () => {
   });
 
   test('survives a value of the wrong type', async () => {
-    const migrated = await migrate(Object.assign(v5Settings(), {
-      novelRenameFormat: 42,
-      mangaRelativeLocation: null
-    }));
+    const migrated = await migrate(
+      Object.assign(v5Settings(), {
+        novelRenameFormat: 42,
+        mangaRelativeLocation: null
+      })
+    );
 
     expect(migrated.novelRenameRule).toBe('novel/42');
     expect(migrated.mangaRenameRule).toBe('{userName}/{id}_{title}/p{pageNum}');
@@ -246,6 +258,5 @@ test('the write has landed by the time it resolves', async () => {
    * stamps the new version straight after this resolves, so a write still in
    * flight would be a lost migration.
    */
-  expect(browser.storage.local.items.illustRenameRule)
-    .toBe('illust/{userName}/{id}_{title}/p{pageNum}');
+  expect(browser.storage.local.items.illustRenameRule).toBe('illust/{userName}/{id}_{title}/p{pageNum}');
 });

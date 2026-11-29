@@ -1,19 +1,19 @@
-import 'vuetify/styles'
-import '@mdi/font/css/materialdesignicons.css'
+import 'vuetify/styles';
+import '@mdi/font/css/materialdesignicons.css';
 
 import '@/core/global';
-import Index from './Index.vue'
-import Browser from '@/modules/Browser/Browser'
+import Index from './Index.vue';
+import Browser from '@/modules/Browser/Browser';
 import I18n from '@/modules/I18n';
 import SuperMixin from '@/mixins/SuperMixin';
-import { createApp, h } from 'vue'
+import { createApp, h } from 'vue';
 import { createAppVuetify } from './vuetify';
 import moment from 'moment';
 import { defineZhCNLocale } from './zhCNLocale';
 import router from './router';
 
 try {
-  (function(browser) {
+  (function (browser) {
     defineZhCNLocale();
 
     window.browser = browser;
@@ -47,7 +47,7 @@ try {
             plusVersion: null, // deprecated
             appSettings: items,
             isFirefox_: $_browser === 'firefox'
-          }
+          };
         },
 
         beforeMount() {

@@ -4,16 +4,24 @@ const { test, expect, collectErrors, seedHistory } = require('./fixtures');
 // original #999 greys (about 2.6-2.85:1), so its floor only catches a mis-mapped colour.
 const MIN_CONTRAST = { dark: 3, light: 2.5 };
 
-const SPONSORS = [{ name: 'level one', level: 1 }, { name: 'level three', level: 3 }];
+const SPONSORS = [
+  { name: 'level one', level: 1 },
+  { name: 'level three', level: 3 }
+];
 
 /**
  * Wait for transitions, CSS and scripted (Vuetify's dialogs), to settle. Spinners never finish.
  * @param {import('@playwright/test').Page} page
  */
 async function settle(page) {
-  await page.evaluate(() => Promise.allSettled(document.getAnimations()
-    .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity)
-    .map(animation => animation.finished)));
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map(animation => animation.finished)
+    )
+  );
 }
 
 /**
@@ -120,14 +128,18 @@ function unreadableText(page, minContrast) {
 
     const describe = element => {
       const id = element.id ? `#${element.id}` : '';
-      const classes = [...element.classList].slice(0, 2).map(name => `.${name}`).join('');
+      const classes = [...element.classList]
+        .slice(0, 2)
+        .map(name => `.${name}`)
+        .join('');
 
       return `${element.localName}${id}${classes}`;
     };
 
     // Vuetify's disabled text sits below 3:1 by design.
-    const disabled = '[disabled], .v-btn--disabled, .v-field--disabled, .v-input--disabled, '
-      + '.v-selection-control--disabled, .v-list-item--disabled';
+    const disabled =
+      '[disabled], .v-btn--disabled, .v-field--disabled, .v-input--disabled, ' +
+      '.v-selection-control--disabled, .v-list-item--disabled';
     const results = [];
 
     for (const element of document.querySelectorAll('body *')) {
@@ -180,7 +192,7 @@ const pages = [
       const titles = page.locator('.v-expansion-panel-title');
 
       // One panel opens at a time.
-      for (let i = 0; i < await titles.count(); i++) {
+      for (let i = 0; i < (await titles.count()); i++) {
         await titles.nth(i).click();
         await settle(page);
         await measure(`with "${(await titles.nth(i).innerText()).trim()}" open`);
@@ -206,9 +218,9 @@ for (const theme of ['dark', 'light']) {
   for (const { name, path, ready, more } of pages) {
     test(`the ${name} page's text is readable in the ${theme} theme`, async ({ context, extensionId }) => {
       const errors = collectErrors(context);
-      await context.route(/^https?:\/\//, route => (route.request().url().endsWith('/sponsors.json')
-        ? route.fulfill({ json: SPONSORS })
-        : route.abort()));
+      await context.route(/^https?:\/\//, route =>
+        route.request().url().endsWith('/sponsors.json') ? route.fulfill({ json: SPONSORS }) : route.abort()
+      );
       const seeder = await context.newPage();
       await seeder.goto(`chrome-extension://${extensionId}/options_page/index.html`);
       // Downloaded, so the row shows its downloaded tag.

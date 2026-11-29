@@ -12,8 +12,8 @@
  * @LastEditTime: 2024-08-12 13:34:26
  * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadFileService.js
  */
-import AbstractPortService from "./AbstractPortService";
-import Download from "@/modules/Net/Download";
+import AbstractPortService from './AbstractPortService';
+import Download from '@/modules/Net/Download';
 
 class DownloadFileService extends AbstractPortService {
   static instance;

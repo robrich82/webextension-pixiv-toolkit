@@ -18,17 +18,18 @@ let zipped;
 const pageUrl = p => `https://comic.pixiv.net/images/episode/${p}.jpg`;
 const comicPage = p => ({ url: pageUrl(p), key: `key-${p}`, width: 2, height: 2, gridsize: 1 });
 
-const createTask = ({ totalPages = 2, ...options } = {}) => EpisodeDownloadTask.create({
-  id: 'pixiv_comic:episode:77',
-  url: 'https://comic.pixiv.net/viewer/stories/77',
-  pages: Array.from({ length: totalPages }, (_, p) => comicPage(p)),
-  pageNumberStartWithOne: 1,
-  pageNumberLength: -1,
-  renameRule: '{id}_{title}',
-  renameImageRule: 'p{pageNum}',
-  context: { id: '77', title: 'Episode 1', totalPages },
-  ...options
-});
+const createTask = ({ totalPages = 2, ...options } = {}) =>
+  EpisodeDownloadTask.create({
+    id: 'pixiv_comic:episode:77',
+    url: 'https://comic.pixiv.net/viewer/stories/77',
+    pages: Array.from({ length: totalPages }, (_, p) => comicPage(p)),
+    pageNumberStartWithOne: 1,
+    pageNumberLength: -1,
+    renameRule: '{id}_{title}',
+    renameImageRule: 'p{pageNum}',
+    context: { id: '77', title: 'Episode 1', totalPages },
+    ...options
+  });
 
 const settings = overrides => {
   window.$app = {
@@ -50,10 +51,11 @@ const completePages = async (...ps) => {
   }
 };
 
-const savedFilenames = () => browser.runtime.sendMessage.mock.calls
-  .map(([message]) => message)
-  .filter(message => message.action === 'download:saveFile')
-  .map(message => message.args.filename);
+const savedFilenames = () =>
+  browser.runtime.sendMessage.mock.calls
+    .map(([message]) => message)
+    .filter(message => message.action === 'download:saveFile')
+    .map(message => message.args.filename);
 
 beforeEach(() => {
   settings();
@@ -68,8 +70,9 @@ beforeEach(() => {
     }
   };
   vi.mocked(decrypteImage).mockReset();
-  vi.mocked(decrypteImage).mockImplementation(async (page, blob) =>
-    new Blob([`decrypted ${await blob.text()}`], { type: 'image/png' }));
+  vi.mocked(decrypteImage).mockImplementation(
+    async (page, blob) => new Blob([`decrypted ${await blob.text()}`], { type: 'image/png' })
+  );
   background = fakeDownloadFileBackground();
 });
 
@@ -94,8 +97,10 @@ test('fetches each page with its gridshuffle key, decrypts it, and zips it, name
     { 'x-cobalt-thumber-parameter-gridshuffle-key': 'key-0' },
     { 'x-cobalt-thumber-parameter-gridshuffle-key': 'key-1' }
   ]);
-  expect(vi.mocked(decrypteImage).mock.calls.map(([page, , returnType]) => [page.key, returnType]))
-    .toEqual([['key-0', 'blob'], ['key-1', 'blob']]);
+  expect(vi.mocked(decrypteImage).mock.calls.map(([page, , returnType]) => [page.key, returnType])).toEqual([
+    ['key-0', 'blob'],
+    ['key-1', 'blob']
+  ]);
   expect(zipped.map(entry => entry.name)).toEqual(['p1.png', 'p2.png']);
   expect(await zipped[0].blob.text()).toBe('decrypted encrypted 0');
   expect(savedFilenames()).toEqual(['pixiv/77_Episode 1.zip']);

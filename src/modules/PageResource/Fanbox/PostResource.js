@@ -1,10 +1,10 @@
-import AbstractResource from "../AbstractResource";
+import AbstractResource from '../AbstractResource';
 
 class PostResource extends AbstractResource {
   /**
    * @type {string}
    */
-   static __PACK_NAME__ = 'FANBOX_POST';
+  static __PACK_NAME__ = 'FANBOX_POST';
 
   /**
    *

@@ -1,4 +1,4 @@
-import { app } from "../Application";
+import { app } from '../Application';
 
 /**
  * Update to X.Y.Z
@@ -17,4 +17,4 @@ export default async () => {
   await settingService.removeSettings('oldKey');
 
   console.log(`update patched, target: X.Y.Z`);
-}
+};

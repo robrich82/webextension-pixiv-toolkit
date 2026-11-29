@@ -1,35 +1,37 @@
 <template>
   <div class="download-manager">
     <div class="dataset-empty-notice" v-if="downloads.length === 0">{{ tl('_there_isnt_any_download') }}</div>
-    <recycle-scroller class="scroller" :items="downloads" :item-size="132"
-      page-mode key-field="id" v-slot="{ item }"
-    >
-      <download-task :data="item"
+    <recycle-scroller class="scroller" :items="downloads" :item-size="132" page-mode key-field="id" v-slot="{ item }">
+      <download-task
+        :data="item"
         :key="item.id"
-        style="margin-bottom:15px;"
+        style="margin-bottom: 15px"
         :tag="getDownloadTaskTag(item)"
         @delete="deleteDownloadTask"
         @show_in_folder="showInFolder"
       >
         <template #actions>
-          <span v-if="item.downloadId" class="download-task__action" @click="showInFolder(item)">{{ tl('_show_in_folder') }}</span>
-          <span class="download-task__action download-task__action--delete" @click="prepareDeleteDownloadTask(item)">{{ tl('_delete') }}</span>
+          <span v-if="item.downloadId" class="download-task__action" @click="showInFolder(item)">{{
+            tl('_show_in_folder')
+          }}</span>
+          <span class="download-task__action download-task__action--delete" @click="prepareDeleteDownloadTask(item)">{{
+            tl('_delete')
+          }}</span>
         </template>
       </download-task>
     </recycle-scroller>
 
-    <v-dialog v-model="confirmDialog"
-      width="500"
-    >
+    <v-dialog v-model="confirmDialog" width="500">
       <v-card>
         <v-card-title>{{ tl('_notice') }}</v-card-title>
         <v-card-text>
-          <p style="font-size:14px;">{{ tl('_this_operation_cannot_be_reversed_are_you_sure') }}</p>
+          <p style="font-size: 14px">{{ tl('_this_operation_cannot_be_reversed_are_you_sure') }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="flat" @click="deleteDownloadTask(preparedDeleteItem)"
-            color="error">{{ tl('_delete') }}</v-btn>
+          <v-btn variant="flat" @click="deleteDownloadTask(preparedDeleteItem)" color="error">{{
+            tl('_delete')
+          }}</v-btn>
           <v-btn variant="flat" @click="confirmDialog = false">{{ tl('_cancel') }}</v-btn>
         </v-card-actions>
       </v-card>
@@ -49,16 +51,16 @@ import DownloadTask from './DownloadTask.vue';
 export default {
   components: {
     DownloadTask,
-    'recycle-scroller': RecycleScroller,
-},
+    'recycle-scroller': RecycleScroller
+  },
 
   data() {
     return {
       downloads: [],
       mockDownloads: [],
       preparedDeleteItem: null,
-      confirmDialog: false,
-    }
+      confirmDialog: false
+    };
   },
 
   created() {
@@ -69,7 +71,7 @@ export default {
 
       // preventDefault for current browsers; a non-empty returnValue for Chrome < 119.
       event.preventDefault();
-      return event.returnValue = 'Close the tab will lose all download process. Close it ?';
+      return (event.returnValue = 'Close the tab will lose all download process. Close it ?');
     };
 
     this.ready = false;
@@ -106,7 +108,9 @@ export default {
      * Asks the service rather than `downloads`, which can be up to one poll behind.
      */
     hasActiveDownloads() {
-      return this.downloadService.getAvaliableDownloads().some(download => download.state !== 4 && download.state !== -1);
+      return this.downloadService
+        .getAvaliableDownloads()
+        .some(download => download.state !== 4 && download.state !== -1);
     },
 
     getDownloadTaskTag(download) {
@@ -174,7 +178,7 @@ export default {
       this.downloadService.showInFolder(download.downloadId);
     }
   }
-}
+};
 </script>
 
 <style lang="scss">

@@ -14,8 +14,14 @@ import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 const send = (action, args) => browser.runtime.sendMessage({ to: 'ws', action, args });
 
 const entry = (id, visited_at, overrides) => ({
-  uid: `pixiv_illust:${id}`, title: `Work ${id}`, url: `https://www.pixiv.net/artworks/${id}`,
-  cover: '', type: 'pixiv_illust', r: false, visited_at, ...overrides
+  uid: `pixiv_illust:${id}`,
+  title: `Work ${id}`,
+  url: `https://www.pixiv.net/artworks/${id}`,
+  cover: '',
+  type: 'pixiv_illust',
+  r: false,
+  visited_at,
+  ...overrides
 });
 
 const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(i => i.uid);
@@ -31,7 +37,9 @@ describe('HistoryService', () => {
     HistoryRepo.instance = undefined;
 
     app = Application.createApp();
-    browser.runtime.onMessage.addListener((message, sender, sendResponse) => app.onMessage(message, sender, sendResponse));
+    browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
+      app.onMessage(message, sender, sendResponse)
+    );
   });
 
   afterEach(async () => {

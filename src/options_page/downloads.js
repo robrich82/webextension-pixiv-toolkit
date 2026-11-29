@@ -2,16 +2,16 @@ import 'vuetify/styles';
 import '@mdi/font/css/materialdesignicons.css';
 
 import '@/core/global';
-import Application from "./DownloadsApplication";
-import Bootstrap from "./DownloadsBootstrap";
-import browser from "@/modules/Extension/browser";
+import Application from './DownloadsApplication';
+import Bootstrap from './DownloadsBootstrap';
+import browser from '@/modules/Extension/browser';
 import I18n from '@/modules/I18n';
 import Downloads from './Downloads.vue';
 import moment from 'moment';
 import { defineZhCNLocale } from './zhCNLocale';
 import router from './router';
 import SuperMixin from '@/mixins/SuperMixin';
-import { createApp, h } from 'vue'
+import { createApp, h } from 'vue';
 import { createAppVuetify } from './vuetify';
 
 /**
@@ -33,9 +33,11 @@ import { createAppVuetify } from './vuetify';
    * if there isn't any download manager opened.
    */
   (async () => {
-    let response = await browser.runtime.sendMessage({
-      action: 'download:checkIfDownloadManagerOpened',
-    }).catch(() => undefined);
+    let response = await browser.runtime
+      .sendMessage({
+        action: 'download:checkIfDownloadManagerOpened'
+      })
+      .catch(() => undefined);
 
     if (response && response.result) {
       openedTabId = response.data.tabId;
@@ -96,8 +98,8 @@ import { createAppVuetify } from './vuetify';
           appSettings: items,
           isFirefox_: $_browser === 'firefox',
           openedTabId,
-          openedWindowId,
-        }
+          openedWindowId
+        };
       },
 
       beforeMount() {

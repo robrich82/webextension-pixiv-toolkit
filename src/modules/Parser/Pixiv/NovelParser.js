@@ -1,6 +1,6 @@
-import { RuntimeError } from "@/errors";
-import DateFormatter from "@/modules/Util/DateFormatter";
-import Request from "@/modules/Net/Request";
+import { RuntimeError } from '@/errors';
+import DateFormatter from '@/modules/Util/DateFormatter';
+import Request from '@/modules/Net/Request';
 
 /**
  * @class
@@ -114,7 +114,7 @@ class NovelParser {
       year: dateFormatter.getYear(),
       month: dateFormatter.getMonth(),
       day: dateFormatter.getDay()
-    }
+    };
 
     // series data
     if (context.seriesNavData) {
@@ -160,7 +160,7 @@ class NovelParser {
 
       this.request.addListener('onerror', error => {
         reject(error);
-      })
+      });
 
       this.request.send();
     });

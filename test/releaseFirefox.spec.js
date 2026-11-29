@@ -12,7 +12,11 @@ import { transformManifest } from '../scripts/manifest.mjs';
 import { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest } from '../scripts/release-firefox.js';
 
 const source = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/statics/manifest.json'), 'utf8'));
-const built = transformManifest(source, { platform: 'firefox', version: '1.2.3', floors: { chrome: '1', firefox: '456' } });
+const built = transformManifest(source, {
+  platform: 'firefox',
+  version: '1.2.3',
+  floors: { chrome: '1', firefox: '456' }
+});
 
 let tmp;
 
@@ -57,8 +61,9 @@ describe('assertXpiVersion', () => {
   });
 
   it('refuses an .xpi of another version saved under this one', () => {
-    expect(() => assertXpiVersion({ ...built, version: '1.2.2' }, '1.2.3', 'web-ext-artifacts/a-1.2.3.xpi'))
-      .toThrow('a-1.2.3.xpi is version 1.2.2, not 1.2.3.');
+    expect(() => assertXpiVersion({ ...built, version: '1.2.2' }, '1.2.3', 'web-ext-artifacts/a-1.2.3.xpi')).toThrow(
+      'a-1.2.3.xpi is version 1.2.2, not 1.2.3.'
+    );
   });
 });
 
@@ -75,7 +80,9 @@ describe('updateEntry', () => {
   });
 
   it('leaves applications out for an .xpi signed before the build set a minimum', () => {
-    expect(updateEntry({ ...base, manifest: { version: '1.2.3', browser_specific_settings: { gecko: { id: 'x' } } } })).toEqual({
+    expect(
+      updateEntry({ ...base, manifest: { version: '1.2.3', browser_specific_settings: { gecko: { id: 'x' } } } })
+    ).toEqual({
       version: '1.2.3',
       update_link: 'https://example.test/a.xpi',
       update_hash: 'sha256:abc'
@@ -97,7 +104,10 @@ describe('pnpmCommand', () => {
   });
 
   it("runs pnpm's JS entry with node", () => {
-    expect(pnpmCommand({ npm_execpath: '/opt/pnpm/bin/pnpm.CJS' }, 'linux')).toEqual({ file: process.execPath, prefix: ['/opt/pnpm/bin/pnpm.CJS'] });
+    expect(pnpmCommand({ npm_execpath: '/opt/pnpm/bin/pnpm.CJS' }, 'linux')).toEqual({
+      file: process.execPath,
+      prefix: ['/opt/pnpm/bin/pnpm.CJS']
+    });
   });
 
   it.each([

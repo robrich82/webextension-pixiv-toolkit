@@ -61,15 +61,15 @@ export function encodedSize(codec, { width, height }) {
  */
 export async function chooseCodec(container, preferred, size) {
   const codecs = containerCodecs(container);
-  const candidates = codecs.includes(preferred) ?
-    [preferred, ...codecs.filter(codec => codec !== preferred)] :
-    codecs;
+  const candidates = codecs.includes(preferred) ? [preferred, ...codecs.filter(codec => codec !== preferred)] : codecs;
 
   // One at a time: odd sizes encode at a different size per codec (encodedSize).
   for (const codec of candidates) {
     if (await canEncodeVideo(codec, { ...encodedSize(codec, size), quality: QUALITY })) {
       if (codec !== preferred) {
-        console.info(`Encoding ${container} as ${codec}: this browser can't encode ${preferred} at ${size.width}x${size.height}`);
+        console.info(
+          `Encoding ${container} as ${codec}: this browser can't encode ${preferred} at ${size.width}x${size.height}`
+        );
       }
 
       return codec;
@@ -77,8 +77,10 @@ export async function chooseCodec(container, preferred, size) {
   }
 
   // Mediabunny remembers a failed check until the download manager is reloaded.
-  throw new Error(`This browser can't encode ${container.toUpperCase()} video at ${size.width}x${size.height} ` +
-    `(tried ${candidates.join(', ')}). Reload the download manager and retry, or download another format.`);
+  throw new Error(
+    `This browser can't encode ${container.toUpperCase()} video at ${size.width}x${size.height} ` +
+      `(tried ${candidates.join(', ')}). Reload the download manager and retry, or download another format.`
+  );
 }
 
 /**

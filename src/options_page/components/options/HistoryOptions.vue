@@ -15,20 +15,24 @@
           <template #title>{{ tl('_enable_save_download_history') }}</template>
           <template #append>
             <v-select
-              :items="[{
-                text: this.tl('_enable'),
-                value: 1
-              }, {
-                text: this.tl('_show_in_work_only'),
-                value: 2
-              }, {
-                text: this.tl('_disable'),
-                value: 0
-              }]"
+              :items="[
+                {
+                  text: this.tl('_enable'),
+                  value: 1
+                },
+                {
+                  text: this.tl('_show_in_work_only'),
+                  value: 2
+                },
+                {
+                  text: this.tl('_disable'),
+                  value: 0
+                }
+              ]"
               item-title="text"
               item-value="value"
               v-model="enableSaveDownloadHistory"
-              style="width:220px;"
+              style="width: 220px"
             ></v-select>
           </template>
         </v-list-item>
@@ -43,9 +47,7 @@
         <v-list-item>
           <template #title>{{ tl('_display_work_type_label') }}</template>
           <template #append>
-            <v-switch
-              v-model="displayWorkTypeLabel"
-            ></v-switch>
+            <v-switch v-model="displayWorkTypeLabel"></v-switch>
           </template>
         </v-list-item>
 
@@ -53,20 +55,24 @@
           <template #title>{{ tl('_cover_size') }}</template>
           <template #append>
             <v-select
-              :items="[{
-                text: this.tl('_small'),
-                value: 1
-              }, {
-                text: this.tl('_normal'),
-                value: 2
-              }, {
-                text: this.tl('_large'),
-                value: 3
-              }]"
+              :items="[
+                {
+                  text: this.tl('_small'),
+                  value: 1
+                },
+                {
+                  text: this.tl('_normal'),
+                  value: 2
+                },
+                {
+                  text: this.tl('_large'),
+                  value: 3
+                }
+              ]"
               item-title="text"
               item-value="value"
               v-model="workCoverSize"
-              style="width:220px;"
+              style="width: 220px"
             ></v-select>
           </template>
         </v-list-item>
@@ -75,32 +81,21 @@
           <template #title>{{ tl('_max_history_items') }}</template>
           <template #subtitle>{{ tl('_reload_to_apply_change') }}</template>
           <template #append>
-            <v-text-field
-              v-model="maxHistoryItems"
-              reverse
-              type="number"
-              style="width:100px;"
-            ></v-text-field>
+            <v-text-field v-model="maxHistoryItems" reverse type="number" style="width: 100px"></v-text-field>
           </template>
         </v-list-item>
 
         <v-list-item>
           <template #title>{{ tl('Export_visit_history') }}</template>
           <template #append>
-            <v-btn
-              variant="flat"
-              @click="exportVisitHistory"
-            >{{ tl('_export') }}</v-btn>
+            <v-btn variant="flat" @click="exportVisitHistory">{{ tl('_export') }}</v-btn>
           </template>
         </v-list-item>
 
         <v-list-item>
           <template #title>{{ tl('Import_visit_history') }}</template>
           <template #append>
-            <v-btn
-              variant="flat"
-              @click="importVisitHistory"
-            >{{ tl('_import') }}</v-btn>
+            <v-btn variant="flat" @click="importVisitHistory">{{ tl('_import') }}</v-btn>
           </template>
         </v-list-item>
 
@@ -108,10 +103,7 @@
           <template #title>{{ tl('clear_history_data') }}</template>
           <template #subtitle>{{ tl('clear_history_data_cannot_be_reversed') }}</template>
           <template #append>
-            <v-btn
-              variant="flat"
-              @click="confirmDialog = true"
-            >{{ tl('_clear') }}</v-btn>
+            <v-btn variant="flat" @click="confirmDialog = true">{{ tl('_clear') }}</v-btn>
           </template>
         </v-list-item>
       </v-list>
@@ -121,7 +113,7 @@
       <v-card>
         <v-card-title>{{ tl('clear_history_data') }}</v-card-title>
         <v-card-text>
-          <p style="font-size:14px;">{{ tl('_this_operation_cannot_be_reversed_are_you_sure') }}</p>
+          <p style="font-size: 14px">{{ tl('_this_operation_cannot_be_reversed_are_you_sure') }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
@@ -131,23 +123,11 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog
-      v-model="importing"
-      width="250"
-      persistent
-    >
-      <v-card
-        color="primary"
-        dark
-      >
-        <v-card-text
-          style="font-size:14px"
-        >
+    <v-dialog v-model="importing" width="250" persistent>
+      <v-card color="primary" dark>
+        <v-card-text style="font-size: 14px">
           Import progress: {{ importedCount }} / {{ importCount }}
-          <v-progress-linear
-            v-model="importProgress"
-            color="white"
-          ></v-progress-linear>
+          <v-progress-linear v-model="importProgress" color="white"></v-progress-linear>
         </v-card-text>
       </v-card>
     </v-dialog>
@@ -192,7 +172,7 @@ export default {
 
   computed: {
     importProgress() {
-      return this.importCount > 0 ? Math.floor(this.importedCount / this.importCount * 100) : 0;
+      return this.importCount > 0 ? Math.floor((this.importedCount / this.importCount) * 100) : 0;
     }
   },
 
@@ -260,7 +240,7 @@ export default {
      */
     async exportVisitHistory() {
       if (this.exporting || this.importing) {
-        return
+        return;
       }
 
       this.exporting = true;
@@ -329,7 +309,7 @@ export default {
      */
     async importAndReport(items) {
       try {
-        if (await this.importHistoryItems(items) === 0) {
+        if ((await this.importHistoryItems(items)) === 0) {
           alert('Invalid import file');
         }
       } catch (error) {
@@ -340,12 +320,12 @@ export default {
 
     importVisitHistory() {
       if (this.exporting || this.importing) {
-        return
+        return;
       }
 
-      let input = document.createElement('input')
-      input.type = 'file'
-      input.addEventListener('change', async (e) => {
+      let input = document.createElement('input');
+      input.type = 'file';
+      input.addEventListener('change', async e => {
         let items;
 
         try {
@@ -360,10 +340,14 @@ export default {
         }
 
         await this.importAndReport(items);
-      })
+      });
 
-      if (window.confirm(this.tl('_import_history_will_take_some_time_determine_by_how_many_history_need_to_be_imported_are_you_sure'))) {
-        input.click()
+      if (
+        window.confirm(
+          this.tl('_import_history_will_take_some_time_determine_by_how_many_history_need_to_be_imported_are_you_sure')
+        )
+      ) {
+        input.click();
       }
     }
   }

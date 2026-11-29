@@ -45,9 +45,7 @@ function pnpmCommand(env = process.env, platform = process.platform) {
   let name = execPath ? path[platform === 'win32' ? 'win32' : 'posix'].basename(execPath) : '';
 
   if (/^(pn|pnpm)(\.[^.]+)?$/i.test(name)) {
-    return /\.[cm]?js$/i.test(name)
-      ? { file: process.execPath, prefix: [execPath] }
-      : { file: execPath, prefix: [] };
+    return /\.[cm]?js$/i.test(name) ? { file: process.execPath, prefix: [execPath] } : { file: execPath, prefix: [] };
   }
 
   return { file: 'pnpm', prefix: [] };
@@ -95,12 +93,8 @@ function amoAuthHeader() {
   let now = Math.floor(Date.now() / 1000);
   let header = { alg: 'HS256', typ: 'JWT' };
   let payload = { iss: process.env.WEB_EXT_API_KEY, jti: crypto.randomUUID(), iat: now, exp: now + 60 };
-  let unsigned = [header, payload]
-    .map(part => Buffer.from(JSON.stringify(part)).toString('base64url'))
-    .join('.');
-  let signature = crypto.createHmac('sha256', process.env.WEB_EXT_API_SECRET)
-    .update(unsigned)
-    .digest('base64url');
+  let unsigned = [header, payload].map(part => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
+  let signature = crypto.createHmac('sha256', process.env.WEB_EXT_API_SECRET).update(unsigned).digest('base64url');
 
   return `JWT ${unsigned}.${signature}`;
 }
@@ -157,9 +151,7 @@ const SIGN_GUIDANCE = {
     `AMO has no record of v${version}. Rerun once the cause above is fixed.`,
     'If the version was deleted on AMO, it can never be signed again: bump the version instead.'
   ],
-  auth: () => [
-    'Check WEB_EXT_API_KEY / WEB_EXT_API_SECRET and the system clock, then rerun.'
-  ],
+  auth: () => ['Check WEB_EXT_API_KEY / WEB_EXT_API_SECRET and the system clock, then rerun.'],
   unknown: version => [
     `Couldn't confirm whether AMO has v${version}.`,
     'If https://addons.mozilla.org/developers/addons lists it, download its signed .xpi once approved,',
@@ -181,14 +173,21 @@ async function sign(version) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       runPnpm([
-        'exec', 'web-ext', 'sign',
-        '--source-dir', 'dist/firefox',
-        '--artifacts-dir', 'web-ext-artifacts',
-        '--channel', 'unlisted'
+        'exec',
+        'web-ext',
+        'sign',
+        '--source-dir',
+        'dist/firefox',
+        '--artifacts-dir',
+        'web-ext-artifacts',
+        '--channel',
+        'unlisted'
       ]);
       return;
     } catch (error) {
-      console.log(`\nAttempt ${attempt}/${attempts} failed (${error.message}). Checking whether AMO already has v${version}...`);
+      console.log(
+        `\nAttempt ${attempt}/${attempts} failed (${error.message}). Checking whether AMO already has v${version}...`
+      );
       let state = await amoVersionState(version);
 
       if (state === 'absent' && attempt < attempts) {
@@ -257,7 +256,9 @@ function xpiManifest(xpiPath) {
  */
 function assertXpiVersion(manifest, version, xpiPath) {
   if (manifest.version !== version) {
-    throw new Error(`${path.basename(xpiPath)} is version ${manifest.version}, not ${version}. Replace it with the signed .xpi for ${version}, then rerun.`);
+    throw new Error(
+      `${path.basename(xpiPath)} is version ${manifest.version}, not ${version}. Replace it with the signed .xpi for ${version}, then rerun.`
+    );
   }
 }
 
@@ -330,10 +331,7 @@ async function main() {
   let updates = { addons: { [EXTENSION_ID]: { updates: [] } } };
 
   try {
-    let existingRaw = runCapture('gh', [
-      'release', 'view', '--repo', REPO,
-      '--json', 'assets'
-    ]);
+    let existingRaw = runCapture('gh', ['release', 'view', '--repo', REPO, '--json', 'assets']);
     let assets = JSON.parse(existingRaw).assets || [];
 
     if (assets.some(asset => asset.name === 'updates.json')) {
@@ -346,26 +344,31 @@ async function main() {
   }
 
   updates.addons[EXTENSION_ID] = updates.addons[EXTENSION_ID] || { updates: [] };
-  updates.addons[EXTENSION_ID].updates = updates.addons[EXTENSION_ID].updates
-    .filter(entry => entry.version !== version);
-  updates.addons[EXTENSION_ID].updates.push(
-    updateEntry({ version, updateLink, hash, manifest })
+  updates.addons[EXTENSION_ID].updates = updates.addons[EXTENSION_ID].updates.filter(
+    entry => entry.version !== version
   );
+  updates.addons[EXTENSION_ID].updates.push(updateEntry({ version, updateLink, hash, manifest }));
 
   let updatesPath = path.join(ARTIFACTS_DIR, 'updates.json');
   fs.writeFileSync(updatesPath, JSON.stringify(updates, null, 2));
 
   console.log('\n== Publish GitHub release ==');
   run('gh', [
-    'release', 'create', version,
-    '--repo', REPO,
-    '--title', `v${version}`,
+    'release',
+    'create',
+    version,
+    '--repo',
+    REPO,
+    '--title',
+    `v${version}`,
     '--generate-notes',
     xpiPath,
     updatesPath
   ]);
 
-  console.log(`\nDone. Firefox will offer this update to anyone running an older signed build with update_url set, next time it checks (or via "Check for Updates" in about:debugging / about:addons).`);
+  console.log(
+    `\nDone. Firefox will offer this update to anyone running an older signed build with update_url set, next time it checks (or via "Check for Updates" in about:debugging / about:addons).`
+  );
 }
 
 if (require.main === module) {

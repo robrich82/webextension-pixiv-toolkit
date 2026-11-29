@@ -41,11 +41,15 @@ const launches = new Set();
 /** Close every launch still open, reporting how far each got. */
 export async function closeAll() {
   closeAllCalls++;
-  await cleanUp(...Array.from(launches, launch => () => {
-    console.error(`Closing a Firefox left running; its launch got as far as: ${launch.process?.steps.join(' > ') ?? 'not spawned'}`);
+  await cleanUp(
+    ...Array.from(launches, launch => () => {
+      console.error(
+        `Closing a Firefox left running; its launch got as far as: ${launch.process?.steps.join(' > ') ?? 'not spawned'}`
+      );
 
-    return launch.close();
-  }));
+      return launch.close();
+    })
+  );
 }
 
 /**
@@ -84,22 +88,28 @@ export async function poll(fn, message, limit = 20000) {
   }
 }
 
-const freePort = () => new Promise((resolve, reject) => {
-  const server = net.createServer().on('error', reject).listen(0, '127.0.0.1', () => {
-    const { port } = server.address();
-    server.close(() => resolve(port));
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = net
+      .createServer()
+      .on('error', reject)
+      .listen(0, '127.0.0.1', () => {
+        const { port } = server.address();
+        server.close(() => resolve(port));
+      });
   });
-});
 
 function firefoxBinary() {
   if (process.env.FIREFOX) {
     return process.env.FIREFOX;
   }
 
-  return {
-    win32: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
-    darwin: '/Applications/Firefox.app/Contents/MacOS/firefox'
-  }[process.platform] ?? 'firefox';
+  return (
+    {
+      win32: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
+      darwin: '/Applications/Firefox.app/Contents/MacOS/firefox'
+    }[process.platform] ?? 'firefox'
+  );
 }
 
 function extensionId() {
@@ -142,27 +152,37 @@ class FirefoxProcess {
     let port;
 
     try {
-      fs.writeFileSync(path.join(profile, 'user.js'), Object.entries(prefs)
-        .map(([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});\n`)
-        .join(''));
+      fs.writeFileSync(
+        path.join(profile, 'user.js'),
+        Object.entries(prefs)
+          .map(([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});\n`)
+          .join('')
+      );
 
       port = await freePort();
-      child = spawn(firefoxBinary(), [
-        '-profile', profile, '-no-remote', `--remote-debugging-port=${port}`,
-        ...(process.env.HEADED ? [] : ['-headless']),
-        // The Windows launcher process would otherwise exit at once, leaving
-        // nothing here to wait on or kill.
-        ...(process.platform === 'win32' ? ['-wait-for-browser'] : [])
-      ], {
-        stdio: ['ignore', 'ignore', 'pipe'],
-        env: {
-          ...process.env,
-          // Lets BiDi reach chrome code (to find the extension's moz-extension
-          // host) and evaluate in extension pages.
-          MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1',
-          MOZ_CRASHREPORTER_DISABLE: '1'
+      child = spawn(
+        firefoxBinary(),
+        [
+          '-profile',
+          profile,
+          '-no-remote',
+          `--remote-debugging-port=${port}`,
+          ...(process.env.HEADED ? [] : ['-headless']),
+          // The Windows launcher process would otherwise exit at once, leaving
+          // nothing here to wait on or kill.
+          ...(process.platform === 'win32' ? ['-wait-for-browser'] : [])
+        ],
+        {
+          stdio: ['ignore', 'ignore', 'pipe'],
+          env: {
+            ...process.env,
+            // Lets BiDi reach chrome code (to find the extension's moz-extension
+            // host) and evaluate in extension pages.
+            MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1',
+            MOZ_CRASHREPORTER_DISABLE: '1'
+          }
         }
-      });
+      );
     } catch (error) {
       fs.rmSync(profile, { recursive: true, force: true });
       throw error;
@@ -178,8 +198,12 @@ class FirefoxProcess {
     // Firefox can take a while to open the port on a cold start. Only a
     // refused connection is retried; a session Firefox turns down is not.
     while (!firefox.bidi) {
-      const failure = firefox.closed ? new Error('Firefox was closed while it started') : firefox.failure ??
-        (Date.now() > deadline ? stalled(new Error(`No WebDriver BiDi on port ${port}: ${lastError?.message}`)) : undefined);
+      const failure = firefox.closed
+        ? new Error('Firefox was closed while it started')
+        : (firefox.failure ??
+          (Date.now() > deadline
+            ? stalled(new Error(`No WebDriver BiDi on port ${port}: ${lastError?.message}`))
+            : undefined));
 
       if (failure) {
         await firefox.close();
@@ -283,7 +307,7 @@ class FirefoxProcess {
   close() {
     this.closed = true;
 
-    return this.closing ??= this.quit();
+    return (this.closing ??= this.quit());
   }
 
   async quit() {
@@ -292,7 +316,7 @@ class FirefoxProcess {
     await this.bidi?.send('browser.close', {}, 10000).catch(() => {});
     this.bidi?.socket.close();
 
-    if (!this.failure && !await this.exitedWithin(this.bidi ? 10000 : 0)) {
+    if (!this.failure && !(await this.exitedWithin(this.bidi ? 10000 : 0))) {
       this.kill();
       await this.exitedWithin(10000);
     }
@@ -342,39 +366,45 @@ async function launchOnce(routes) {
   const downloadDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-e2e-downloads-')));
   const resources = {
     process: undefined,
-    close: () => resources.closing ??= (launches.delete(resources), cleanUp(
-      () => resources.process?.close(),
-      () => pixiv.close(),
-      () => fs.rmSync(downloadDir, { recursive: true, force: true })
-    ))
+    close: () =>
+      (resources.closing ??=
+        (launches.delete(resources),
+        cleanUp(
+          () => resources.process?.close(),
+          () => pixiv.close(),
+          () => fs.rmSync(downloadDir, { recursive: true, force: true })
+        )))
   };
 
   launches.add(resources);
 
   try {
-    const browserProcess = await FirefoxProcess.start({
-      // Everything goes through the fake pixiv, which refuses other hosts.
-      'network.proxy.type': 1,
-      'network.proxy.http': '127.0.0.1',
-      'network.proxy.http_port': pixiv.port,
-      'network.proxy.ssl': '127.0.0.1',
-      'network.proxy.ssl_port': pixiv.port,
-      'network.proxy.no_proxies_on': '',
-      'browser.download.folderList': 2,
-      'browser.download.dir': downloadDir,
-      'browser.download.useDownloadDir': true,
-      'datareporting.policy.dataSubmissionEnabled': false,
-      'datareporting.healthreport.uploadEnabled': false,
-      'toolkit.telemetry.enabled': false,
-      'app.normandy.enabled': false
-    }, process => {
-      resources.process = process;
+    const browserProcess = await FirefoxProcess.start(
+      {
+        // Everything goes through the fake pixiv, which refuses other hosts.
+        'network.proxy.type': 1,
+        'network.proxy.http': '127.0.0.1',
+        'network.proxy.http_port': pixiv.port,
+        'network.proxy.ssl': '127.0.0.1',
+        'network.proxy.ssl_port': pixiv.port,
+        'network.proxy.no_proxies_on': '',
+        'browser.download.folderList': 2,
+        'browser.download.dir': downloadDir,
+        'browser.download.useDownloadDir': true,
+        'datareporting.policy.dataSubmissionEnabled': false,
+        'datareporting.healthreport.uploadEnabled': false,
+        'toolkit.telemetry.enabled': false,
+        'app.normandy.enabled': false
+      },
+      process => {
+        resources.process = process;
 
-      // closeAll() got here first, before there was a process to close.
-      if (resources.closing) {
-        process.close();
+        // closeAll() got here first, before there was a process to close.
+        if (resources.closing) {
+          process.close();
+        }
       }
-    });
+    );
 
     const { bidi } = browserProcess;
     const logs = await bidi.collectLogs();
@@ -382,8 +412,11 @@ async function launchOnce(routes) {
     await bidi.send('webExtension.install', { extensionData: { type: 'path', path: EXTENSION_PATH } });
     browserProcess.step('extension installed');
     const [chromeWindow] = (await bidi.send('browsingContext.getTree', { 'moz:scope': 'chrome' })).contexts;
-    const host = await bidi.evaluate(chromeWindow.context,
-      id => WebExtensionPolicy.getByID(id)?.mozExtensionHostname, extension);
+    const host = await bidi.evaluate(
+      chromeWindow.context,
+      id => WebExtensionPolicy.getByID(id)?.mozExtensionHostname,
+      extension
+    );
 
     if (!host) {
       throw new Error(`${extension} isn't installed`);
@@ -394,15 +427,24 @@ async function launchOnce(routes) {
 
     // The fresh install writes the default settings asynchronously; a page
     // opened before then misses them (#241).
-    await poll(() => firefox.inExtension(() => browser.storage.local.get('version').then(items => items.version))
-      .catch(error => {
-        if (browserProcess.cannotSpawn) {
-          throw Object.assign(browserProcess.withStderr(new Error("Firefox can't start a child process for the extension's tab (#365)")),
-            { fatal: true, relaunch: true });
-        }
+    await poll(
+      () =>
+        firefox
+          .inExtension(() => browser.storage.local.get('version').then(items => items.version))
+          .catch(error => {
+            if (browserProcess.cannotSpawn) {
+              throw Object.assign(
+                browserProcess.withStderr(
+                  new Error("Firefox can't start a child process for the extension's tab (#365)")
+                ),
+                { fatal: true, relaunch: true }
+              );
+            }
 
-        throw error;
-      }), 'the install never wrote the default settings');
+            throw error;
+          }),
+      'the install never wrote the default settings'
+    );
     browserProcess.step('settings written');
 
     // Finished after its test timed out: don't hand a closed Firefox to the next test.
@@ -412,7 +454,9 @@ async function launchOnce(routes) {
 
     return firefox;
   } catch (error) {
-    await resources.close().catch(cleanupError => console.error(`Cleaning up a failed launch: ${cleanupError.message}`));
+    await resources
+      .close()
+      .catch(cleanupError => console.error(`Cleaning up a failed launch: ${cleanupError.message}`));
     throw error;
   }
 }
@@ -463,31 +507,52 @@ class Firefox {
   async openPanel(url) {
     const tab = await this.bidi.openTab(url);
 
-    await poll(() => this.bidi.evaluate(tab, () => {
-      const handler = document.querySelector('#ptk__new-handler');
-      handler?.click();
+    await poll(
+      () =>
+        this.bidi.evaluate(tab, () => {
+          const handler = document.querySelector('#ptk__new-handler');
+          handler?.click();
 
-      return !!handler;
-    }), `no panel on ${url}`);
+          return !!handler;
+        }),
+      `no panel on ${url}`
+    );
 
     return tab;
   }
 
   /** Click the panel button whose text is exactly `label`. */
   async clickButton(tab, label) {
-    await poll(() => this.bidi.evaluate(tab, text => {
-      const button = [...document.querySelectorAll('.ptk__action__wrapper__body a')]
-        .find(a => a.textContent.trim() === text);
-      button?.click();
+    await poll(
+      () =>
+        this.bidi.evaluate(
+          tab,
+          text => {
+            const button = [...document.querySelectorAll('.ptk__action__wrapper__body a')].find(
+              a => a.textContent.trim() === text
+            );
+            button?.click();
 
-      return !!button;
-    }, label), `no "${label}" button`);
+            return !!button;
+          },
+          label
+        ),
+      `no "${label}" button`
+    );
   }
 
   /** Wait for a panel button whose text is exactly `label`. */
   async waitForButton(tab, label) {
-    await poll(() => this.bidi.evaluate(tab, text => [...document.querySelectorAll('.ptk__action__wrapper__body a')]
-      .some(a => a.textContent.trim() === text), label), `no "${label}" button`);
+    await poll(
+      () =>
+        this.bidi.evaluate(
+          tab,
+          text =>
+            [...document.querySelectorAll('.ptk__action__wrapper__body a')].some(a => a.textContent.trim() === text),
+          label
+        ),
+      `no "${label}" button`
+    );
   }
 
   /** What the extension logged and which pixiv hosts the proxy turned away, for a failure message. */
@@ -497,7 +562,9 @@ class Firefox {
     return [
       this.consoleErrors.length ? `console errors: ${JSON.stringify(this.consoleErrors)}` : '',
       refused.length ? `refused pixiv hosts: ${JSON.stringify(refused)}` : ''
-    ].filter(Boolean).join('; ');
+    ]
+      .filter(Boolean)
+      .join('; ');
   }
 
   /**
@@ -507,16 +574,25 @@ class Firefox {
    * @returns {Promise<{ name: string, path: string, mime: string }[]>}
    */
   async savedFiles(count) {
-    const search = () => this.inExtension(() => browser.downloads.search({})
-      .then(items => items.map(({ id, filename, mime, state, error }) => ({ id, filename, mime, state, error }))));
+    const search = () =>
+      this.inExtension(() =>
+        browser.downloads
+          .search({})
+          .then(items => items.map(({ id, filename, mime, state, error }) => ({ id, filename, mime, state, error })))
+      );
     let items;
 
-    await poll(async () => {
-      items = await search();
+    await poll(
+      async () => {
+        items = await search();
 
-      return items.some(item => item.state === 'interrupted') ||
-        (items.length >= count && items.every(item => item.state !== 'in_progress'));
-    }, () => `${count} completed downloads; got ${JSON.stringify(items)}; ${this.diagnostics()}`);
+        return (
+          items.some(item => item.state === 'interrupted') ||
+          (items.length >= count && items.every(item => item.state !== 'in_progress'))
+        );
+      },
+      () => `${count} completed downloads; got ${JSON.stringify(items)}; ${this.diagnostics()}`
+    );
 
     // A stray extra download would otherwise pass if it came a moment later.
     await sleep(1000);
@@ -526,23 +602,27 @@ class Firefox {
       throw new Error(`Expected ${count} completed downloads; got ${JSON.stringify(items)}; ${this.diagnostics()}`);
     }
 
-    return items.sort((a, b) => a.id - b.id).map(item => {
-      const name = path.relative(this.downloadDir, item.filename);
+    return items
+      .sort((a, b) => a.id - b.id)
+      .map(item => {
+        const name = path.relative(this.downloadDir, item.filename);
 
-      // A file saved anywhere else means the download folder pref broke.
-      if (name.startsWith('..') || path.isAbsolute(name)) {
-        throw new Error(`${item.filename} was saved outside ${this.downloadDir}`);
-      }
+        // A file saved anywhere else means the download folder pref broke.
+        if (name.startsWith('..') || path.isAbsolute(name)) {
+          throw new Error(`${item.filename} was saved outside ${this.downloadDir}`);
+        }
 
-      return { name: name.split(path.sep).join('/'), path: item.filename, mime: item.mime };
-    });
+        return { name: name.split(path.sep).join('/'), path: item.filename, mime: item.mime };
+      });
   }
 
   /** The entries of a saved zip, each with its bytes as base64. */
   async unzip(file) {
     return this.inDownloadManager(async base64 => {
       const zip = await JSZip.loadAsync(base64, { base64: true });
-      const names = Object.keys(zip.files).filter(name => !zip.files[name].dir).sort();
+      const names = Object.keys(zip.files)
+        .filter(name => !zip.files[name].dir)
+        .sort();
 
       return Promise.all(names.map(async name => ({ name, base64: await zip.file(name).async('base64') })));
     }, fs.readFileSync(file).toString('base64'));
@@ -553,35 +633,44 @@ class Firefox {
    * duration for a video. Rejects if it doesn't decode.
    */
   async decodeMedia(file, mime) {
-    return this.inDownloadManager(async (base64, type) => {
-      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type }));
+    return this.inDownloadManager(
+      async (base64, type) => {
+        const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type }));
 
-      try {
-        if (type.startsWith('image/')) {
-          const image = new Image();
-          image.src = url;
-          await image.decode();
+        try {
+          if (type.startsWith('image/')) {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
 
-          return { width: image.naturalWidth, height: image.naturalHeight };
+            return { width: image.naturalWidth, height: image.naturalHeight };
+          }
+
+          const video = document.createElement('video');
+          video.muted = true;
+          video.src = url;
+          await new Promise((resolve, reject) => {
+            video.onloadeddata = resolve;
+            // Linux Firefox decodes H.264 with the system libavcodec, and reports a missing one only as a metadata error.
+            const noH264 = type === 'video/mp4' && !video.canPlayType('video/mp4; codecs="avc1.42E01E"');
+            video.onerror = () =>
+              reject(
+                new Error(
+                  `Can't decode ${type}: ${video.error?.message}` +
+                    (noH264 ? '; this Firefox has no H.264 decoder (on Linux, install libavcodec-extra)' : '')
+                )
+              );
+          });
+
+          return { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
+        } finally {
+          URL.revokeObjectURL(url);
         }
-
-        const video = document.createElement('video');
-        video.muted = true;
-        video.src = url;
-        await new Promise((resolve, reject) => {
-          video.onloadeddata = resolve;
-          // Linux Firefox decodes H.264 with the system libavcodec, and reports a missing one only as a metadata error.
-          const noH264 = type === 'video/mp4' && !video.canPlayType('video/mp4; codecs="avc1.42E01E"');
-          video.onerror = () => reject(new Error(`Can't decode ${type}: ${video.error?.message}` +
-            (noH264 ? '; this Firefox has no H.264 decoder (on Linux, install libavcodec-extra)' : '')));
-        });
-
-        return { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    }, fs.readFileSync(file).toString('base64'), mime);
+      },
+      fs.readFileSync(file).toString('base64'),
+      mime
+    );
   }
 
   async close() {

@@ -36,13 +36,12 @@ const responseOf = body => {
     headers: new Map(),
     body: {
       getReader: () => ({
-        read: () => Promise.resolve(
-          index < chunks.length
-            ? { done: false, value: chunks[index++] }
-            : { done: true, value: undefined }
-        ),
-      }),
-    },
+        read: () =>
+          Promise.resolve(
+            index < chunks.length ? { done: false, value: chunks[index++] } : { done: true, value: undefined }
+          )
+      })
+    }
   };
 };
 

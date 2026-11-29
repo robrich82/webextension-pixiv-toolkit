@@ -1,8 +1,5 @@
 <template>
-  <v-btn
-    variant="flat"
-    @click="buttonClickHandle"
-  >{{ !granted ? 'Grant' : 'Remove' }}</v-btn>
+  <v-btn variant="flat" @click="buttonClickHandle">{{ !granted ? 'Grant' : 'Remove' }}</v-btn>
 </template>
 
 <script>
@@ -45,5 +42,5 @@ export default {
       });
     }
   }
-}
+};
 </script>

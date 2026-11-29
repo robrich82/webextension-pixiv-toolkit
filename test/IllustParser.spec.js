@@ -69,19 +69,16 @@ describe('a single image illust', () => {
   test('asks for the info and the pages of the id in the url', async () => {
     const { fetchFake } = await parse('https://www.pixiv.net/artworks/10000001', {
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: clone(singlePages),
+      [pagesUrl('10000001')]: clone(singlePages)
     });
 
-    expect(fetchFake.mock.calls.map(call => call[0])).toEqual([
-      infoUrl('10000001'),
-      pagesUrl('10000001'),
-    ]);
+    expect(fetchFake.mock.calls.map(call => call[0])).toEqual([infoUrl('10000001'), pagesUrl('10000001')]);
   });
 
   test('produces the context the name formatter reads', async () => {
     const { context } = await parse('https://www.pixiv.net/artworks/10000001', {
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: clone(singlePages),
+      [pagesUrl('10000001')]: clone(singlePages)
     });
 
     expect(context).toMatchObject({
@@ -95,14 +92,14 @@ describe('a single image illust', () => {
       title: 'harbour at dusk',
       type: 'Illust',
       r: 0,
-      totalPages: 1,
+      totalPages: 1
     });
   });
 
   test('takes the cover from the thumbnail url', async () => {
     const { context } = await parse('https://www.pixiv.net/artworks/10000001', {
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: clone(singlePages),
+      [pagesUrl('10000001')]: clone(singlePages)
     });
 
     expect(context.cover).toBe(single.body.urls.thumb);
@@ -111,7 +108,7 @@ describe('a single image illust', () => {
   test('collects the original url of every page', async () => {
     const { context } = await parse('https://www.pixiv.net/artworks/10000001', {
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: clone(singlePages),
+      [pagesUrl('10000001')]: clone(singlePages)
     });
 
     expect(context.pages).toEqual([singlePages.body[0].urls.original]);
@@ -122,13 +119,12 @@ describe('a single image illust', () => {
     // reading the wrong field would show up here rather than passing by luck.
     const { context } = await parse('https://www.pixiv.net/artworks/10000001', {
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: clone(singlePages),
+      [pagesUrl('10000001')]: clone(singlePages)
     });
 
     const { year, month, day } = localDateParts(single.body.createDate);
 
-    expect({ year: context.year, month: context.month, day: context.day })
-      .toEqual({ year, month, day });
+    expect({ year: context.year, month: context.month, day: context.day }).toEqual({ year, month, day });
     expect(context.day).not.toBe(localDateParts(single.body.uploadDate).day);
   });
 
@@ -137,7 +133,7 @@ describe('a single image illust', () => {
     // has to survive the mapping intact.
     const { context } = await parse('https://www.pixiv.net/artworks/10000001', {
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: clone(singlePages),
+      [pagesUrl('10000001')]: clone(singlePages)
     });
 
     expect(context.__raw).toEqual(single.body);
@@ -147,7 +143,7 @@ describe('a single image illust', () => {
 describe('a multi page manga', () => {
   const routes = {
     [infoUrl('10000002')]: clone(manga),
-    [pagesUrl('10000002')]: clone(mangaPages),
+    [pagesUrl('10000002')]: clone(mangaPages)
   };
 
   test('counts the pages, which is what drives {pageNum} and {lastPageNum}', async () => {
@@ -183,7 +179,7 @@ describe('a multi page manga', () => {
 describe('an ugoira', () => {
   const routes = {
     [infoUrl('10000003')]: clone(ugoira),
-    'https://www.pixiv.net/ajax/illust/10000003/ugoira_meta': clone(ugoiraMeta),
+    'https://www.pixiv.net/ajax/illust/10000003/ugoira_meta': clone(ugoiraMeta)
   };
 
   test('fetches the ugoira meta instead of the pages', async () => {
@@ -191,7 +187,7 @@ describe('an ugoira', () => {
 
     expect(fetchFake.mock.calls.map(call => call[0])).toEqual([
       infoUrl('10000003'),
-      'https://www.pixiv.net/ajax/illust/10000003/ugoira_meta',
+      'https://www.pixiv.net/ajax/illust/10000003/ugoira_meta'
     ]);
   });
 
@@ -202,7 +198,7 @@ describe('an ugoira', () => {
       illustSrc: ugoiraMeta.body.src,
       illustOriginalSrc: ugoiraMeta.body.originalSrc,
       illustMimeType: 'image/jpeg',
-      illustFrames: ugoiraMeta.body.frames,
+      illustFrames: ugoiraMeta.body.frames
     });
   });
 
@@ -276,7 +272,7 @@ describe('a response missing a field we depend on', () => {
 
     installFetch({
       [infoUrl('10000001')]: clone(single),
-      [pagesUrl('10000001')]: { error: true, message: 'work not found', body: [] },
+      [pagesUrl('10000001')]: { error: true, message: 'work not found', body: [] }
     });
 
     await expect(parser.parseContext()).rejects.toBeUndefined();

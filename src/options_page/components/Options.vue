@@ -1,16 +1,16 @@
 <template>
   <v-container>
-    <download-task-settings style="margin-bottom:30px;"></download-task-settings>
+    <download-task-settings style="margin-bottom: 30px"></download-task-settings>
 
-    <download-options style="margin-bottom:30px;"></download-options>
+    <download-options style="margin-bottom: 30px"></download-options>
 
-    <history-options style="margin-bottom:30px;"></history-options>
+    <history-options style="margin-bottom: 30px"></history-options>
 
     <search-options v-if="false"></search-options>
 
-    <interface-options style="margin-bottom:30px;"></interface-options>
+    <interface-options style="margin-bottom: 30px"></interface-options>
 
-    <other-options style="margin-bottom:30px;"></other-options>
+    <other-options style="margin-bottom: 30px"></other-options>
   </v-container>
 </template>
 
@@ -36,7 +36,7 @@ export default {
     'interface-options': InterfaceOptions,
     'other-options': OtherOptions
   }
-}
+};
 </script>
 
 <style lang="scss">

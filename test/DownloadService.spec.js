@@ -19,7 +19,8 @@ afterEach(() => {
 const noReceiver = () => Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'));
 
 test('keeps asking until a booting manager tab answers', async () => {
-  const sendMessage = vi.spyOn(browser.runtime, 'sendMessage')
+  const sendMessage = vi
+    .spyOn(browser.runtime, 'sendMessage')
     .mockImplementationOnce(noReceiver)
     .mockImplementationOnce(() => Promise.resolve(false))
     .mockImplementation(() => Promise.resolve(true));
@@ -59,13 +60,21 @@ describe('onDeterminingFilename', () => {
     const downloadId = await service.saveFile({ url, filename: 'pixiv/Work 1.zip' });
 
     expect(browser.downloads.items.get(downloadId)).toMatchObject({ url, filename: 'pixiv/Work 1.zip' });
-    expect(browser._fake.determineFilename({ url, filename: '1b2c' })).toEqual({ filename: 'pixiv/Work 1.zip', conflictAction: 'uniquify' });
-    expect(browser._fake.determineFilename({ url, filename: '1b2c' })).toEqual({ filename: '1b2c', conflictAction: 'uniquify' });
+    expect(browser._fake.determineFilename({ url, filename: '1b2c' })).toEqual({
+      filename: 'pixiv/Work 1.zip',
+      conflictAction: 'uniquify'
+    });
+    expect(browser._fake.determineFilename({ url, filename: '1b2c' })).toEqual({
+      filename: '1b2c',
+      conflictAction: 'uniquify'
+    });
   });
 
   test("keeps the browser's own name for a download it didn't start", () => {
-    expect(browser._fake.determineFilename({ url: 'https://example.test/a.png', filename: 'a.png' }))
-      .toEqual({ filename: 'a.png', conflictAction: 'uniquify' });
+    expect(browser._fake.determineFilename({ url: 'https://example.test/a.png', filename: 'a.png' })).toEqual({
+      filename: 'a.png',
+      conflictAction: 'uniquify'
+    });
   });
 
   test('registers once, however many services are made', () => {
@@ -76,7 +85,7 @@ describe('onDeterminingFilename', () => {
     expect(browser.downloads.onDeterminingFilename.listeners).toHaveLength(1);
   });
 
-  test("skips the listener where the browser has no onDeterminingFilename (Firefox), and tries again next time", () => {
+  test('skips the listener where the browser has no onDeterminingFilename (Firefox), and tries again next time', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const event = browser.downloads.onDeterminingFilename;
     delete browser.downloads.onDeterminingFilename;

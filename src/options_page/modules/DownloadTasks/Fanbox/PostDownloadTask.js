@@ -1,4 +1,4 @@
-import MultipleDownloadTask from "../MultiplePagesDownloadTask";
+import MultipleDownloadTask from '../MultiplePagesDownloadTask';
 
 /**
  * @class

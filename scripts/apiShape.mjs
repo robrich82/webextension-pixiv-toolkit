@@ -34,7 +34,7 @@ export function shapeOf(value) {
       add(at, 'null');
     } else if (Array.isArray(node)) {
       add(at, 'array');
-      node.forEach((item) => walk(item, `${at}[]`, ''));
+      node.forEach(item => walk(item, `${at}[]`, ''));
     } else if (typeof node === 'object') {
       add(at, 'object');
       for (const [childKey, child] of Object.entries(node)) {
@@ -74,7 +74,7 @@ export function drift(fixture, live) {
       const element = at.endsWith('[]') || at.endsWith('.*');
       const kind = parent === undefined || (!element && live[parent].includes('object')) ? 'missing' : 'unverified';
       found.push({ kind, path: at, fixture: types, live: [] });
-    } else if (types.some((type) => !seen.includes(type))) {
+    } else if (types.some(type => !seen.includes(type))) {
       found.push({ kind: 'type', path: at, fixture: types, live: seen });
     }
   }
@@ -95,7 +95,8 @@ function comicHashKey() {
  */
 export function snippet(url) {
   const comic = new URL(url).hostname === 'comic.pixiv.net';
-  const sign = comic ? `
+  const sign = comic
+    ? `
   const now = new Date();
   const pad = (n) => String(Math.abs(n)).padStart(2, '0');
   const offset = -now.getTimezoneOffset();
@@ -103,7 +104,8 @@ export function snippet(url) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(time + ${JSON.stringify(comicHashKey())}));
   headers['x-client-time'] = time;
   headers['x-client-hash'] = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  headers['x-requested-with'] = 'pixivcomic';` : '';
+  headers['x-requested-with'] = 'pixivcomic';`
+    : '';
 
   return `(async () => {
   const shapeOf = ${shapeOf.toString()};
@@ -129,8 +131,10 @@ export function report(fixtureFile, shapeFile) {
   if (live?.error) return { drifted: true, lines: [`request failed: ${live.error}`] };
   if (!live || typeof live !== 'object' || !live.$) throw new Error(`${shapeFile} is not a shape from the snippet`);
   const found = drift(shapeOf(JSON.parse(fs.readFileSync(fixtureFile, 'utf8'))), live);
-  const lines = found.map(({ kind, path: at, fixture, live: seen }) =>
-    `${kind.padEnd(10)} ${at}  fixture: ${fixture.join('|')}${seen.length ? `  live: ${seen.join('|')}` : ''}`);
+  const lines = found.map(
+    ({ kind, path: at, fixture, live: seen }) =>
+      `${kind.padEnd(10)} ${at}  fixture: ${fixture.join('|')}${seen.length ? `  live: ${seen.join('|')}` : ''}`
+  );
   return { drifted: found.some(({ kind }) => kind !== 'unverified'), lines: lines.length ? lines : ['no drift'] };
 }
 

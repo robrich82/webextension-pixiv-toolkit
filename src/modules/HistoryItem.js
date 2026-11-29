@@ -21,7 +21,7 @@ const toSeconds = value => {
   return parseInt(String(value).substring(0, 10), 10);
 };
 
-const optionalString = value => typeof value === 'string' ? value : undefined;
+const optionalString = value => (typeof value === 'string' ? value : undefined);
 
 function fromCurrent(raw) {
   let visited_at = toSeconds(raw.visited_at);
@@ -39,7 +39,7 @@ function fromCurrent(raw) {
     userName: optionalString(raw.userName),
     type: optionalString(raw.type) || '',
     r: !!raw.r,
-    visited_at: visited_at || downloaded_at,
+    visited_at: visited_at || downloaded_at
   };
 
   if (downloaded_at) {
@@ -69,9 +69,9 @@ function fromLegacy(raw) {
       : `https://www.pixiv.net/artworks/${numericId}`,
     cover: isWebUrl(cover) ? cover : '',
     userName: optionalString(raw.userName),
-    type: isNovel ? 'pixiv_novel' : (LEGACY_ILLUST_TYPES[raw.type] || 'pixiv_illust'),
+    type: isNovel ? 'pixiv_novel' : LEGACY_ILLUST_TYPES[raw.type] || 'pixiv_illust',
     r: !!raw.r,
-    visited_at,
+    visited_at
   };
 }
 

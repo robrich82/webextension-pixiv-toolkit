@@ -1,11 +1,6 @@
 <template>
-  <div class="ptk__dialog"
-    :class="{ 'ptk__dialog--show': show }"
-    @click="handleDialogMaskClick"
-  >
-    <div class="ptk__dialog-container"
-      @click="hanldeDialogContainerClick"
-    >
+  <div class="ptk__dialog" :class="{ 'ptk__dialog--show': show }" @click="handleDialogMaskClick">
+    <div class="ptk__dialog-container" @click="hanldeDialogContainerClick">
       <div class="ptk__dialog-wrapper">
         <div class="ptk__dialog-head" v-if="hasHead">
           <slot name="head"></slot>
@@ -38,7 +33,7 @@ export default {
   data() {
     return {
       showDialog: false
-    }
+    };
   },
 
   created() {
@@ -67,7 +62,7 @@ export default {
       }
     }
   }
-}
+};
 </script>
 
 <style lang="scss">

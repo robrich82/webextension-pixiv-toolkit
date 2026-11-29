@@ -9,7 +9,12 @@ let mockI18n;
 vi.mock('@/modules/I18n', () => ({
   default: {
     i18n: vi.fn(locale => {
-      mockI18n = { global: { locale }, install: app => { app.config.globalProperties.$t = key => key; } };
+      mockI18n = {
+        global: { locale },
+        install: app => {
+          app.config.globalProperties.$t = key => key;
+        }
+      };
       return mockI18n;
     })
   }
@@ -60,8 +65,9 @@ describe('UIApplication', () => {
     app.showRestricted();
     await flushPromises();
 
-    expect(app.container.querySelector('.ptk__action__wrapper__body').textContent.trim())
-      .toBe('_post_restricted.message');
+    expect(app.container.querySelector('.ptk__action__wrapper__body').textContent.trim()).toBe(
+      '_post_restricted.message'
+    );
   });
 
   test('the $eventBus shim forwards one payload and honours $off', () => {

@@ -15,8 +15,7 @@ const fileSystem = () => {
 test('requests the download with the given url and filename', async () => {
   await fileSystem().saveFile({ url: 'https://example.test/a.png', filename: 'a.png' });
 
-  expect(browser._fake.lastDownload())
-    .toMatchObject({ url: 'https://example.test/a.png', filename: 'a.png' });
+  expect(browser._fake.lastDownload()).toMatchObject({ url: 'https://example.test/a.png', filename: 'a.png' });
 });
 
 test('resolves with the download id', async () => {
@@ -29,9 +28,9 @@ test('resolves with the download id', async () => {
 });
 
 test('downloads under the name the formatter produced', async () => {
-  const filename = NameFormatter
-    .getFormatter({ context: { illustId: '12345', illustTitle: 'sunset' } })
-    .format('{id}_{title}');
+  const filename = NameFormatter.getFormatter({ context: { illustId: '12345', illustTitle: 'sunset' } }).format(
+    '{id}_{title}'
+  );
 
   await fileSystem().saveFile({ url: 'https://example.test/a.png', filename: `${filename}.png` });
 
@@ -206,6 +205,7 @@ test.each([undefined, null])('a background save answered with %s rejects, naming
     return true;
   });
 
-  await expect(fileSystem().saveFileInBackground({ url: 'blob:x', filename: 'dir/a.png' }))
-    .rejects.toThrow('Could not save "dir/a.png"');
+  await expect(fileSystem().saveFileInBackground({ url: 'blob:x', filename: 'dir/a.png' })).rejects.toThrow(
+    'Could not save "dir/a.png"'
+  );
 });

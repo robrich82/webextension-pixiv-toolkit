@@ -5,12 +5,12 @@
  * @LastEditTime: 2024-09-22 13:13:08
  * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadService.js
  */
-import browser from "@/modules/Extension/browser";
-import AbstractService from "./AbstractService";
-import SettingService from "./SettingService";
-import Db from "@/modules/Db/Db";
-import moment from "moment";
-import FileSystem from "@/options_page/modules/FileSystem";
+import browser from '@/modules/Extension/browser';
+import AbstractService from './AbstractService';
+import SettingService from './SettingService';
+import Db from '@/modules/Db/Db';
+import moment from 'moment';
+import FileSystem from '@/options_page/modules/FileSystem';
 
 class DownloadService extends AbstractService {
   static instance;
@@ -43,7 +43,7 @@ class DownloadService extends AbstractService {
 
     browser.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
       const filenameSuggestion = {
-        conflictAction: "uniquify",
+        conflictAction: 'uniquify'
       };
 
       if (this.cachedDownloadIdFilenameMap.has(downloadItem.url)) {
@@ -70,7 +70,8 @@ class DownloadService extends AbstractService {
   async getDownloadManagerTab() {
     const setting = await SettingService.getService().getSetting('_download_manager_tab');
 
-    if (setting._download_manager_tab &&
+    if (
+      setting._download_manager_tab &&
       setting._download_manager_tab.tabId &&
       setting._download_manager_tab.windowId
     ) {
@@ -78,7 +79,9 @@ class DownloadService extends AbstractService {
         const tab = await browser.tabs.get(setting._download_manager_tab.tabId);
         return tab;
       } catch (error) {
-        Db.getDb().trackedErrorRepo().addItem({ error, created_at: moment.now() })
+        Db.getDb()
+          .trackedErrorRepo()
+          .addItem({ error, created_at: moment.now() })
           .catch(e => console.warn('Could not record the tracked error', e));
       }
     }
@@ -106,7 +109,7 @@ class DownloadService extends AbstractService {
   async waitForDownloadManagerReady(timeout = 15000, interval = 200) {
     const deadline = Date.now() + timeout;
 
-    while (!await this.checkDownloadManagerReady().catch(() => false)) {
+    while (!(await this.checkDownloadManagerReady().catch(() => false))) {
       if (Date.now() >= deadline) {
         return false;
       }

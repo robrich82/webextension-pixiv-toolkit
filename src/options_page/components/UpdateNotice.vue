@@ -6,25 +6,22 @@
  * @FilePath: \webextension-pixiv-toolkit\src\options_page\components\UpdateNotice.vue
 -->
 <template>
-  <v-dialog
-    v-model="show"
-    width="50%"
-    :scrollable="true"
-  >
+  <v-dialog v-model="show" width="50%" :scrollable="true">
     <v-card>
-
       <v-card-title class="text-h5 bg-grey-lighten-2">Change Log</v-card-title>
 
       <v-card-text>
-        <div style="font-size:20px;font-weight:700;margin-bottom:10px;text-align:center;">✨{{ tl('_sponsors') }}✨</div>
+        <div style="font-size: 20px; font-weight: 700; margin-bottom: 10px; text-align: center">
+          ✨{{ tl('_sponsors') }}✨
+        </div>
         <sponsors-card></sponsors-card>
 
-        <div style="height: 10px;"></div>
+        <div style="height: 10px"></div>
 
         <v-card>
           <v-card-text>
-            <p style="font-size: 14px;">Some thing to say...</p>
-            <p style="font-size: 14px;margin-bottom:0;">{{ tl('_startup_message') }}</p>
+            <p style="font-size: 14px">Some thing to say...</p>
+            <p style="font-size: 14px; margin-bottom: 0">{{ tl('_startup_message') }}</p>
           </v-card-text>
         </v-card>
 
@@ -45,7 +42,7 @@
 <script>
 import SponsorsCard from '@/options_page/components/SponsorsCard.vue';
 import NewSettings from './NewSettings.vue';
-import ChangeLog from '@/options_page/components/ChangeLog'
+import ChangeLog from '@/options_page/components/ChangeLog';
 
 export default {
   components: {
@@ -57,7 +54,7 @@ export default {
   data() {
     return {
       show: false
-    }
+    };
   },
 
   mounted() {

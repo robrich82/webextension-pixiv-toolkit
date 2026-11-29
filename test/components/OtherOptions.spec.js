@@ -136,14 +136,16 @@ describe('OtherOptions', () => {
     }
 
     test('writes same-typed keys, including falsy values, and drops keys the defaults lack', async () => {
-      await importFile(JSON.stringify({
-        language: 'ja',
-        maxHistoryItems: 5000,
-        enablePtkSearch: false,
-        notInDefaults: 'ignored',
-        // a settings file exported before 6.4.7
-        historyBackup: [{ id: 1 }]
-      }));
+      await importFile(
+        JSON.stringify({
+          language: 'ja',
+          maxHistoryItems: 5000,
+          enablePtkSearch: false,
+          notInDefaults: 'ignored',
+          // a settings file exported before 6.4.7
+          historyBackup: [{ id: 1 }]
+        })
+      );
 
       expect(browser.storage.local.items).toEqual({
         language: 'ja',
@@ -189,17 +191,19 @@ describe('OtherOptions', () => {
     test('rejects a value of another type, but reads a numeric string for a number setting as that number', async () => {
       browser.storage.local.items = { enablePtkSearch: true, multipleDownloadsGapTime: 150, workCoverSize: 1 };
 
-      await importFile(JSON.stringify({
-        enablePtkSearch: 'false',
-        maxHistoryItems: '5000',
-        downloadSaveMode: '0',
-        globalTaskPageNumberLength: '-1',
-        multipleDownloadsGapTime: 'fast',
-        maxProcessDownloadTasks: ' ',
-        workCoverSize: 'Infinity',
-        language: 7,
-        visitHistoryType: null
-      }));
+      await importFile(
+        JSON.stringify({
+          enablePtkSearch: 'false',
+          maxHistoryItems: '5000',
+          downloadSaveMode: '0',
+          globalTaskPageNumberLength: '-1',
+          multipleDownloadsGapTime: 'fast',
+          maxProcessDownloadTasks: ' ',
+          workCoverSize: 'Infinity',
+          language: 7,
+          visitHistoryType: null
+        })
+      );
 
       expect(browser.storage.local.items).toEqual({
         enablePtkSearch: true,
@@ -235,14 +239,17 @@ describe('OtherOptions', () => {
       expect(window.alert).toHaveBeenCalledWith('Settings imported');
     });
 
-    test.each(['5.9.10', '5.0'])('refuses a backup from %s, whose naming settings no migration would fold in', async version => {
-      browser.storage.local.items = { language: 'en' };
+    test.each(['5.9.10', '5.0'])(
+      'refuses a backup from %s, whose naming settings no migration would fold in',
+      async version => {
+        browser.storage.local.items = { language: 'en' };
 
-      await importFile(JSON.stringify({ version, language: 'ja', mangaRenameFormat: '{title}' }));
+        await importFile(JSON.stringify({ version, language: 'ja', mangaRenameFormat: '{title}' }));
 
-      expect(browser.storage.local.items).toEqual({ language: 'en' });
-      expect(window.alert).toHaveBeenCalledWith('Settings backups from before 6.0.0 cannot be imported');
-    });
+        expect(browser.storage.local.items).toEqual({ language: 'en' });
+        expect(window.alert).toHaveBeenCalledWith('Settings backups from before 6.0.0 cannot be imported');
+      }
+    );
 
     test.each([
       ['null', 'null'],

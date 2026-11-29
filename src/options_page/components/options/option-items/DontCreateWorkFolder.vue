@@ -8,24 +8,29 @@ export default {
     return {
       showThis: false,
       value: 0
-    }
+    };
   },
 
   computed: {
     options() {
-      return [{
-        text: this.tl('_always_create'),
-        value: 0
-      }, {
-        text: this.tl('_only_if_the_work_has_one_image'),
-        value: 1
-      }, {
-        text: this.tl('_only_when_downloading_one_image'),
-        value: 3
-      }, {
-        text: this.tl('_always_dont'),
-        value: 2
-      }]
+      return [
+        {
+          text: this.tl('_always_create'),
+          value: 0
+        },
+        {
+          text: this.tl('_only_if_the_work_has_one_image'),
+          value: 1
+        },
+        {
+          text: this.tl('_only_when_downloading_one_image'),
+          value: 3
+        },
+        {
+          text: this.tl('_always_dont'),
+          value: 2
+        }
+      ];
     }
   },
 
@@ -49,7 +54,7 @@ export default {
       }
     });
   }
-}
+};
 </script>
 
 <template>
@@ -57,12 +62,7 @@ export default {
     <template #title>{{ tl('_dont_create_work_folder') }}</template>
     <template #subtitle>{{ tl('_dont_create_work_folder_desc') }}</template>
     <template #append>
-      <v-select :items="options"
-        item-title="text"
-        item-value="value"
-        v-model="value"
-        style="width:220px;"
-      ></v-select>
+      <v-select :items="options" item-title="text" item-value="value" v-model="value" style="width: 220px"></v-select>
     </template>
   </v-list-item>
 </template>

@@ -1,7 +1,5 @@
-import GlobalSettings from "@/modules/GlobalSettings";
-import {
-  PixivComicEpisodeDownloadTask as EpisodeDownloadTask
-} from "@/options_page/modules/DownloadTasks";
+import GlobalSettings from '@/modules/GlobalSettings';
+import { PixivComicEpisodeDownloadTask as EpisodeDownloadTask } from '@/options_page/modules/DownloadTasks';
 /** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
 /** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
 
@@ -9,7 +7,71 @@ class EpisodeAdapter {
   /**
    * @type {string} yek
    */
-  yek = 'm' + 'A' + 't' + 'W' + '1' + 'X' + '8' + 'S' + 'z' + 'G' + 'S' + '8' + '8' + '0' + 'f' + 's' + 'j' + 'E' + 'X' + 'l' + 'M' + '7' + '3' + 'Q' + 'p' + 'S' + '1' + 'i' + '4' + 'k' + 'U' + 'M' + 'B' + 'h' + 'y' + 'h' + 'd' + 'a' + 'Y' + 'y' + 'S' + 'k' + '8' + 'n' + 'W' + 'z' + '5' + '3' + '3' + 'n' + 'r' + 'E' + 'u' + 'n' + 'a' + 'S' + 'p' + 'l' + 'g' + '6' + '3' + 'f' + 'z' + 'T';
+  yek =
+    'm' +
+    'A' +
+    't' +
+    'W' +
+    '1' +
+    'X' +
+    '8' +
+    'S' +
+    'z' +
+    'G' +
+    'S' +
+    '8' +
+    '8' +
+    '0' +
+    'f' +
+    's' +
+    'j' +
+    'E' +
+    'X' +
+    'l' +
+    'M' +
+    '7' +
+    '3' +
+    'Q' +
+    'p' +
+    'S' +
+    '1' +
+    'i' +
+    '4' +
+    'k' +
+    'U' +
+    'M' +
+    'B' +
+    'h' +
+    'y' +
+    'h' +
+    'd' +
+    'a' +
+    'Y' +
+    'y' +
+    'S' +
+    'k' +
+    '8' +
+    'n' +
+    'W' +
+    'z' +
+    '5' +
+    '3' +
+    '3' +
+    'n' +
+    'r' +
+    'E' +
+    'u' +
+    'n' +
+    'a' +
+    'S' +
+    'p' +
+    'l' +
+    'g' +
+    '6' +
+    '3' +
+    'f' +
+    'z' +
+    'T';
 
   /**
    * @type {string} Target page url
@@ -53,12 +115,14 @@ class EpisodeAdapter {
       id: 'pixiv_comic:episode:' + this.context.id,
       url: this.url,
       pages: this.context.pages,
-      pageNumberStartWithOne: this.settings.pixivComicEpisodePageNumberStartWithOne === -2 ?
-                              this.settings.globalTaskPageNumberStartWithOne :
-                              this.settings.pixivComicEpisodePageNumberStartWithOne,
-      pageNumberLength: this.settings.pixivComicEpisodePageNumberLength === -2 ?
-                        this.settings.globalTaskPageNumberStartWithOne :
-                        this.settings.pixivComicEpisodePageNumberLength,
+      pageNumberStartWithOne:
+        this.settings.pixivComicEpisodePageNumberStartWithOne === -2
+          ? this.settings.globalTaskPageNumberStartWithOne
+          : this.settings.pixivComicEpisodePageNumberStartWithOne,
+      pageNumberLength:
+        this.settings.pixivComicEpisodePageNumberLength === -2
+          ? this.settings.globalTaskPageNumberStartWithOne
+          : this.settings.pixivComicEpisodePageNumberLength,
       renameRule: this.settings.pixivComicEpisodeRenameRule,
       renameImageRule: this.settings.pixivComicEpisodeRenameImageRule,
       context: this.context

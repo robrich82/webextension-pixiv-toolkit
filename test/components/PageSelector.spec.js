@@ -1,10 +1,11 @@
 import { mount, shallowMount } from '@vue/test-utils';
 import PageSelector from '@/content_scripts/components/PageSelector.vue';
 
-const mountSelector = (items = ['a.jpg', 'b.jpg', 'c.jpg']) => mount(PageSelector, {
-  props: { items },
-  global: { mocks: { tl: key => key } }
-});
+const mountSelector = (items = ['a.jpg', 'b.jpg', 'c.jpg']) =>
+  mount(PageSelector, {
+    props: { items },
+    global: { mocks: { tl: key => key } }
+  });
 
 const footButton = (wrapper, key) => wrapper.findAll('.ptk__dialog-foot a').find(a => a.text() === key);
 
@@ -38,8 +39,13 @@ describe('PageSelector', () => {
     const wrapper = mountSelector();
 
     expect(wrapper.find('.ptk__dialog-head').text()).toBe('_select_pages_you_want_to_download');
-    expect(wrapper.findAll('.ptk__dialog-foot a').map(a => a.text()))
-      .toEqual(['_select_all', '_unselect_all', '_select_invert', '_download', '_close']);
+    expect(wrapper.findAll('.ptk__dialog-foot a').map(a => a.text())).toEqual([
+      '_select_all',
+      '_unselect_all',
+      '_select_invert',
+      '_download',
+      '_close'
+    ]);
   });
 
   test('the toggle button opens the dialog and close shuts it', async () => {

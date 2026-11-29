@@ -6,7 +6,8 @@ const createApngWorker = () => new Worker(new URL('./apng.worker.js', import.met
 
 const sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 
-const sameChunks = (a, b) => a.length === b.length && a.every(({ type, data }, i) => type === b[i].type && sameBytes(data, b[i].data));
+const sameChunks = (a, b) =>
+  a.length === b.length && a.every(({ type, data }, i) => type === b[i].type && sameBytes(data, b[i].data));
 
 /** An sRGB chunk libpng would apply: one byte, a rendering intent from 0 to 3. */
 const isSrgb = ({ type, data }) => type === 'sRGB' && data.length === 1 && data[0] <= 3;
@@ -76,9 +77,13 @@ function colorMismatch(headers) {
  * @returns {Promise<{ data: Uint8Array, mimeType: string, extension: string }>}
  */
 export async function encodeApng({ frames, onProgress, signal, createWorker = createApngWorker }) {
-  const headers = await Promise.all(frames.map((frame, i) => readPngHeader(frame.image).catch(error => {
-    throw new Error(`Could not read APNG frame ${i + 1}: ${error.message}`, { cause: error });
-  })));
+  const headers = await Promise.all(
+    frames.map((frame, i) =>
+      readPngHeader(frame.image).catch(error => {
+        throw new Error(`Could not read APNG frame ${i + 1}: ${error.message}`, { cause: error });
+      })
+    )
+  );
   const alpha = headers.some(header => header.alpha);
   const mismatch = colorMismatch(headers);
   const exact = headers.length > 0 && !mismatch;
@@ -99,12 +104,20 @@ export async function encodeApng({ frames, onProgress, signal, createWorker = cr
   const odd = encoded.findIndex(frame => frame.frameWidth !== width || frame.frameHeight !== height);
 
   if (odd > -1) {
-    throw new Error(`APNG frame ${odd + 1} is ${encoded[odd].frameWidth}x${encoded[odd].frameHeight}, ` +
-      `not the first frame's ${width}x${height}`);
+    throw new Error(
+      `APNG frame ${odd + 1} is ${encoded[odd].frameWidth}x${encoded[odd].frameHeight}, ` +
+        `not the first frame's ${width}x${height}`
+    );
   }
 
   return {
-    data: muxApng({ width, height, alpha, colorChunks, frames: encoded.map((frame, i) => ({ ...frame, delay: frames[i].delay })) }),
+    data: muxApng({
+      width,
+      height,
+      alpha,
+      colorChunks,
+      frames: encoded.map((frame, i) => ({ ...frame, delay: frames[i].delay }))
+    }),
     mimeType: 'image/apng',
     extension: 'apng'
   };

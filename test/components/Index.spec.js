@@ -114,8 +114,9 @@ describe('Index', () => {
 
   // enableSaveDownloadHistory 1 used to show it on its own, under the toolbar's divider.
   test('the divider under the history entry appears only while visit history is saved', () => {
-    const dividers = browserItems => mountMenu({ enableSaveDownloadHistory: 1, ...browserItems }).wrapper
-      .findAllComponents({ name: 'VDivider' }).length;
+    const dividers = browserItems =>
+      mountMenu({ enableSaveDownloadHistory: 1, ...browserItems }).wrapper.findAllComponents({ name: 'VDivider' })
+        .length;
 
     expect(dividers({ enableSaveVisitHistory: true }) - dividers({ enableSaveVisitHistory: false })).toBe(1);
   });
@@ -159,17 +160,17 @@ describe('Index', () => {
     expect(wrapper.find('app-suggest-stub').exists()).toBe(false);
   });
 
-  test.each([
-    [{ os: 'win', arch: 'arm' }],
-    [{ os: 'mac', arch: 'x86-64' }]
-  ])('does not suggest Pixiv Omina on %o', async platformInfo => {
-    browser._fake.state.platformInfo = platformInfo;
+  test.each([[{ os: 'win', arch: 'arm' }], [{ os: 'mac', arch: 'x86-64' }]])(
+    'does not suggest Pixiv Omina on %o',
+    async platformInfo => {
+      browser._fake.state.platformInfo = platformInfo;
 
-    const { wrapper } = mountIndex();
-    await flushPromises();
+      const { wrapper } = mountIndex();
+      await flushPromises();
 
-    expect(wrapper.find('app-suggest-stub').exists()).toBe(false);
-  });
+      expect(wrapper.find('app-suggest-stub').exists()).toBe(false);
+    }
+  );
 
   describe('download manager link', () => {
     const clickDownloadManager = async wrapper => {

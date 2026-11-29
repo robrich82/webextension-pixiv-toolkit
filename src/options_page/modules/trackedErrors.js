@@ -1,4 +1,4 @@
-import Db from "@/modules/Db/Db";
+import Db from '@/modules/Db/Db';
 
 /**
  * The errors the background recorded, oldest first, one line each. Read from

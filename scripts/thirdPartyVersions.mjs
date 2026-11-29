@@ -3,8 +3,20 @@ import path from 'node:path';
 
 // Shipped npm packages whose installed version the Third Party page shows.
 export const THIRD_PARTY_PACKAGES = [
-  '@mdi/font', 'dexie', 'fflate', 'gifenc', 'jszip', 'md5', 'mediabunny', 'mitt', 'moment',
-  'vue', 'vue-i18n', 'vue-router', 'vue-virtual-scroller', 'vuetify'
+  '@mdi/font',
+  'dexie',
+  'fflate',
+  'gifenc',
+  'jszip',
+  'md5',
+  'mediabunny',
+  'mitt',
+  'moment',
+  'vue',
+  'vue-i18n',
+  'vue-router',
+  'vue-virtual-scroller',
+  'vuetify'
 ];
 
 /**
@@ -12,10 +24,12 @@ export const THIRD_PARTY_PACKAGES = [
  * Read from node_modules rather than package.json ranges, so the page shows what shipped.
  */
 export function thirdPartyVersionsDefine(root) {
-  const versions = Object.fromEntries(THIRD_PARTY_PACKAGES.map(name => [
-    name,
-    JSON.parse(fs.readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version
-  ]));
+  const versions = Object.fromEntries(
+    THIRD_PARTY_PACKAGES.map(name => [
+      name,
+      JSON.parse(fs.readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version
+    ])
+  );
 
   return { __THIRD_PARTY_VERSIONS__: JSON.stringify(versions) };
 }

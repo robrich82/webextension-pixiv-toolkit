@@ -88,8 +88,8 @@ export default {
     'manga-options': MangaOptions,
     'novel-options': NovelOptions,
     'pixiv-comic-options': PixivComicOptions,
-    'fanbox-post-settings': FanboxPostSettings,
-  },
+    'fanbox-post-settings': FanboxPostSettings
+  }
 };
 </script>
 

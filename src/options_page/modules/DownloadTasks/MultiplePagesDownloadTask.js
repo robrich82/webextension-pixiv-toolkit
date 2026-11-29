@@ -1,11 +1,11 @@
-import GlobalSettings from "@/modules/GlobalSettings";
-import AbstractDownloadTask from "./AbstractDownloadTask";
-import Downloader from "@/modules/Net/Downloader";
-import FileSystem from "../FileSystem";
-import NameFormattor from "@/modules/Util/NameFormatter";
-import MimeType from "@/modules/Util/MimeType";
-import pathjoin from "@/modules/Util/pathjoin";
-import { fixFilename } from "@/modules/Util";
+import GlobalSettings from '@/modules/GlobalSettings';
+import AbstractDownloadTask from './AbstractDownloadTask';
+import Downloader from '@/modules/Net/Downloader';
+import FileSystem from '../FileSystem';
+import NameFormattor from '@/modules/Util/NameFormatter';
+import MimeType from '@/modules/Util/MimeType';
+import pathjoin from '@/modules/Util/pathjoin';
+import { fixFilename } from '@/modules/Util';
 
 /**
  * @typedef MultipleDownloadTaskOptions
@@ -133,7 +133,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
    * @param {{progress: number, successCount: number, failCount: number}} param0
    * @fires MultipleDownloadTask#progress
    */
-  onProgress({ progress, successCount, failCount}) {
+  onProgress({ progress, successCount, failCount }) {
     this.progress = progress;
     this.dispatch('progress', [this.progress]);
   }
@@ -143,9 +143,11 @@ class MultipleDownloadTask extends AbstractDownloadTask {
       return false;
     }
 
-    return this.zipMultipleImages === 1 ||
+    return (
+      this.zipMultipleImages === 1 ||
       (this.zipMultipleImages === 2 && this.options.pages.length > 1) ||
-      (this.zipMultipleImages === 3 && this.downloader.files.length > 1 );
+      (this.zipMultipleImages === 3 && this.downloader.files.length > 1)
+    );
   }
 
   /**
@@ -195,8 +197,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
       .filter(segment => !/\{pageNum\}/i.test(segment))
       .join('/');
 
-    return NameFormattor.getFormatter({ context: Object.assign({}, this.context) })
-      .format(rule, this.context.id);
+    return NameFormattor.getFormatter({ context: Object.assign({}, this.context) }).format(rule, this.context.id);
   }
 
   dontCreateWorkFolder() {
@@ -206,9 +207,11 @@ class MultipleDownloadTask extends AbstractDownloadTask {
 
     const dontCreateWorkFolderSetting = GlobalSettings().dontCreateWorkFolder;
 
-    return dontCreateWorkFolderSetting === 2 ||
+    return (
+      dontCreateWorkFolderSetting === 2 ||
       (dontCreateWorkFolderSetting === 1 && this.options.pages.length === 1) ||
       (dontCreateWorkFolderSetting === 3 && this.downloader.files.length === 1)
+    );
   }
 
   /**
@@ -236,10 +239,9 @@ class MultipleDownloadTask extends AbstractDownloadTask {
 
     try {
       if (this.isSingleArchivePage(mimeType, pageUrl)) {
-        const filename = pathjoin(
-          GlobalSettings().downloadRelativeLocation,
-          this.formatPostName()
-        ) + `.${this.resolveExtension(mimeType, pageUrl)}`;
+        const filename =
+          pathjoin(GlobalSettings().downloadRelativeLocation, this.formatPostName()) +
+          `.${this.resolveExtension(mimeType, pageUrl)}`;
 
         downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
           url,
@@ -248,20 +250,31 @@ class MultipleDownloadTask extends AbstractDownloadTask {
 
         this.singleArchivePageSaved = true;
       } else if (this.shouldZipFile()) {
-        const file = nameFormatter.format(this.options.renameImageRule, `p${pageNum}`) + `.${this.resolveExtension(mimeType, pageUrl)}`;
+        const file =
+          nameFormatter.format(this.options.renameImageRule, `p${pageNum}`) +
+          `.${this.resolveExtension(mimeType, pageUrl)}`;
         this.zip.file(fixFilename(file), blob, { date: this.now });
       } else {
         let filename = GlobalSettings().downloadRelativeLocation;
 
         if (!this.savesInWorkFolder()) {
-          filename = pathjoin(filename,
-            nameFormatter.format((GlobalSettings().combinWRRuleAndIRRuleWhenDontCreateWorkFolder === 0 ? '' : (this.options.renameRule + '_')) + this.options.renameImageRule, `${this.context.id}-p${pageNum}`)
-          ) + `.${this.resolveExtension(mimeType, pageUrl)}`;
+          filename =
+            pathjoin(
+              filename,
+              nameFormatter.format(
+                (GlobalSettings().combinWRRuleAndIRRuleWhenDontCreateWorkFolder === 0
+                  ? ''
+                  : this.options.renameRule + '_') + this.options.renameImageRule,
+                `${this.context.id}-p${pageNum}`
+              )
+            ) + `.${this.resolveExtension(mimeType, pageUrl)}`;
         } else {
-          filename = pathjoin(filename,
-            nameFormatter.format(this.options.renameRule, this.context.id),
-            nameFormatter.format(this.options.renameImageRule, `p${pageNum}`)
-          ) + `.${this.resolveExtension(mimeType, pageUrl)}`;
+          filename =
+            pathjoin(
+              filename,
+              nameFormatter.format(this.options.renameRule, this.context.id),
+              nameFormatter.format(this.options.renameImageRule, `p${pageNum}`)
+            ) + `.${this.resolveExtension(mimeType, pageUrl)}`;
         }
 
         downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
@@ -295,9 +308,9 @@ class MultipleDownloadTask extends AbstractDownloadTask {
     } else {
       // Beside the pages: in the work folder, or named after the post when there isn't one.
       const location = GlobalSettings().downloadRelativeLocation;
-      const filename = this.savesInWorkFolder() ?
-        pathjoin(location, this.formatPostName(), metaFilename) :
-        pathjoin(location, this.formatPostName()) + '.info.json';
+      const filename = this.savesInWorkFolder()
+        ? pathjoin(location, this.formatPostName(), metaFilename)
+        : pathjoin(location, this.formatPostName()) + '.info.json';
       const url = URL.createObjectURL(blob);
       let downloadId;
 
@@ -337,18 +350,12 @@ class MultipleDownloadTask extends AbstractDownloadTask {
       return;
     }
 
-    if (GlobalSettings().enableDownloadMetadata &&
-      this.options.context &&
-      this.canSaveInfo()
-    ) {
+    if (GlobalSettings().enableDownloadMetadata && this.options.context && this.canSaveInfo()) {
       await this.saveInfo();
     }
 
     if (this.shouldZipFile()) {
-      const filename = fixFilename(pathjoin(
-        GlobalSettings().downloadRelativeLocation,
-        this.formatPostName()
-      ));
+      const filename = fixFilename(pathjoin(GlobalSettings().downloadRelativeLocation, this.formatPostName()));
       const url = URL.createObjectURL(await this.zip.generateAsync({ type: 'blob' }));
       let downloadId;
 

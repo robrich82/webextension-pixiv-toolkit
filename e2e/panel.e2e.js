@@ -15,22 +15,26 @@ test.beforeEach(async ({ context }) => {
 });
 
 /** The panel's box and its buttons' boxes, rounded. */
-const measure = page => page.evaluate(() => {
-  const box = element => {
-    const { left, top, right, bottom } = element.getBoundingClientRect();
-    return { left: Math.round(left), top: Math.round(top), right: Math.round(right), bottom: Math.round(bottom) };
-  };
+const measure = page =>
+  page.evaluate(() => {
+    const box = element => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return { left: Math.round(left), top: Math.round(top), right: Math.round(right), bottom: Math.round(bottom) };
+    };
 
-  return {
-    panel: box(document.querySelector('.ptk__container__body-container')),
-    buttons: [...document.querySelectorAll('.ptk__action__wrapper__body .button')].map(box)
-  };
-});
+    return {
+      panel: box(document.querySelector('.ptk__container__body-container')),
+      buttons: [...document.querySelectorAll('.ptk__action__wrapper__body .button')].map(box)
+    };
+  });
 
 const HEIGHT = 700;
 
 for (const position of ['left', 'center', 'right']) {
-  test(`in a narrow window the ${position} panel wraps its buttons upwards, all on screen (#443)`, async ({ context, serviceWorker }) => {
+  test(`in a narrow window the ${position} panel wraps its buttons upwards, all on screen (#443)`, async ({
+    context,
+    serviceWorker
+  }) => {
     await seedSettings(serviceWorker, { downloadPanelPosition: position, showPixivOmina: true, guideShowed: true });
     const page = await context.newPage();
     await page.setViewportSize({ width: 560, height: HEIGHT });
@@ -69,9 +73,15 @@ test('in a wide window the panel keeps its buttons on one row', async ({ context
 });
 
 // Style 2 opens and closes from its P* button: wrapping must not move it from under the cursor.
-test('in a narrow window the inline P* button stays on the bottom row as the panel opens', async ({ context, serviceWorker }) => {
+test('in a narrow window the inline P* button stays on the bottom row as the panel opens', async ({
+  context,
+  serviceWorker
+}) => {
   await seedSettings(serviceWorker, {
-    downloadPanelStyle: 2, downloadPanelPosition: 'right', showPixivOmina: true, guideShowed: true
+    downloadPanelStyle: 2,
+    downloadPanelPosition: 'right',
+    showPixivOmina: true,
+    guideShowed: true
   });
   const page = await context.newPage();
   await page.setViewportSize({ width: 360, height: HEIGHT });
@@ -82,7 +92,9 @@ test('in a narrow window the inline P* button stays on the bottom row as the pan
   const collapsedBottom = await handlerBottom();
 
   await handler.click();
-  await expect.poll(async () => new Set((await measure(page)).buttons.map(button => button.top)).size).toBeGreaterThan(1);
+  await expect
+    .poll(async () => new Set((await measure(page)).buttons.map(button => button.top)).size)
+    .toBeGreaterThan(1);
   await page.waitForFunction(() => document.getAnimations().length === 0);
 
   expect(await handlerBottom()).toBe(collapsedBottom);

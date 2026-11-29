@@ -13,7 +13,7 @@
               item-value="value"
               v-model="language"
               @update:model-value="onLanguageChangeHandler"
-              style="width:220px"
+              style="width: 220px"
             >
             </v-select>
           </template>
@@ -34,12 +34,13 @@
         <v-list-item>
           <template #title>{{ tl('_download_panel_position') }}</template>
           <template #append>
-            <v-select :items="downloadPanelPositionOptions"
+            <v-select
+              :items="downloadPanelPositionOptions"
               item-title="text"
               item-value="value"
               v-model="downloadPanelPosition"
               @update:model-value="onDownloadPanelPositionChangeHandler"
-              style="width:220px"
+              style="width: 220px"
             ></v-select>
           </template>
         </v-list-item>
@@ -49,12 +50,13 @@
         <v-list-item>
           <template #title>{{ tl('_download_panel_style') }}</template>
           <template #append>
-            <v-select :items="downloadPanelStyleOptions"
+            <v-select
+              :items="downloadPanelStyleOptions"
               item-title="text"
               item-value="value"
               v-model="downloadPanelStyle"
               @update:model-value="onDownloadPanelStyleChangeHandler"
-              style="width:220px"
+              style="width: 220px"
             ></v-select>
           </template>
         </v-list-item>
@@ -98,7 +100,7 @@ export default {
 
       showReloadInPopup: false,
 
-      showPixivOmina: true,
+      showPixivOmina: true
     };
   },
 
@@ -108,10 +110,12 @@ export default {
         {
           text: this.tl('_default'),
           value: 'default'
-        }, {
+        },
+        {
           text: '简体中文',
-          value: 'zh_CN',
-        }, {
+          value: 'zh_CN'
+        },
+        {
           text: 'English',
           value: 'en'
         }
@@ -123,14 +127,16 @@ export default {
         {
           text: this.tl('_center'),
           value: 'center'
-        }, {
+        },
+        {
           text: this.tl('_left'),
           value: 'left'
-        }, {
+        },
+        {
           text: this.tl('_right'),
           value: 'right'
         }
-      ]
+      ];
     },
 
     downloadPanelStyleOptions() {
@@ -138,11 +144,12 @@ export default {
         {
           text: this.tl('_type') + ' 1',
           value: 1
-        }, {
+        },
+        {
           text: this.tl('_type') + ' 2',
           value: 2
         }
-      ]
+      ];
     }
   },
 

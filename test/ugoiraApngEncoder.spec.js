@@ -8,7 +8,12 @@
 import zlib from 'node:zlib';
 import { FALLBACK_DELAY } from '@/options_page/modules/UgoiraEncoders/delay';
 import {
-  apngDelay, changedArea, crc32, encodeApngFrame, filterRows, muxApng
+  apngDelay,
+  changedArea,
+  crc32,
+  encodeApngFrame,
+  filterRows,
+  muxApng
 } from '@/options_page/modules/UgoiraEncoders/apngFrame';
 import { encodeApng } from '@/options_page/modules/UgoiraEncoders/apng';
 import { pixelAt, pngChunk, probeApng } from './helpers/probeApng.mjs';
@@ -27,19 +32,22 @@ const solid = (width, height, rgba) => {
 /** A frame of seeded noise over gradients, so rows pick different filters; alpha varies when `alpha`. */
 const busy = (width, height, { seed = 1, alpha = false } = {}) => {
   const pixels = new Uint8ClampedArray(width * height * 4);
-  const random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 256);
+  const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 256;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const at = (y * width + x) * 4;
       const kind = y % 4;
 
-      pixels.set([
-        kind === 0 ? x * 9 : kind === 1 ? y * 13 : kind === 2 ? random() : (x * y) & 255,
-        (x * 7 + y * 3) & 255,
-        kind === 3 ? random() : 200 - x,
-        alpha ? random() : 255
-      ], at);
+      pixels.set(
+        [
+          kind === 0 ? x * 9 : kind === 1 ? y * 13 : kind === 2 ? random() : (x * y) & 255,
+          (x * 7 + y * 3) & 255,
+          kind === 3 ? random() : 200 - x,
+          alpha ? random() : 255
+        ],
+        at
+      );
     }
   }
 
@@ -204,8 +212,11 @@ describe('encodeApngFrame and muxApng', () => {
 
     const apng = probeApng(await encodeFrames([first, second, third], { width: 10, height: 8 }));
 
-    expect(apng.frames.map(({ x, y, width, height }) => [x, y, width, height]))
-      .toEqual([[0, 0, 10, 8], [4, 3, 4, 3], [0, 0, 1, 1]]);
+    expect(apng.frames.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
+      [0, 0, 10, 8],
+      [4, 3, 4, 3],
+      [0, 0, 1, 1]
+    ]);
     expect(pixelAt(apng.frames[1], 10, 4, 3)).toEqual([200, 0, 0, 255]);
     expect(pixelAt(apng.frames[1], 10, 7, 5)).toEqual([0, 200, 0, 255]);
     expect(pixelAt(apng.frames[1], 10, 5, 4)).toEqual([10, 20, 30, 255]);
@@ -238,10 +249,18 @@ describe('encodeApng', () => {
       const sameSize = previous?.width === image.width && previous?.height === image.height;
 
       encodeApngFrame({
-        pixels: image.pixels, previous: sameSize ? previous.pixels : null, width: image.width, height: image.height, alpha
-      }).then(frame => !this.terminated && this.onmessage({
-        data: { index, result: { ...frame, frameWidth: image.width, frameHeight: image.height } }
-      }));
+        pixels: image.pixels,
+        previous: sameSize ? previous.pixels : null,
+        width: image.width,
+        height: image.height,
+        alpha
+      }).then(
+        frame =>
+          !this.terminated &&
+          this.onmessage({
+            data: { index, result: { ...frame, frameWidth: image.width, frameHeight: image.height } }
+          })
+      );
     }
 
     terminate() {
@@ -250,14 +269,15 @@ describe('encodeApng', () => {
   }
 
   /** A JPEG's first bytes, or a PNG's through its first IDAT: all apng.js reads of a frame. */
-  const head = (colorType, chunks) => colorType === 'jpeg' ?
-    Buffer.from([0xff, 0xd8, 0xff, 0xe0]) :
-    Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      pngChunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, colorType, 0, 0, 0]),
-      ...chunks,
-      pngChunk('IDAT', [])
-    ]);
+  const head = (colorType, chunks) =>
+    colorType === 'jpeg'
+      ? Buffer.from([0xff, 0xd8, 0xff, 0xe0])
+      : Buffer.concat([
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          pngChunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, colorType, 0, 0, 0]),
+          ...chunks,
+          pngChunk('IDAT', [])
+        ]);
   /** A frame Blob that the fake worker reads as `pixels`; `colorType` 'jpeg' or a PNG colour type. */
   const image = (pixels, width, height, colorType = 'jpeg', chunks = [], type = '') =>
     Object.assign(new Blob([head(colorType, chunks)], { type }), { pixels, width, height });
@@ -312,7 +332,9 @@ describe('encodeApng', () => {
   ])('one PNG frame with %s makes the whole APNG RGBA', async (_, colorType, chunks) => {
     const pixels = busy(4, 3, { alpha: true });
     const images = [image(busy(4, 3), 4, 3, 2), image(pixels, 4, 3, colorType, chunks)];
-    const apng = probeApng((await encodeApng({ frames: images.map(img => ({ image: img, delay: 100 })), createWorker })).data);
+    const apng = probeApng(
+      (await encodeApng({ frames: images.map(img => ({ image: img, delay: 100 })), createWorker })).data
+    );
 
     expect(apng.colorType).toBe(6);
     expect(FakeWorker.created.flatMap(worker => worker.posted).every(({ alpha }) => alpha)).toBe(true);
@@ -320,14 +342,23 @@ describe('encodeApng', () => {
   });
 
   const gamma = pngChunk('gAMA', [0, 0, 0xb1, 0x8f]);
-  const chrm = pngChunk('cHRM', [0, 0, 0x7a, 0x26, 0, 0, 0x80, 0x84, 0, 0, 0xfa, 0, 0, 0, 0x80, 0xe8, 0, 0, 0x75, 0x30, 0, 0, 0xea, 0x60, 0, 0, 0x3a, 0x98, 0, 0, 0x17, 0x70]);
+  const chrm = pngChunk(
+    'cHRM',
+    [
+      0, 0, 0x7a, 0x26, 0, 0, 0x80, 0x84, 0, 0, 0xfa, 0, 0, 0, 0x80, 0xe8, 0, 0, 0x75, 0x30, 0, 0, 0xea, 0x60, 0, 0,
+      0x3a, 0x98, 0, 0, 0x17, 0x70
+    ]
+  );
   const srgb = pngChunk('sRGB', [0]);
   const profile = pngChunk('iCCP', [0x70, 0, 0, 0x78, 0x9c, 3, 0, 0, 0, 0, 1]);
   const colorChunksOf = apng => apng.chunks.filter(type => ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'].includes(type));
 
   test('carries colour chunks every frame has, after IHDR, keeping the PNG frames exact', async () => {
     const text = pngChunk('tEXt', [0x41, 0, 0x42]);
-    const { data, apng, exact } = await encode([image(busy(4, 3), 4, 3, 2, [gamma, chrm, text]), image(busy(4, 3), 4, 3, 6, [gamma, chrm])]);
+    const { data, apng, exact } = await encode([
+      image(busy(4, 3), 4, 3, 2, [gamma, chrm, text]),
+      image(busy(4, 3), 4, 3, 6, [gamma, chrm])
+    ]);
 
     expect(apng.chunks.slice(0, 4)).toEqual(['IHDR', 'gAMA', 'cHRM', 'acTL']);
     expect(Buffer.from(data).includes(Buffer.concat([gamma, chrm]))).toBe(true);
@@ -342,24 +373,99 @@ describe('encodeApng', () => {
   });
 
   test.each([
-    ['frames tagged differently', [[2, [gamma]], [2, [chrm]]], "frame 2's colour chunks differ from frame 1's"],
-    ['the same chunk with different values', [[2, [gamma]], [2, [pngChunk('gAMA', [0, 1, 0x86, 0xa0])]]], "frame 2's colour chunks differ from frame 1's"],
-    ['a tagged frame beside an untagged one', [[2, []], [2, [gamma]]], "frame 2's colour chunks differ from frame 1's"],
-    ['a JPEG beside a tagged PNG', [['jpeg', []], [2, [gamma]]], "frame 2's colour chunks differ from frame 1's"],
-    ['an sRGB frame beside a gAMA one', [[2, [srgb, gamma]], [2, [gamma]]], "frame 2's colour chunks differ from frame 1's"],
-    ["an ICC profile that is the start of frame 1's", [[2, [profile]], [2, [pngChunk('iCCP', [0x70, 0, 0, 0x78, 0x9c, 3])]]], "frame 2's colour chunks differ from frame 1's"],
-    ['a grey frame with an ICC profile', [[0, [profile]], [0, [profile]]], 'frame 1 is grey with an ICC profile'],
-    ['a grey-and-alpha frame with an ICC profile', [[2, []], [4, [profile]]], 'frame 2 is grey with an ICC profile'],
-    ['cICP', [[2, [pngChunk('cICP', [12, 13, 0, 1])]], [2, [pngChunk('cICP', [12, 13, 0, 1])]]], 'frame 1 has a cICP chunk'],
-    ['cICP beside sRGB', [[2, []], [2, [srgb, pngChunk('cICP', [1, 13, 0, 1])]]], 'frame 2 has a cICP chunk']
-  ])('with %s, the browser converts every frame to sRGB, nothing is carried, and the console says why', async (_, kinds, reason) => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const { apng, exact } = await encode(kinds.map(([colorType, chunks]) => image(busy(4, 3), 4, 3, colorType, chunks)));
+    [
+      'frames tagged differently',
+      [
+        [2, [gamma]],
+        [2, [chrm]]
+      ],
+      "frame 2's colour chunks differ from frame 1's"
+    ],
+    [
+      'the same chunk with different values',
+      [
+        [2, [gamma]],
+        [2, [pngChunk('gAMA', [0, 1, 0x86, 0xa0])]]
+      ],
+      "frame 2's colour chunks differ from frame 1's"
+    ],
+    [
+      'a tagged frame beside an untagged one',
+      [
+        [2, []],
+        [2, [gamma]]
+      ],
+      "frame 2's colour chunks differ from frame 1's"
+    ],
+    [
+      'a JPEG beside a tagged PNG',
+      [
+        ['jpeg', []],
+        [2, [gamma]]
+      ],
+      "frame 2's colour chunks differ from frame 1's"
+    ],
+    [
+      'an sRGB frame beside a gAMA one',
+      [
+        [2, [srgb, gamma]],
+        [2, [gamma]]
+      ],
+      "frame 2's colour chunks differ from frame 1's"
+    ],
+    [
+      "an ICC profile that is the start of frame 1's",
+      [
+        [2, [profile]],
+        [2, [pngChunk('iCCP', [0x70, 0, 0, 0x78, 0x9c, 3])]]
+      ],
+      "frame 2's colour chunks differ from frame 1's"
+    ],
+    [
+      'a grey frame with an ICC profile',
+      [
+        [0, [profile]],
+        [0, [profile]]
+      ],
+      'frame 1 is grey with an ICC profile'
+    ],
+    [
+      'a grey-and-alpha frame with an ICC profile',
+      [
+        [2, []],
+        [4, [profile]]
+      ],
+      'frame 2 is grey with an ICC profile'
+    ],
+    [
+      'cICP',
+      [
+        [2, [pngChunk('cICP', [12, 13, 0, 1])]],
+        [2, [pngChunk('cICP', [12, 13, 0, 1])]]
+      ],
+      'frame 1 has a cICP chunk'
+    ],
+    [
+      'cICP beside sRGB',
+      [
+        [2, []],
+        [2, [srgb, pngChunk('cICP', [1, 13, 0, 1])]]
+      ],
+      'frame 2 has a cICP chunk'
+    ]
+  ])(
+    'with %s, the browser converts every frame to sRGB, nothing is carried, and the console says why',
+    async (_, kinds, reason) => {
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const { apng, exact } = await encode(
+        kinds.map(([colorType, chunks]) => image(busy(4, 3), 4, 3, colorType, chunks))
+      );
 
-    expect(apng.chunks).toEqual(['IHDR', 'acTL', 'fcTL', 'IDAT', 'fcTL', 'fdAT', 'IEND']);
-    expect(exact).toEqual([false]);
-    expect(info).toHaveBeenCalledExactlyOnceWith(`APNG: converting every frame to sRGB, because ${reason}`);
-  });
+      expect(apng.chunks).toEqual(['IHDR', 'acTL', 'fcTL', 'IDAT', 'fcTL', 'fdAT', 'IEND']);
+      expect(exact).toEqual([false]);
+      expect(info).toHaveBeenCalledExactlyOnceWith(`APNG: converting every frame to sRGB, because ${reason}`);
+    }
+  );
 
   test('untagged PNG frames beside JPEG frames stay exact, saying nothing', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -371,7 +477,10 @@ describe('encodeApng', () => {
   test('sRGB frames count as untagged, gAMA and cHRM too, so beside JPEG and untagged frames they stay exact and carry only sRGB', async () => {
     const intent = pngChunk('sRGB', [1]);
     const { data, apng, exact } = await encode([
-      image(busy(4, 3), 4, 3), image(busy(4, 3), 4, 3, 6, [intent, gamma, chrm]), image(busy(4, 3), 4, 3, 2, [srgb]), image(busy(4, 3), 4, 3, 2)
+      image(busy(4, 3), 4, 3),
+      image(busy(4, 3), 4, 3, 6, [intent, gamma, chrm]),
+      image(busy(4, 3), 4, 3, 2, [srgb]),
+      image(busy(4, 3), 4, 3, 2)
     ]);
 
     expect(colorChunksOf(apng)).toEqual(['sRGB']);
@@ -380,7 +489,10 @@ describe('encodeApng', () => {
   });
 
   test('a tagged first frame carries only sRGB when every frame says sRGB', async () => {
-    const { apng, exact } = await encode([image(busy(4, 3), 4, 3, 2, [srgb, gamma]), image(busy(4, 3), 4, 3, 2, [srgb])]);
+    const { apng, exact } = await encode([
+      image(busy(4, 3), 4, 3, 2, [srgb, gamma]),
+      image(busy(4, 3), 4, 3, 2, [srgb])
+    ]);
 
     expect(colorChunksOf(apng)).toEqual(['sRGB']);
     expect(exact).toEqual([true]);
@@ -388,7 +500,10 @@ describe('encodeApng', () => {
 
   test('intent 3, the last there is, counts as sRGB', async () => {
     const intent = pngChunk('sRGB', [3]);
-    const { data, apng, exact } = await encode([image(busy(4, 3), 4, 3, 2, [intent, gamma]), image(busy(4, 3), 4, 3, 2)]);
+    const { data, apng, exact } = await encode([
+      image(busy(4, 3), 4, 3, 2, [intent, gamma]),
+      image(busy(4, 3), 4, 3, 2)
+    ]);
 
     expect(colorChunksOf(apng)).toEqual(['sRGB']);
     expect(Buffer.from(data).includes(intent)).toBe(true);
@@ -396,12 +511,32 @@ describe('encodeApng', () => {
   });
 
   test.each([
-    ['beside an untagged frame', [[2, [pngChunk('sRGB', [4])]], [2, []]]],
-    ['beside a JPEG', [['jpeg', []], [2, [pngChunk('sRGB', [0, 0])]]]],
-    ['beside the same ICC profile', [[2, [profile, pngChunk('sRGB', [9])]], [2, [profile]]]]
+    [
+      'beside an untagged frame',
+      [
+        [2, [pngChunk('sRGB', [4])]],
+        [2, []]
+      ]
+    ],
+    [
+      'beside a JPEG',
+      [
+        ['jpeg', []],
+        [2, [pngChunk('sRGB', [0, 0])]]
+      ]
+    ],
+    [
+      'beside the same ICC profile',
+      [
+        [2, [profile, pngChunk('sRGB', [9])]],
+        [2, [profile]]
+      ]
+    ]
   ])('an invalid sRGB chunk is ignored, as libpng ignores it: %s the frames stay exact', async (_, kinds) => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const { apng, exact } = await encode(kinds.map(([colorType, chunks]) => image(busy(4, 3), 4, 3, colorType, chunks)));
+    const { apng, exact } = await encode(
+      kinds.map(([colorType, chunks]) => image(busy(4, 3), 4, 3, colorType, chunks))
+    );
 
     expect(exact).toEqual([true]);
     expect(colorChunksOf(apng)).not.toContain('sRGB');
@@ -413,23 +548,33 @@ describe('encodeApng', () => {
     ['an unknown intent', [4]]
   ])('an sRGB chunk %s does not count, as libpng ignores it, so the gAMA beside it does', async (_, data) => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const { exact } = await encode([image(busy(4, 3), 4, 3, 2, [pngChunk('sRGB', data), gamma]), image(busy(4, 3), 4, 3, 2, [srgb])]);
+    const { exact } = await encode([
+      image(busy(4, 3), 4, 3, 2, [pngChunk('sRGB', data), gamma]),
+      image(busy(4, 3), 4, 3, 2, [srgb])
+    ]);
 
     expect(exact).toEqual([false]);
-    expect(info).toHaveBeenCalledExactlyOnceWith("APNG: converting every frame to sRGB, because frame 2's colour chunks differ from frame 1's");
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      "APNG: converting every frame to sRGB, because frame 2's colour chunks differ from frame 1's"
+    );
   });
 
   test('an ICC profile overrides sRGB, so frames with both carry both', async () => {
-    const { apng, exact } = await encode([image(busy(4, 3), 4, 3, 2, [profile, srgb]), image(busy(4, 3), 4, 3, 2, [profile, srgb])]);
+    const { apng, exact } = await encode([
+      image(busy(4, 3), 4, 3, 2, [profile, srgb]),
+      image(busy(4, 3), 4, 3, 2, [profile, srgb])
+    ]);
 
     expect(colorChunksOf(apng)).toEqual(['iCCP', 'sRGB']);
     expect(exact).toEqual([true]);
   });
 
-  test('a frame whose header is broken rejects, naming APNG and the frame, with png.js\'s error as the cause', async () => {
+  test("a frame whose header is broken rejects, naming APNG and the frame, with png.js's error as the cause", async () => {
     const broken = Object.assign(new Blob([head(2, []).subarray(0, 20)]), { pixels: busy(4, 3), width: 4, height: 3 });
-    const error = await encodeApng({ frames: [image(busy(4, 3), 4, 3, 2), broken].map(img => ({ image: img, delay: 100 })), createWorker })
-      .catch(e => e);
+    const error = await encodeApng({
+      frames: [image(busy(4, 3), 4, 3, 2), broken].map(img => ({ image: img, delay: 100 })),
+      createWorker
+    }).catch(e => e);
 
     expect(error.message).toMatch(/^Could not read APNG frame 2: The PNG/);
     expect(error.message).toBe(`Could not read APNG frame 2: ${error.cause.message}`);
@@ -442,21 +587,28 @@ describe('encodeApng', () => {
   });
 
   test('a frame of another size rejects, naming it', async () => {
-    const frames = [image(solid(4, 3, [0, 0, 0, 255]), 4, 3), image(solid(4, 3, [9, 9, 9, 255]), 4, 3), image(solid(5, 3, [0, 0, 0, 255]), 5, 3)]
-      .map(img => ({ image: img, delay: 100 }));
+    const frames = [
+      image(solid(4, 3, [0, 0, 0, 255]), 4, 3),
+      image(solid(4, 3, [9, 9, 9, 255]), 4, 3),
+      image(solid(5, 3, [0, 0, 0, 255]), 5, 3)
+    ].map(img => ({ image: img, delay: 100 }));
 
-    await expect(encodeApng({ frames, createWorker })).rejects.toThrow("APNG frame 3 is 5x3, not the first frame's 4x3");
+    await expect(encodeApng({ frames, createWorker })).rejects.toThrow(
+      "APNG frame 3 is 5x3, not the first frame's 4x3"
+    );
   });
 
   test('a frame that fails rejects naming APNG and the frame', async () => {
     const failing = () => {
       const worker = new FakeWorker();
-      worker.postMessage = ({ index }) => setTimeout(() => worker.onmessage({ data: { index, error: 'EncodingError: no' } }));
+      worker.postMessage = ({ index }) =>
+        setTimeout(() => worker.onmessage({ data: { index, error: 'EncodingError: no' } }));
       return worker;
     };
 
-    await expect(encodeApng({ frames: [{ image: image(solid(1, 1, [0, 0, 0, 255]), 1, 1), delay: 1 }], createWorker: failing }))
-      .rejects.toThrow('Could not encode APNG frame 1: EncodingError: no');
+    await expect(
+      encodeApng({ frames: [{ image: image(solid(1, 1, [0, 0, 0, 255]), 1, 1), delay: 1 }], createWorker: failing })
+    ).rejects.toThrow('Could not encode APNG frame 1: EncodingError: no');
   });
 
   test('no frames rejects, giving no colour reason', async () => {
@@ -469,12 +621,29 @@ describe('encodeApng', () => {
 
 describe('probeApng refuses', () => {
   const twoFrames = async second => {
-    const first = await encodeApngFrame({ pixels: solid(2, 2, [1, 2, 3, 255]), previous: null, width: 2, height: 2, alpha: false });
+    const first = await encodeApngFrame({
+      pixels: solid(2, 2, [1, 2, 3, 255]),
+      previous: null,
+      width: 2,
+      height: 2,
+      alpha: false
+    });
 
-    return muxApng({ width: 2, height: 2, alpha: false, frames: [{ ...first, delay: 100 }, { ...first, ...second, delay: 100 }] });
+    return muxApng({
+      width: 2,
+      height: 2,
+      alpha: false,
+      frames: [
+        { ...first, delay: 100 },
+        { ...first, ...second, delay: 100 }
+      ]
+    });
   };
 
-  test.each([[10, 'compression 1'], [11, 'filter 1']])('an IHDR with byte %i set', async (byte, message) => {
+  test.each([
+    [10, 'compression 1'],
+    [11, 'filter 1']
+  ])('an IHDR with byte %i set', async (byte, message) => {
     const apng = Buffer.from(await twoFrames({}));
 
     apng[16 + byte] = 1;

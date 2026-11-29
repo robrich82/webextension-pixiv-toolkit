@@ -8,22 +8,23 @@ import NovelDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/NovelD
 let saved;
 let saveResponse;
 
-const createTask = options => NovelDownloadTask.create({
-  id: 'pixiv:illust:555',
-  url: 'https://www.pixiv.net/novel/show.php?id=555',
-  renameRule: '{id}_{title}',
-  includeDescription: false,
-  context: {
-    id: '555',
-    title: 'A Novel',
-    userName: 'Author',
+const createTask = options =>
+  NovelDownloadTask.create({
+    id: 'pixiv:illust:555',
     url: 'https://www.pixiv.net/novel/show.php?id=555',
-    coverUrl: 'https://i.pximg.net/c/cover.jpg',
-    description: 'About<br />it',
-    sections: ['First<br />page ', 'Second page']
-  },
-  ...options
-});
+    renameRule: '{id}_{title}',
+    includeDescription: false,
+    context: {
+      id: '555',
+      title: 'A Novel',
+      userName: 'Author',
+      url: 'https://www.pixiv.net/novel/show.php?id=555',
+      coverUrl: 'https://i.pximg.net/c/cover.jpg',
+      description: 'About<br />it',
+      sections: ['First<br />page ', 'Second page']
+    },
+    ...options
+  });
 
 const events = task => {
   const fired = [];
@@ -73,15 +74,16 @@ test('saves the novel as text, one part per paragraph block, under the rename ru
   await task.start();
 
   expect(saved.map(file => file.filename)).toEqual(['novels/555_A Novel.txt']);
-  expect(await saved[0].blob.text()).toBe([
-    'https://www.pixiv.net/novel/show.php?id=555',
-    'Author',
-    'A Novel',
-    'First\r\npage',
-    'Second page'
-  ].join('\r\n\r\n'));
+  expect(await saved[0].blob.text()).toBe(
+    ['https://www.pixiv.net/novel/show.php?id=555', 'Author', 'A Novel', 'First\r\npage', 'Second page'].join(
+      '\r\n\r\n'
+    )
+  );
   expect(saved[0].blob.type).toBe('text/plain');
-  expect(fired).toEqual([['start', task.DOWNLOADING_STATE], ['complete', task.COMPLETE_STATE]]);
+  expect(fired).toEqual([
+    ['start', task.DOWNLOADING_STATE],
+    ['complete', task.COMPLETE_STATE]
+  ]);
   expect(task.toJson()).toMatchObject({ type: 'PIXIV_NOVEL', state: task.COMPLETE_STATE, progress: 1, downloadId: 1 });
   expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(saved[0].url);
   browser._fake.finishDownload(1);
@@ -125,7 +127,10 @@ test('a save the background could not make fails the task', async () => {
 
   expect(task.isFailure()).toBe(true);
   expect(task.lastError).toEqual(new Error('Could not save "novels/555_A Novel.txt"'));
-  expect(fired).toEqual([['start', task.DOWNLOADING_STATE], ['failure', task.FAILURE_STATE]]);
+  expect(fired).toEqual([
+    ['start', task.DOWNLOADING_STATE],
+    ['failure', task.FAILURE_STATE]
+  ]);
   expect(console.error).toHaveBeenCalledWith('Could not save novel pixiv:illust:555', task.lastError);
   expect(URL.revokeObjectURL).toHaveBeenCalledWith(saved[0].url);
 });

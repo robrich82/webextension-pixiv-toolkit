@@ -1,7 +1,14 @@
 import { mountOption } from '../helpers/mountOptionComponent';
 import DownloadTask from '@/options_page/components/DownloadTask.vue';
 
-const task = overrides => ({ id: '1', title: 'Title', url: 'https://www.pixiv.net/artworks/1', progress: 0.5, state: 2, ...overrides });
+const task = overrides => ({
+  id: '1',
+  title: 'Title',
+  url: 'https://www.pixiv.net/artworks/1',
+  progress: 0.5,
+  state: 2,
+  ...overrides
+});
 
 describe('DownloadTask', () => {
   test('shows the title, link, tag and actions slot', () => {
@@ -91,6 +98,10 @@ describe('DownloadTask', () => {
   });
 
   test('is Untagged without a tag', () => {
-    expect(mountOption(DownloadTask, { props: { data: task() } }).find('.download-task__type-tag').text()).toBe('Untagged');
+    expect(
+      mountOption(DownloadTask, { props: { data: task() } })
+        .find('.download-task__type-tag')
+        .text()
+    ).toBe('Untagged');
   });
 });

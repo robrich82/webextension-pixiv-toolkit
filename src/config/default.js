@@ -5,7 +5,9 @@
  * @LastEditTime: 2024-09-08 11:40:47
  */
 //@ts-check
-export default Object.assign({}, {
+export default Object.assign(
+  {},
+  {
     version: '6.0.0',
     enableExtend: false,
     enableWhenUnderSeconds: 1,
@@ -316,5 +318,6 @@ export default Object.assign({}, {
      * @since 5.5.3
      * @deprecated since version 6.0.0
      */
-    pixivComicImageRenameFormat: '{id}_{title}_p{pageNum}',
-  });
+    pixivComicImageRenameFormat: '{id}_{title}_p{pageNum}'
+  }
+);

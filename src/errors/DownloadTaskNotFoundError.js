@@ -1,4 +1,4 @@
-import RuntimeError from "./RuntimeError";
+import RuntimeError from './RuntimeError';
 
 export default class DownloadTaskNotFoundError extends RuntimeError {
   constructor(message = 'Download task not found') {

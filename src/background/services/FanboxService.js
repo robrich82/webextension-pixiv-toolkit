@@ -1,4 +1,4 @@
-import AbstractService from "./AbstractService";
+import AbstractService from './AbstractService';
 
 /**
  * @class Fanbox service
@@ -44,8 +44,8 @@ class FanboxService extends AbstractService {
         method: 'GET',
         credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
-        },
+          'Content-Type': 'application/json'
+        }
       });
 
       if (!response.ok) {

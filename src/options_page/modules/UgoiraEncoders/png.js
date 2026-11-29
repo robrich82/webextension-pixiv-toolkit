@@ -15,7 +15,15 @@ const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 const DEPTHS = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
 
 /** Adam7's passes: x and y of the first pixel, then the step between pixels. */
-const ADAM7 = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
+const ADAM7 = [
+  [0, 0, 8, 8],
+  [4, 0, 8, 8],
+  [0, 4, 4, 8],
+  [2, 0, 4, 4],
+  [0, 2, 2, 4],
+  [1, 0, 2, 2],
+  [0, 1, 1, 2]
+];
 
 /** The most pixels decodePng takes on, bounding its memory; the browser decodes anything bigger. */
 export const MAX_PIXELS = 4096 * 4096;
@@ -74,10 +82,14 @@ function validTransparency(ihdr, data, palette) {
   const [depth, colorType] = ihdr.subarray(8, 10);
 
   switch (colorType) {
-    case 0: return data.length === 2;
-    case 2: return data.length === 6;
-    case 3: return Boolean(palette) && data.length > 0 && data.length <= Math.min(palette.length / 3, 1 << depth);
-    default: return false;
+    case 0:
+      return data.length === 2;
+    case 2:
+      return data.length === 6;
+    case 3:
+      return Boolean(palette) && data.length > 0 && data.length <= Math.min(palette.length / 3, 1 << depth);
+    default:
+      return false;
   }
 }
 
@@ -90,24 +102,28 @@ function validTransparency(ihdr, data, palette) {
  */
 function readChunks(bytes, until) {
   const found = { ihdr: undefined, palette: undefined, transparency: undefined, idat: [], colorChunks: [] };
-  const stopped = eachChunk(bytes, (type, data) => {
-    if (type === 'IHDR') {
-      found.ihdr ??= data;
-    } else if (type === 'PLTE') {
-      if (found.palette) {
-        throw new Error('The PNG has a second PLTE chunk');
+  const stopped = eachChunk(
+    bytes,
+    (type, data) => {
+      if (type === 'IHDR') {
+        found.ihdr ??= data;
+      } else if (type === 'PLTE') {
+        if (found.palette) {
+          throw new Error('The PNG has a second PLTE chunk');
+        }
+        found.palette = data;
+      } else if (type === 'tRNS') {
+        if (!found.transparency && found.ihdr?.length === 13 && validTransparency(found.ihdr, data, found.palette)) {
+          found.transparency = data;
+        }
+      } else if (type === 'IDAT') {
+        found.idat.push(data);
+      } else if (COLOR_CHUNKS.includes(type) && !found.palette) {
+        found.colorChunks.push({ type, data: data.slice() });
       }
-      found.palette = data;
-    } else if (type === 'tRNS') {
-      if (!found.transparency && found.ihdr?.length === 13 && validTransparency(found.ihdr, data, found.palette)) {
-        found.transparency = data;
-      }
-    } else if (type === 'IDAT') {
-      found.idat.push(data);
-    } else if (COLOR_CHUNKS.includes(type) && !found.palette) {
-      found.colorChunks.push({ type, data: data.slice() });
-    }
-  }, type => until(type, found));
+    },
+    type => until(type, found)
+  );
 
   return { ...found, stopped };
 }
@@ -189,10 +205,14 @@ async function inflate(parts, length) {
     try {
       data = inflateLeniently(new Uint8Array(await new Blob(parts).arrayBuffer()), length);
     } catch (fallbackError) {
-      throw new Error(`The PNG's image data won't inflate: ${refused} (fflate: ${fallbackError.message})`, { cause: error });
+      throw new Error(`The PNG's image data won't inflate: ${refused} (fflate: ${fallbackError.message})`, {
+        cause: error
+      });
     }
     if (data.length < length) {
-      throw new Error(`The PNG's image data won't inflate: ${refused} (fflate: ${data.length} of ${length} bytes)`, { cause: error });
+      throw new Error(`The PNG's image data won't inflate: ${refused} (fflate: ${data.length} of ${length} bytes)`, {
+        cause: error
+      });
     }
 
     return { data, refused };
@@ -345,7 +365,10 @@ export async function decodePng(bytes) {
     throw new Error('Not a PNG');
   }
 
-  const { ihdr, palette, transparency, idat } = readChunks(bytes, (type, found) => found.idat.length > 0 && type !== 'IDAT');
+  const { ihdr, palette, transparency, idat } = readChunks(
+    bytes,
+    (type, found) => found.idat.length > 0 && type !== 'IDAT'
+  );
 
   checkIhdr(ihdr);
 
@@ -355,8 +378,10 @@ export async function decodePng(bytes) {
   const [depth, colorType, compression, filterMethod, interlace] = ihdr.subarray(8, 13);
 
   if (!width || !height || !DEPTHS[colorType]?.includes(depth) || compression || filterMethod || interlace > 1) {
-    throw new Error(`The PNG's IHDR is not one PNG allows: ${width}x${height}, depth ${depth}, ` +
-      `colour type ${colorType}, compression ${compression}, filter ${filterMethod}, interlace ${interlace}`);
+    throw new Error(
+      `The PNG's IHDR is not one PNG allows: ${width}x${height}, depth ${depth}, ` +
+        `colour type ${colorType}, compression ${compression}, filter ${filterMethod}, interlace ${interlace}`
+    );
   }
   if (width * height > MAX_PIXELS) {
     throw new Error(`The PNG is ${width}x${height}, more than the ${MAX_PIXELS} pixels decoded here`);
@@ -370,17 +395,19 @@ export async function decodePng(bytes) {
 
   const bitsPerPixel = CHANNELS[colorType] * depth;
   const bpp = Math.max(1, bitsPerPixel >> 3);
-  const passes = (interlace ? ADAM7 : [[0, 0, 1, 1]]).map(([x0, y0, dx, dy]) => {
-    const passWidth = Math.max(0, Math.ceil((width - x0) / dx));
-    const passHeight = Math.max(0, Math.ceil((height - y0) / dy));
+  const passes = (interlace ? ADAM7 : [[0, 0, 1, 1]])
+    .map(([x0, y0, dx, dy]) => {
+      const passWidth = Math.max(0, Math.ceil((width - x0) / dx));
+      const passHeight = Math.max(0, Math.ceil((height - y0) / dy));
 
-    return { x0, y0, dx, dy, passWidth, passHeight, rowBytes: Math.ceil(passWidth * bitsPerPixel / 8) };
-  }).filter(pass => pass.passWidth && pass.passHeight);
+      return { x0, y0, dx, dy, passWidth, passHeight, rowBytes: Math.ceil((passWidth * bitsPerPixel) / 8) };
+    })
+    .filter(pass => pass.passWidth && pass.passHeight);
   const length = passes.reduce((sum, pass) => sum + pass.passHeight * (pass.rowBytes + 1), 0);
   const { data, refused } = await inflate(idat, length);
 
   if (data.length < length) {
-    throw new Error('The PNG\'s image data is too short');
+    throw new Error("The PNG's image data is too short");
   }
 
   const pixels = new Uint8Array(width * height * 4);
@@ -389,8 +416,11 @@ export async function decodePng(bytes) {
     writePasses(data, passes, { width, bpp, colorType, depth, palette, transparency, pixels });
   } catch (error) {
     // The browser's refusal may be the better clue to what broke the image data.
-    throw refused ? new Error(`${error.message} (fflate inflated the image data, as the browser refused it: ${refused})`,
-      { cause: error }) : error;
+    throw refused
+      ? new Error(`${error.message} (fflate inflated the image data, as the browser refused it: ${refused})`, {
+          cause: error
+        })
+      : error;
   }
 
   return refused ? { pixels, width, height, refused } : { pixels, width, height };
@@ -458,7 +488,7 @@ function scaleTo8(depth) {
 
   const max = (1 << depth) - 1;
 
-  return value => value * 255 / max;
+  return value => (value * 255) / max;
 }
 
 /**
@@ -470,48 +500,57 @@ function pixelWriter({ colorType, depth, palette, transparency, pixels }) {
   const to8 = scaleTo8(depth);
   const max = (1 << depth) - 1;
   // tRNS for grey or RGB names one colour, in samples, that is fully transparent.
-  const key = transparency && (colorType === 0 || colorType === 2) ?
-    Array.from({ length: CHANNELS[colorType] }, (_, i) => ((transparency[i * 2] << 8) | transparency[i * 2 + 1]) & max) :
-    null;
+  const key =
+    transparency && (colorType === 0 || colorType === 2)
+      ? Array.from(
+          { length: CHANNELS[colorType] },
+          (_, i) => ((transparency[i * 2] << 8) | transparency[i * 2 + 1]) & max
+        )
+      : null;
 
   switch (colorType) {
-    case 0: return (rows, row, x, to) => {
-      const grey = sample(rows, row, x);
-      const value = to8(grey);
+    case 0:
+      return (rows, row, x, to) => {
+        const grey = sample(rows, row, x);
+        const value = to8(grey);
 
-      pixels[to] = pixels[to + 1] = pixels[to + 2] = value;
-      pixels[to + 3] = key && grey === key[0] ? 0 : 255;
-    };
-    case 2: return (rows, row, x, to) => {
-      const r = sample(rows, row, x * 3);
-      const g = sample(rows, row, x * 3 + 1);
-      const b = sample(rows, row, x * 3 + 2);
+        pixels[to] = pixels[to + 1] = pixels[to + 2] = value;
+        pixels[to + 3] = key && grey === key[0] ? 0 : 255;
+      };
+    case 2:
+      return (rows, row, x, to) => {
+        const r = sample(rows, row, x * 3);
+        const g = sample(rows, row, x * 3 + 1);
+        const b = sample(rows, row, x * 3 + 2);
 
-      pixels[to] = to8(r);
-      pixels[to + 1] = to8(g);
-      pixels[to + 2] = to8(b);
-      pixels[to + 3] = key && r === key[0] && g === key[1] && b === key[2] ? 0 : 255;
-    };
-    case 3: return (rows, row, x, to) => {
-      const index = sample(rows, row, x);
+        pixels[to] = to8(r);
+        pixels[to + 1] = to8(g);
+        pixels[to + 2] = to8(b);
+        pixels[to + 3] = key && r === key[0] && g === key[1] && b === key[2] ? 0 : 255;
+      };
+    case 3:
+      return (rows, row, x, to) => {
+        const index = sample(rows, row, x);
 
-      if (index * 3 + 2 >= palette.length) {
-        throw new Error(`The PNG uses colour ${index} of a palette of ${palette.length / 3}`);
-      }
+        if (index * 3 + 2 >= palette.length) {
+          throw new Error(`The PNG uses colour ${index} of a palette of ${palette.length / 3}`);
+        }
 
-      pixels[to] = palette[index * 3];
-      pixels[to + 1] = palette[index * 3 + 1];
-      pixels[to + 2] = palette[index * 3 + 2];
-      pixels[to + 3] = transparency && index < transparency.length ? transparency[index] : 255;
-    };
-    case 4: return (rows, row, x, to) => {
-      pixels[to] = pixels[to + 1] = pixels[to + 2] = to8(sample(rows, row, x * 2));
-      pixels[to + 3] = to8(sample(rows, row, x * 2 + 1));
-    };
-    default: return (rows, row, x, to) => {
-      for (let i = 0; i < 4; i++) {
-        pixels[to + i] = to8(sample(rows, row, x * 4 + i));
-      }
-    };
+        pixels[to] = palette[index * 3];
+        pixels[to + 1] = palette[index * 3 + 1];
+        pixels[to + 2] = palette[index * 3 + 2];
+        pixels[to + 3] = transparency && index < transparency.length ? transparency[index] : 255;
+      };
+    case 4:
+      return (rows, row, x, to) => {
+        pixels[to] = pixels[to + 1] = pixels[to + 2] = to8(sample(rows, row, x * 2));
+        pixels[to + 3] = to8(sample(rows, row, x * 2 + 1));
+      };
+    default:
+      return (rows, row, x, to) => {
+        for (let i = 0; i < 4; i++) {
+          pixels[to + i] = to8(sample(rows, row, x * 4 + i));
+        }
+      };
   }
 }

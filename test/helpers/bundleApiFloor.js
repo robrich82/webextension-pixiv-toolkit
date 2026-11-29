@@ -39,9 +39,15 @@ const JS_APIS = [
   ['javascript.builtins.RegExp.escape', /\bRegExp\.escape\b/],
   // Vite lowers a /…/v literal to this, which throws below Chrome 112 / Firefox 116.
   ['javascript.builtins.RegExp.unicodeSets', /\bRegExp\([^;]{0,1000}?,\s*(["'`])[dgimsuy]*v[dgimsuy]*\1\s*\)/],
-  ['javascript.builtins.Set.union', /\.(union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\(/],
+  [
+    'javascript.builtins.Set.union',
+    /\.(union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\(/
+  ],
   ['javascript.builtins.String.isWellFormed', /\.(isWellFormed|toWellFormed)\(/],
-  ['javascript.builtins.Uint8Array.fromBase64', /\bUint8Array\.from(Base64|Hex)\b|\.(toBase64|setFromBase64|setFromHex)\(/],
+  [
+    'javascript.builtins.Uint8Array.fromBase64',
+    /\bUint8Array\.from(Base64|Hex)\b|\.(toBase64|setFromBase64|setFromHex)\(/
+  ],
   // Web-API instance methods, picked for names no other code is likely to call.
   ['api.Document.caretPositionFromPoint', /\.caretPositionFromPoint\(/],
   ['api.Document.startViewTransition', /\.startViewTransition\(/],
@@ -60,9 +66,11 @@ const JS_APIS = [
   // A selector passed to querySelector(): one unsupported part makes it throw.
   ['css.selectors.has', /:has\(/],
   // Web-API statics such as `URL.canParse` and `AbortSignal.any`.
-  ...Object.entries(bcd.api).flatMap(([name, members]) => Object.keys(members)
-    .filter(member => member.endsWith('_static'))
-    .map(member => [`api.${name}.${member}`, new RegExp(`\\b${name}\\.${member.slice(0, -'_static'.length)}\\b`)]))
+  ...Object.entries(bcd.api).flatMap(([name, members]) =>
+    Object.keys(members)
+      .filter(member => member.endsWith('_static'))
+      .map(member => [`api.${name}.${member}`, new RegExp(`\\b${name}\\.${member.slice(0, -'_static'.length)}\\b`)])
+  )
 ];
 
 // Properties an older browser just ignores (text-wrap, interpolate-size) aren't listed.
@@ -96,7 +104,8 @@ export function versionAdded(feature, browser) {
   }
 
   const callable = feature.startsWith('api.');
-  const statements = [].concat(compatData.support[browser] ?? [])
+  const statements = []
+    .concat(compatData.support[browser] ?? [])
     .filter(s => !s.flags && !s.prefix && !s.alternative_name && (callable || !s.partial_implementation));
   let added = statements.find(s => !s.version_removed)?.version_added;
 
@@ -112,7 +121,8 @@ export function versionAdded(feature, browser) {
 }
 
 function filesIn(dir, pattern) {
-  return fs.readdirSync(dir, { recursive: true })
+  return fs
+    .readdirSync(dir, { recursive: true })
     .filter(file => pattern.test(file))
     .map(file => file.split(path.sep).join('/'));
 }
@@ -125,11 +135,17 @@ function filesIn(dir, pattern) {
 export function newerApiUses(out, { browser, floor, guarded = [] }) {
   const found = [];
 
-  for (const [files, apis] of [[SCRIPT, JS_APIS], [/\.css$/, CSS_APIS]]) {
+  for (const [files, apis] of [
+    [SCRIPT, JS_APIS],
+    [/\.css$/, CSS_APIS]
+  ]) {
     const newer = apis.filter(([feature]) => versionAdded(feature, browser) > floor);
 
     for (const file of filesIn(out, files)) {
-      const content = guarded.reduce((text, pattern) => text.replace(pattern, ''), fs.readFileSync(path.join(out, file), 'utf8'));
+      const content = guarded.reduce(
+        (text, pattern) => text.replace(pattern, ''),
+        fs.readFileSync(path.join(out, file), 'utf8')
+      );
 
       for (const [feature, pattern] of newer) {
         if (pattern.test(content)) {
@@ -167,8 +183,12 @@ export async function compatReports(out, { browser, floor }) {
   });
   const results = await eslint.lintFiles(['**/*.{js,mjs,cjs}']);
 
-  return results.flatMap(result => result.messages
-    // A parse error is fatal and has no ruleId. Report it, since it hides the file.
-    .filter(message => message.fatal || message.ruleId === 'compat/compat')
-    .map(message => `${path.relative(out, result.filePath).split(path.sep).join('/')}:${message.line} ${message.message}`));
+  return results.flatMap(result =>
+    result.messages
+      // A parse error is fatal and has no ruleId. Report it, since it hides the file.
+      .filter(message => message.fatal || message.ruleId === 'compat/compat')
+      .map(
+        message => `${path.relative(out, result.filePath).split(path.sep).join('/')}:${message.line} ${message.message}`
+      )
+  );
 }

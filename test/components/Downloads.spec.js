@@ -9,12 +9,19 @@ vi.mock('@/options_page/DownloadsApplication', () => ({ app: () => ({ getService
 
 // Downloads reads openedTabId/openedWindowId off $root, which in a test is the
 // test-utils host. The $parent guard keeps them off Downloads' own same-named computeds.
-const mountDownloads = ({ openedTabId = 0, openedWindowId = 0 } = {}, mount = shallowMountOption) => mount(Downloads, {
-  global: {
-    mixins: [{ data() { return this.$parent ? {} : { openedTabId, openedWindowId }; } }],
-    stubs: { supports: true, 'download-manager': true }
-  }
-});
+const mountDownloads = ({ openedTabId = 0, openedWindowId = 0 } = {}, mount = shallowMountOption) =>
+  mount(Downloads, {
+    global: {
+      mixins: [
+        {
+          data() {
+            return this.$parent ? {} : { openedTabId, openedWindowId };
+          }
+        }
+      ],
+      stubs: { supports: true, 'download-manager': true }
+    }
+  });
 
 describe('Downloads', () => {
   beforeEach(() => {
@@ -75,7 +82,10 @@ describe('Downloads', () => {
     // A real mount: v-list-item declares onClick as a prop, which a stub stringifies.
     const wrapper = mountDownloads({}, mountOption);
 
-    await wrapper.findAll('.v-list-item').find(item => item.text().includes('_settings.message')).trigger('click');
+    await wrapper
+      .findAll('.v-list-item')
+      .find(item => item.text().includes('_settings.message'))
+      .trigger('click');
 
     expect(open).toHaveBeenCalledWith(expect.stringMatching(/options_page\/index\.html$/), '_blank');
   });

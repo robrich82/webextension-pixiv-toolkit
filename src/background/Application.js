@@ -29,7 +29,7 @@ class Application {
    */
   constructor() {
     if (Application.instance) {
-      throw new RuntimeError('There\'s already a application instance.');
+      throw new RuntimeError("There's already a application instance.");
     }
 
     this.serviceContainer = new Map();
@@ -42,7 +42,7 @@ class Application {
    */
   static app() {
     if (!Application.instance) {
-      throw new RuntimeError('There isn\'t application instance, Application::createApp need to be called first.')
+      throw new RuntimeError("There isn't application instance, Application::createApp need to be called first.");
     }
 
     return Application.instance;
@@ -53,7 +53,7 @@ class Application {
    * @returns {Application}
    */
   static createApp() {
-    return Application.instance = new Application();
+    return (Application.instance = new Application());
   }
 
   /**
@@ -66,9 +66,7 @@ class Application {
       return this.serviceContainer.get(serviceName);
     }
 
-    this.serviceContainer.set(
-      serviceName, ServiceProvider.createService(serviceName, this)
-    );
+    this.serviceContainer.set(serviceName, ServiceProvider.createService(serviceName, this));
 
     return this.serviceContainer.get(serviceName);
   }
@@ -96,8 +94,7 @@ class Application {
     this.getService('Download');
   }
 
-  onBooted() {
-  }
+  onBooted() {}
 
   /**
    * Fired when a connection is made from either an extension process or a

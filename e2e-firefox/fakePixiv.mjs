@@ -22,11 +22,27 @@ function makeCertificate() {
 
   try {
     // stderr is kept so a missing or too-old openssl (`-addext` needs 1.1.1) says why.
-    execFileSync('openssl', [
-      'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-      '-subj', '/CN=pixiv e2e', '-addext', `subjectAltName=${HOSTS.map(host => `DNS:${host}`).join(',')}`,
-      '-keyout', key, '-out', cert
-    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-days',
+        '1',
+        '-subj',
+        '/CN=pixiv e2e',
+        '-addext',
+        `subjectAltName=${HOSTS.map(host => `DNS:${host}`).join(',')}`,
+        '-keyout',
+        key,
+        '-out',
+        cert
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe'] }
+    );
 
     return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
   } finally {
@@ -105,10 +121,11 @@ export async function startFakePixiv(routes) {
     port: proxy.address().port,
     requests,
     refused,
-    close: () => new Promise(resolve => {
-      tunnels.forEach(socket => socket.destroy());
-      proxy.closeAllConnections();
-      proxy.close(() => resolve());
-    })
+    close: () =>
+      new Promise(resolve => {
+        tunnels.forEach(socket => socket.destroy());
+        proxy.closeAllConnections();
+        proxy.close(() => resolve());
+      })
   };
 }

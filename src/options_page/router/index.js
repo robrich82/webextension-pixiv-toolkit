@@ -1,5 +1,5 @@
-import Options from '@@/components/Options'
-import { createRouter, createWebHashHistory } from 'vue-router'
+import Options from '@@/components/Options';
+import { createRouter, createWebHashHistory } from 'vue-router';
 import Sponsors from '@@/components/Sponsors';
 import ThirdParty from '@@/components/ThirdParty';
 
@@ -9,27 +9,32 @@ export default createRouter({
     {
       path: '/',
       name: 'Options',
-      component: Options,
-    }, {
+      component: Options
+    },
+    {
       path: '/history',
       name: 'History',
       component: () => import('@@/components/History')
-    }, {
+    },
+    {
       path: '/third_party',
       name: 'ThirdParty',
       component: ThirdParty
-    }, {
+    },
+    {
       path: '/sponsors',
       name: 'Sponsors',
       component: Sponsors
-    }, {
+    },
+    {
       path: '/change_logs',
       name: 'ChangeLogs',
       component: () => import('@@/components/ChangeLogs')
-    }, {
+    },
+    {
       path: '/diagnosis_messages',
       name: 'DiagnosisMessages',
       component: () => import('@@/components/DiagnosisMessages')
     }
   ]
-})
+});

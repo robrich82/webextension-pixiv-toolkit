@@ -207,7 +207,15 @@ cache, which is off unless `VP_REMOTE_CACHE`, `VP_REMOTE_CACHE_URL` or a
 `lint` block in `vite.config.mjs`, with Oxlint's default rules plus the
 exceptions commented there. Every warning fails it, locally and in CI's `lint`
 job. It skips what any `.gitignore` lists, so `scripts/ciChanges.mjs` runs
-`lint` for a `.gitignore` change. Formatting is off (`check: { fmt: false }`).
+`lint` for a `.gitignore` change.
+
+`vp check` also fails on any file Oxfmt would reformat, and `mise run fmt`
+(`vp fmt`) rewrites them. The `fmt` block in `vite.config.mjs` keeps the
+existing style (single quotes, no trailing commas, 120 columns) and formats code
+only; its `ignorePatterns` list what it skips. Indentation and line endings come
+from `.editorconfig`, so `scripts/ciChanges.mjs` runs `lint` for a change to it.
+`git blame --ignore-revs-file .git-blame-ignore-revs` skips the reformat commit,
+as GitHub's blame does on its own.
 
 `eslint` and `eslint-plugin-compat` are not a source linter. They drive the
 bundle API floor check (`test/helpers/bundleApiFloor.js`) over the built

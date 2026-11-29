@@ -36,7 +36,9 @@ export async function restoreDatabases(databases = fixture.databases) {
       Object.entries(dump.stores).forEach(([name, { keyPath, autoIncrement, indexes }]) => {
         const store = open.result.createObjectStore(name, { keyPath, autoIncrement });
 
-        indexes.forEach(index => store.createIndex(index.name, index.keyPath, { unique: index.unique, multiEntry: index.multiEntry }));
+        indexes.forEach(index =>
+          store.createIndex(index.name, index.keyPath, { unique: index.unique, multiEntry: index.multiEntry })
+        );
       });
     };
 
@@ -65,7 +67,9 @@ export async function restoreDatabases(databases = fixture.databases) {
  * @param {Array<{ _id: string }>} docs
  */
 export async function writeStore(docs) {
-  const stores = Object.fromEntries(Object.entries(storeDump.stores).map(([name, store]) => [name, { ...store, records: [] }]));
+  const stores = Object.fromEntries(
+    Object.entries(storeDump.stores).map(([name, store]) => [name, { ...store, records: [] }])
+  );
 
   docs.forEach(({ _id, _deleted, ...body }, i) => {
     const seq = i + 1;
@@ -73,16 +77,28 @@ export async function writeStore(docs) {
     const metadata = {
       id: _id,
       rev,
-      rev_tree: [{ pos: 1, ids: [rev.slice(2), _deleted ? { status: 'available', deleted: true } : { status: 'available' }, []] }],
+      rev_tree: [
+        { pos: 1, ids: [rev.slice(2), _deleted ? { status: 'available', deleted: true } : { status: 'available' }, []] }
+      ],
       winningRev: rev,
       deleted: !!_deleted,
       seq
     };
 
-    stores['document-store'].records.push([_id, {
-      data: JSON.stringify(metadata), winningRev: rev, deletedOrLocal: _deleted ? '1' : '0', seq, id: _id
-    }]);
-    stores['by-sequence'].records.push([seq, { ...(_deleted ? { _deleted: true } : body), _doc_id_rev: `${_id}::${rev}` }]);
+    stores['document-store'].records.push([
+      _id,
+      {
+        data: JSON.stringify(metadata),
+        winningRev: rev,
+        deletedOrLocal: _deleted ? '1' : '0',
+        seq,
+        id: _id
+      }
+    ]);
+    stores['by-sequence'].records.push([
+      seq,
+      { ...(_deleted ? { _deleted: true } : body), _doc_id_rev: `${_id}::${rev}` }
+    ]);
   });
 
   await restoreDatabases([{ name: STORE, version: storeDump.version, stores }]);

@@ -20,7 +20,8 @@
       </v-list-item>
     </v-list>
 
-    <rename-dialog v-model:show="showRenameDialog"
+    <rename-dialog
+      v-model:show="showRenameDialog"
       v-model="renameRule"
       :title="tl('_novel_rename_rule')"
       :metas="renameMetas"
@@ -34,7 +35,7 @@ import RenameDialog from '@@/components/options/RenameDialog';
 
 export default {
   components: {
-    'rename-dialog': RenameDialog,
+    'rename-dialog': RenameDialog
   },
 
   data() {
@@ -45,8 +46,8 @@ export default {
 
       renameRule: '',
 
-      novelIncludeDescription: false,
-    }
+      novelIncludeDescription: false
+    };
   },
 
   created() {
@@ -55,44 +56,44 @@ export default {
 
     this.renameMetas = [
       {
-        title: this.tl("id"),
-        holder: "{id}"
+        title: this.tl('id'),
+        holder: '{id}'
       },
       {
-        title: this.tl("title"),
-        holder: "{title}"
+        title: this.tl('title'),
+        holder: '{title}'
       },
       {
-        title: this.tl("_author"),
-        holder: "{author}"
+        title: this.tl('_author'),
+        holder: '{author}'
       },
       {
-        title: this.tl("_author_id"),
-        holder: "{authorId}"
+        title: this.tl('_author_id'),
+        holder: '{authorId}'
       },
       {
-        title: this.tl("_year"),
-        holder: "{year}"
+        title: this.tl('_year'),
+        holder: '{year}'
       },
       {
-        title: this.tl("_month"),
-        holder: "{month}"
+        title: this.tl('_month'),
+        holder: '{month}'
       },
       {
-        title: this.tl("_day"),
-        holder: "{day}"
+        title: this.tl('_day'),
+        holder: '{day}'
       },
       {
-        title: this.tl("_series_id"),
-        holder: "{seriesId}"
+        title: this.tl('_series_id'),
+        holder: '{seriesId}'
       },
       {
-        title: this.tl("_series_title"),
-        holder: "{seriesTitle}"
+        title: this.tl('_series_title'),
+        holder: '{seriesTitle}'
       },
       {
-        title: this.tl("_series_order"),
-        holder: "{seriesOrder}"
+        title: this.tl('_series_order'),
+        holder: '{seriesOrder}'
       }
     ];
   },
@@ -117,7 +118,7 @@ export default {
           novelIncludeDescription: !!val
         });
       }
-    },
+    }
   },
 
   methods: {
@@ -125,5 +126,5 @@ export default {
       this.showRenameDialog = true;
     }
   }
-}
+};
 </script>

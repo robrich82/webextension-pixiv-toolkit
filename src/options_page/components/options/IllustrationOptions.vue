@@ -25,11 +25,12 @@
         <template #title>{{ tl('_page_number_start_with_1') }}</template>
         <template #subtitle>{{ tl('_page_number_start_with_1_otherwise_start_with_0') }}</template>
         <template #append>
-          <v-select :items="pageNumberStartWithOneOptions"
+          <v-select
+            :items="pageNumberStartWithOneOptions"
             item-title="text"
             item-value="value"
             v-model="pageNumberStartWithOne"
-            style="width:220px;"
+            style="width: 220px"
           ></v-select>
         </template>
       </v-list-item>
@@ -38,24 +39,27 @@
         <template #title>{{ tl('_the_length_of_page_number') }}</template>
         <template #subtitle>{{ tl('_zeros_will_be_filled_at_the_beginning_of_page_number') }}</template>
         <template #append>
-          <v-select :items="pageNumberLengthOptions"
+          <v-select
+            :items="pageNumberLengthOptions"
             item-title="text"
             item-value="value"
             v-model="pageNumberLength"
-            style="width:220px;"
+            style="width: 220px"
           ></v-select>
         </template>
       </v-list-item>
     </v-list>
 
-    <rename-dialog v-model:show="showRenameDialog"
+    <rename-dialog
+      v-model:show="showRenameDialog"
       v-model="renameRule"
       :title="tl('_rename_illustration')"
       :metas="renameMetas"
       :default-value="defaultRenameRule"
     ></rename-dialog>
 
-    <rename-dialog v-model:show="showRenameImageDialog"
+    <rename-dialog
+      v-model:show="showRenameImageDialog"
       v-model="renameImageRule"
       :title="tl('_rename_illustration_image')"
       :metas="renameImageMetas"
@@ -70,7 +74,7 @@ import RenameDialog from '@@/components/options/RenameDialog';
 
 export default {
   components: {
-    'rename-dialog': RenameDialog,
+    'rename-dialog': RenameDialog
   },
 
   data() {
@@ -79,57 +83,68 @@ export default {
 
       defaultRenameRule: '{id}_{title}',
 
-      renameRule: "",
+      renameRule: '',
 
       showRenameImageDialog: false,
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      renameImageRule: "",
+      renameImageRule: '',
 
       pageNumberStartWithOne: -2,
 
       pageNumberLength: 0,
 
-      location: '',
+      location: ''
     };
   },
 
   computed: {
     pageNumberLengthOptions() {
-      return [{
-        text: this.tl('_disable'),
-        value: 0,
-      }, {
-        text: this.tl('_dynamic'),
-        value: -1,
-      }, {
-        text: '2',
-        value: 2
-      }, {
-        text: '3',
-        value: 3
-      }, {
-        text: '4',
-        value: 4
-      }, {
-        text: this.tl('_global_setting'),
-        value: -2
-      }];
+      return [
+        {
+          text: this.tl('_disable'),
+          value: 0
+        },
+        {
+          text: this.tl('_dynamic'),
+          value: -1
+        },
+        {
+          text: '2',
+          value: 2
+        },
+        {
+          text: '3',
+          value: 3
+        },
+        {
+          text: '4',
+          value: 4
+        },
+        {
+          text: this.tl('_global_setting'),
+          value: -2
+        }
+      ];
     },
 
     pageNumberStartWithOneOptions() {
-      return [{
-        text: this.tl('_enable'),
-        value: 1,
-      }, {
-        text: this.tl('_disable'),
-        value: 0,
-      }, {
-        text: this.tl('_global_setting'),
-        value: -2
-      }]
-    },
+      return [
+        {
+          text: this.tl('_enable'),
+          value: 1
+        },
+        {
+          text: this.tl('_disable'),
+          value: 0
+        },
+        {
+          text: this.tl('_global_setting'),
+          value: -2
+        }
+      ];
+    }
   },
 
   watch: {
@@ -139,7 +154,7 @@ export default {
       }
 
       browser.storage.local.set({
-        illustRenameRule: val,
+        illustRenameRule: val
       });
     },
 
@@ -149,8 +164,8 @@ export default {
       }
 
       browser.storage.local.set({
-        illustRenameImageRule: val,
-      })
+        illustRenameImageRule: val
+      });
     },
 
     pageNumberStartWithOne(val) {
@@ -169,7 +184,7 @@ export default {
       browser.storage.local.set({
         illustrationRelativeLocation: val
       });
-    },
+    }
   },
 
   created() {
@@ -181,39 +196,39 @@ export default {
 
     this.renameMetas = [
       {
-        title: this.tl("_id"),
-        holder: "{id}"
+        title: this.tl('_id'),
+        holder: '{id}'
       },
       {
-        title: this.tl("_author_id"),
-        holder: "{authorId}"
+        title: this.tl('_author_id'),
+        holder: '{authorId}'
       },
       {
-        title: this.tl("_title"),
+        title: this.tl('_title'),
         holder: '{title}'
       },
       {
-        title: this.tl("_author"),
+        title: this.tl('_author'),
         holder: '{author}'
       },
       {
-        title: this.tl("_year"),
-        holder: "{year}"
+        title: this.tl('_year'),
+        holder: '{year}'
       },
       {
-        title: this.tl("_month"),
-        holder: "{month}"
+        title: this.tl('_month'),
+        holder: '{month}'
       },
       {
-        title: this.tl("_day"),
-        holder: "{day}"
+        title: this.tl('_day'),
+        holder: '{day}'
       }
     ];
 
     this.renameImageMetas = this.renameMetas.concat({
-      title: this.tl("_page_num"),
-      holder: "{pageNum}"
+      title: this.tl('_page_num'),
+      holder: '{pageNum}'
     });
-  },
+  }
 };
 </script>

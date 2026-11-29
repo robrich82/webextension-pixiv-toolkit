@@ -2,26 +2,19 @@
   <div id="app">
     <v-app>
       <v-app-bar class="v-primary" height="56">
-        <v-btn variant="text" icon
-          @click="drawer = !drawer" v-if="drawerTemporary">
+        <v-btn variant="text" icon @click="drawer = !drawer" v-if="drawerTemporary">
           <v-icon>mdi-menu</v-icon>
         </v-btn>
         <span class="text-h6 v-primary header-title">
           Pixiv<strong>Toolkit</strong>
-          <span style="font-size:12px">Next {{ version }}</span>
+          <span style="font-size: 12px">Next {{ version }}</span>
         </span>
 
         <v-spacer></v-spacer>
 
-        <supports style="margin-bottom:0"
-          :show-sponsors-link="false"
-          :show-inline-sponsors-link="true"></supports>
+        <supports style="margin-bottom: 0" :show-sponsors-link="false" :show-inline-sponsors-link="true"></supports>
       </v-app-bar>
-      <v-navigation-drawer
-        v-model="drawer"
-        :temporary="drawerTemporary"
-        scrim="transparent">
-
+      <v-navigation-drawer v-model="drawer" :temporary="drawerTemporary" scrim="transparent">
         <v-toolbar flat>
           <v-list>
             <v-list-item>
@@ -35,19 +28,13 @@
         <v-divider></v-divider>
 
         <v-list density="compact">
-          <v-list-item
-            v-if="browserItems.enableSaveVisitHistory === true"
-            ripple
-            @click="goToHistory()">
+          <v-list-item v-if="browserItems.enableSaveVisitHistory === true" ripple @click="goToHistory()">
             <span>{{ tl('_history') }}</span>
           </v-list-item>
 
           <v-divider v-if="browserItems.enableSaveVisitHistory === true"></v-divider>
 
-          <v-list-item
-            ripple
-            @click="openDownloadManager"
-          >
+          <v-list-item ripple @click="openDownloadManager">
             <span>{{ tl('_download_manager') }} <v-icon size="small">mdi-open-in-new</v-icon></span>
           </v-list-item>
 
@@ -70,19 +57,19 @@
         </v-list>
       </v-navigation-drawer>
       <v-main>
-        <v-container v-if="hostPermissionsMissing" class="host-permissions-notice pb-0" style="max-width: 800px;">
+        <v-container v-if="hostPermissionsMissing" class="host-permissions-notice pb-0" style="max-width: 800px">
           <v-alert type="warning" :text="tl('_host_permissions_missing')">
             <template #append>
               <v-btn variant="outlined" @click="grantHostPermissions">{{ tl('_grant_access') }}</v-btn>
             </template>
           </v-alert>
         </v-container>
-        <router-view style="max-width: 800px;" />
+        <router-view style="max-width: 800px" />
       </v-main>
 
       <update-notice></update-notice>
 
-      <div style="height:100px;"></div>
+      <div style="height: 100px"></div>
     </v-app>
 
     <app-suggest
@@ -113,22 +100,22 @@ export default {
   mixins: [HostPermissionsMixin],
 
   components: {
-    'supports': Supports,
+    supports: Supports,
     'app-suggest': AppSuggest,
     'update-notice': UpdateNotice
   },
 
-  data () {
+  data() {
     return {
       drawer: true,
       drawerTemporary: false,
       displayAppSuggest: false,
       showAppSuggest: false
-    }
+    };
   },
 
   computed: {
-    version () {
+    version() {
       return 'v' + browser.runtime.getManifest().version;
     }
   },
@@ -138,9 +125,9 @@ export default {
   },
 
   beforeMount() {
-    let vm = this
+    let vm = this;
 
-    window.addEventListener('resize', this.resizeHandle)
+    window.addEventListener('resize', this.resizeHandle);
 
     this.resizeHandle();
 
@@ -149,7 +136,7 @@ export default {
         this.displayAppSuggest = true;
 
         this.$nextTick(() => {
-          setTimeout(() => this.showAppSuggest = true, 1000);
+          setTimeout(() => (this.showAppSuggest = true), 1000);
         });
       }
     });
@@ -163,13 +150,13 @@ export default {
     resizeHandle() {
       if (window.innerWidth < 1400) {
         if (!this.drawerTemporary) {
-          this.drawerTemporary = true
-          this.drawer = false
+          this.drawerTemporary = true;
+          this.drawer = false;
         }
       } else {
         if (this.drawerTemporary) {
-          this.drawerTemporary = false
-          this.drawer = true
+          this.drawerTemporary = false;
+          this.drawer = true;
         }
       }
     },
@@ -191,10 +178,12 @@ export default {
       this.downloadManagerOpenning = true;
 
       try {
-        const tab = await browser.runtime.sendMessage({
-          to: 'ws',
-          action: 'download:getDownloadManagerTab'
-        }).catch(() => undefined);
+        const tab = await browser.runtime
+          .sendMessage({
+            to: 'ws',
+            action: 'download:getDownloadManagerTab'
+          })
+          .catch(() => undefined);
 
         if (tab) {
           await browser.windows.update(tab.windowId, { focused: true });
@@ -210,7 +199,7 @@ export default {
       }
     }
   }
-}
+};
 </script>
 
 <style lang="scss">
@@ -218,37 +207,37 @@ $primary-blue-color: #3367d6;
 $primary-blue-text-color: #fff;
 
 #app {
-    .v-primary {
-        background: $primary-blue-color;
-        color: $primary-blue-text-color;
-    }
+  .v-primary {
+    background: $primary-blue-color;
+    color: $primary-blue-text-color;
+  }
 
-    .v-toolbar {
-        min-height: 56px;
-    }
+  .v-toolbar {
+    min-height: 56px;
+  }
 
-    .header-title {
-      font-weight: 300;
+  .header-title {
+    font-weight: 300;
 
-      strong {
-        font-weight: 700;
-      }
+    strong {
+      font-weight: 700;
     }
+  }
 
-    .app-suggest_container {
-      position: fixed;
-      bottom: 10px;
-      left: 10px;
-      border-radius: 5px;
-      box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
-      background: rgb(var(--v-theme-surface));
-      color: rgb(var(--v-theme-on-surface));
-      transform: translateX(-300px);
-      transition: 800ms ease all;
-    }
+  .app-suggest_container {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    border-radius: 5px;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+    background: rgb(var(--v-theme-surface));
+    color: rgb(var(--v-theme-on-surface));
+    transform: translateX(-300px);
+    transition: 800ms ease all;
+  }
 
-    .app-suggest_container--show {
-      transform: translateX(0px);
-    }
+  .app-suggest_container--show {
+    transform: translateX(0px);
+  }
 }
 </style>

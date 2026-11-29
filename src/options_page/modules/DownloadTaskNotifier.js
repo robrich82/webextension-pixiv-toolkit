@@ -1,5 +1,5 @@
-import browser from "@/modules/Extension/browser";
-import DownloadManager from "./DownloadManager";
+import browser from '@/modules/Extension/browser';
+import DownloadManager from './DownloadManager';
 
 /*
  * @Author: Leo Ding <leoding86@msn.com>
@@ -15,7 +15,7 @@ class DownloadTaskNotifier {
   /**
    * @type {DownloadManager}
    */
-  downloadManager
+  downloadManager;
 
   /**
    * @returns {DownloadTaskNotifier}
@@ -81,7 +81,7 @@ class DownloadTaskNotifier {
 
         downloadTaskIds.forEach(id => {
           try {
-            const status = this.downloadManager.getTask(id).toJson()
+            const status = this.downloadManager.getTask(id).toJson();
             downloadTasksStatus.push(status);
           } catch (error) {
             // console.error(error);
@@ -105,7 +105,8 @@ class DownloadTaskNotifier {
 
   createDownloadTaskPort(port) {
     return {
-      port, downloadTaskIds: []
+      port,
+      downloadTaskIds: []
     };
   }
 

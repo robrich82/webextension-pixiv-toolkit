@@ -32,7 +32,7 @@ describe('zh_CN moment locale', () => {
     ['12:30', '下午'],
     ['12:45', '下午'],
     ['17:59', '下午'],
-    ['18:00', '晚上'],
+    ['18:00', '晚上']
   ])('labels %s as %s', (time, label) => {
     expect(moment.utc(`1970-01-01T${time}`).locale('zh_CN').format('A')).toBe(label);
   });

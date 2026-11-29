@@ -2,19 +2,18 @@
   <div class="option-section">
     <span class="option-card-title">{{ tl('Downloads') }}</span>
 
-    <v-card style="margin-bottom:30px;">
+    <v-card style="margin-bottom: 30px">
       <v-list lines="two">
         <!-- Full opacity: faded, the error colour is too faint on the dark theme. -->
         <v-list-item style="--v-list-item-subtitle-opacity: 1">
           <template #title>{{ tl('_max_process_download_tasks') }}</template>
-          <template #subtitle><span class="text-error">{{ tl('_running_too_many_download_tasks_at_same_time_may_be_cause_high_CPU_usage') }}</span></template>
+          <template #subtitle
+            ><span class="text-error">{{
+              tl('_running_too_many_download_tasks_at_same_time_may_be_cause_high_CPU_usage')
+            }}</span></template
+          >
           <template #append>
-            <v-text-field
-              reverse
-              v-model="maxProcessDownloadTasks"
-              type="number"
-              style="width:100px;"
-            ></v-text-field>
+            <v-text-field reverse v-model="maxProcessDownloadTasks" type="number" style="width: 100px"></v-text-field>
           </template>
         </v-list-item>
 
@@ -33,7 +32,9 @@
 
         <v-list-item>
           <template #title>{{ tl('_download_metadata') }}</template>
-          <template #subtitle>{{ tl('_download_metadata_when_downloading_works_only_support_works_from_pixiv_main_site') }}</template>
+          <template #subtitle>{{
+            tl('_download_metadata_when_downloading_works_only_support_works_from_pixiv_main_site')
+          }}</template>
           <template #append>
             <v-switch v-model="enableDownloadMetadata"></v-switch>
           </template>
@@ -45,26 +46,17 @@
           <template #title>{{ tl('setting_relative_location') }}</template>
           <template #subtitle>{{ downloadRelativeLocationPreview }}</template>
           <template #append>
-            <v-btn variant="flat"
-              @click="openDownloadRelativeLocationDialog()"
-            >{{ tl('Change') }}</v-btn>
+            <v-btn variant="flat" @click="openDownloadRelativeLocationDialog()">{{ tl('Change') }}</v-btn>
           </template>
         </v-list-item>
 
         <v-list-item>
-          <template #title>
-            {{ tl('_multiple_downloads_time_gap') }} {{ tl('_unit_ms') }}
-          </template>
+          <template #title> {{ tl('_multiple_downloads_time_gap') }} {{ tl('_unit_ms') }} </template>
           <template #subtitle>
             {{ tl('_add_time_gap_between_each_file_download_to_prevent_download_issue') }}
           </template>
           <template #append>
-            <v-text-field
-              reverse
-              v-model="multipleDownloadsGapTime"
-              type="number"
-              style="width:100px;"
-            ></v-text-field>
+            <v-text-field reverse v-model="multipleDownloadsGapTime" type="number" style="width: 100px"></v-text-field>
           </template>
         </v-list-item>
       </v-list>
@@ -79,8 +71,9 @@
             :error-messages="downloadRelativeFieldErrorMessages"
             @blur="onDownloadRelativeLocationFieldBlurHandler"
             placeholder="pixiv_downloads/"
-            persistent-hint></v-text-field>
-          <p style="font-size: 12px;" v-html="hint"></p>
+            persistent-hint
+          ></v-text-field>
+          <p style="font-size: 12px" v-html="hint"></p>
         </v-card-text>
       </v-card>
     </v-dialog>
@@ -88,15 +81,15 @@
 </template>
 
 <script>
-import GrantPermissionsBtn from "@@/components/options/GrantPermissionsBtn";
-import DownloadsShelfOption from "@@/components/options/DownloadsShelfOption";
+import GrantPermissionsBtn from '@@/components/options/GrantPermissionsBtn';
+import DownloadsShelfOption from '@@/components/options/DownloadsShelfOption';
 import browser from '@/modules/Extension/browser';
 import defaultSettings from '@/config/default';
 
 export default {
   components: {
     'grant-permissions-btn': GrantPermissionsBtn,
-    'downloads-shelf-option': DownloadsShelfOption,
+    'downloads-shelf-option': DownloadsShelfOption
   },
 
   data() {
@@ -109,18 +102,16 @@ export default {
       multipleDownloadsGapTime: 150,
       enableDownloadMetadata: false,
       downloadRelativeFieldErrorMessages: [],
-      downloadRelativeLocation: '',
+      downloadRelativeLocation: ''
     };
   },
 
   computed: {
     downloadRelativeLocationPreview() {
-      return this.downloadRelativeLocation === '' ?
-             this.tl('_not_set') :
-             this.downloadRelativeLocation;
+      return this.downloadRelativeLocation === '' ? this.tl('_not_set') : this.downloadRelativeLocation;
     },
 
-    hint () {
+    hint() {
       let hint = this.tl('relative_location_hint');
 
       let replaceStr = '[RELATIVE_LOCATION]';
@@ -189,9 +180,9 @@ export default {
     this.downloadTasksWhenDownloadingImages = this.browserItems.downloadTasksWhenDownloadingImages;
     // Missing before the install defaults land; null (Chrome) or NaN (Firefox) if a NaN was saved.
     const maxProcessDownloadTasks = parseInt(this.browserItems.maxProcessDownloadTasks);
-    this.maxProcessDownloadTasks = Number.isNaN(maxProcessDownloadTasks) ?
-      defaultSettings.maxProcessDownloadTasks :
-      maxProcessDownloadTasks;
+    this.maxProcessDownloadTasks = Number.isNaN(maxProcessDownloadTasks)
+      ? defaultSettings.maxProcessDownloadTasks
+      : maxProcessDownloadTasks;
     this.multipleDownloadsGapTime = parseInt(this.browserItems.multipleDownloadsGapTime) || 150;
   },
 
@@ -203,7 +194,7 @@ export default {
     onDownloadRelativeLocationFieldBlurHandler() {
       if (this.locationRegex.test(this.downloadRelativeLocation)) {
         browser.storage.local.set({
-          downloadRelativeLocation: this.downloadRelativeLocation,
+          downloadRelativeLocation: this.downloadRelativeLocation
         });
         this.oldDownloadRelativeLocation = this.downloadRelativeLocation;
       } else {

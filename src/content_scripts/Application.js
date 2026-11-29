@@ -1,9 +1,9 @@
 import Adapter from '@/content_scripts/modules/Adapter';
-import Detector from "./modules/Detector";
-import PageFilter from "./modules/PageFilter";
-import UIApplication from "./UIApplication";
-import browser from "@/modules/Extension/browser";
-import { RestrictedPostError } from "@/errors";
+import Detector from './modules/Detector';
+import PageFilter from './modules/PageFilter';
+import UIApplication from './UIApplication';
+import browser from '@/modules/Extension/browser';
+import { RestrictedPostError } from '@/errors';
 
 class Application {
   /**
@@ -102,7 +102,7 @@ class Application {
         return;
       }
 
-      browser.runtime.sendMessage({ to: 'ws', action: 'badge:deactiveAction' })
+      browser.runtime.sendMessage({ to: 'ws', action: 'badge:deactiveAction' });
 
       this.resource = null;
 

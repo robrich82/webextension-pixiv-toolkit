@@ -25,14 +25,22 @@ export class Bidi {
         // Not up yet: the caller retries these.
         const notUp = message => Object.assign(new Error(message), { retryable: true });
         const timer = setTimeout(() => reject(notUp(`BiDi on port ${port} never opened`)), 10000);
-        bidi.socket.addEventListener('open', () => {
-          clearTimeout(timer);
-          resolve();
-        }, { once: true });
-        bidi.socket.addEventListener('error', () => {
-          clearTimeout(timer);
-          reject(notUp(`No BiDi endpoint on port ${port}`));
-        }, { once: true });
+        bidi.socket.addEventListener(
+          'open',
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true }
+        );
+        bidi.socket.addEventListener(
+          'error',
+          () => {
+            clearTimeout(timer);
+            reject(notUp(`No BiDi endpoint on port ${port}`));
+          },
+          { once: true }
+        );
       });
       bidi.socket.addEventListener('message', event => bidi.receive(JSON.parse(event.data)));
       bidi.socket.addEventListener('close', () => bidi.failPending(new Error('the BiDi connection closed')));
@@ -106,14 +114,16 @@ export class Bidi {
   async collectLogs() {
     const logs = { errors: [], consoleErrors: [] };
 
-    this.listeners.set('log.entryAdded', [entry => {
-      if (entry.level !== 'error') {
-        return;
-      }
+    this.listeners.set('log.entryAdded', [
+      entry => {
+        if (entry.level !== 'error') {
+          return;
+        }
 
-      const list = entry.type === 'javascript' ? logs.errors : logs.consoleErrors;
-      list.push(`${entry.source?.context}: ${entry.text}`);
-    }]);
+        const list = entry.type === 'javascript' ? logs.errors : logs.consoleErrors;
+        list.push(`${entry.source?.context}: ${entry.text}`);
+      }
+    ]);
     await this.send('session.subscribe', { events: ['log.entryAdded'] });
 
     return logs;

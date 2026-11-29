@@ -16,13 +16,13 @@ import { drift, report, shapeOf, snippet } from '../scripts/apiShape.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts/apiShape.mjs');
-const fixture = (file) => path.join(ROOT, 'test/fixtures', file);
-const readFixture = (file) => JSON.parse(fs.readFileSync(fixture(file), 'utf8'));
+const fixture = file => path.join(ROOT, 'test/fixtures', file);
+const readFixture = file => JSON.parse(fs.readFileSync(fixture(file), 'utf8'));
 
 describe('shapeOf', () => {
   test('lists every path with its types, and no values', () => {
     expect(shapeOf({ error: false, body: { id: '1', tags: ['a', 2], cover: null } })).toEqual({
-      '$': ['object'],
+      $: ['object'],
       '$.error': ['boolean'],
       '$.body': ['object'],
       '$.body.id': ['string'],
@@ -36,7 +36,7 @@ describe('shapeOf', () => {
     const shape = shapeOf({ imageMap: { a1: { id: 'a1' }, zZ9: { id: 'zZ9', width: 3 } } });
 
     expect(shape).toEqual({
-      '$': ['object'],
+      $: ['object'],
       '$.imageMap': ['object'],
       '$.imageMap.*': ['object'],
       '$.imageMap.*.id': ['string'],
@@ -46,7 +46,7 @@ describe('shapeOf', () => {
 
   test('folds all-digit keys, so work ids stay out of the shape', () => {
     expect(shapeOf({ userIllusts: { 12345: { id: '12345' }, 678: null } })).toEqual({
-      '$': ['object'],
+      $: ['object'],
       '$.userIllusts': ['object'],
       '$.userIllusts.*': ['null', 'object'],
       '$.userIllusts.*.id': ['string']
@@ -153,21 +153,33 @@ describe('snippet', () => {
 
     expect(result).toEqual(shapeOf(body));
     expect(JSON.stringify(result)).not.toContain(body.body.title);
-    expect(requests).toEqual([{ target: 'https://www.pixiv.net/ajax/illust/1', init: { credentials: 'include', headers: {} } }]);
+    expect(requests).toEqual([
+      { target: 'https://www.pixiv.net/ajax/illust/1', init: { credentials: 'include', headers: {} } }
+    ]);
   });
 
   test('signs a Pixiv Comic request the way EpisodeParser does', async () => {
-    const { requests } = await evaluate('https://comic.pixiv.net/api/app/episodes/1/read_v4', readFixture('pixivComic/episode.json'));
+    const { requests } = await evaluate(
+      'https://comic.pixiv.net/api/app/episodes/1/read_v4',
+      readFixture('pixivComic/episode.json')
+    );
     const { headers } = requests[0].init;
 
     expect(headers['x-client-time']).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
-    expect(headers['x-client-hash']).toBe(crypto.createHash('sha256').update(headers['x-client-time'] + encrypteHashKey).digest('hex'));
+    expect(headers['x-client-hash']).toBe(
+      crypto
+        .createHash('sha256')
+        .update(headers['x-client-time'] + encrypteHashKey)
+        .digest('hex')
+    );
     expect(headers['x-requested-with']).toBe('pixivcomic');
   });
 
   // CI runs in UTC, so the offset is only exercised in a child process with its own TZ.
-  test.each(['UTC', 'America/St_Johns', 'Asia/Kathmandu', 'Pacific/Chatham'])('formats x-client-time as moment does in %s', (tz) => {
-    const program = `
+  test.each(['UTC', 'America/St_Johns', 'Asia/Kathmandu', 'Pacific/Chatham'])(
+    'formats x-client-time as moment does in %s',
+    tz => {
+      const program = `
       import vm from 'node:vm';
       import moment from 'moment';
       import { snippet } from ${JSON.stringify(pathToFileURL(SCRIPT).href)};
@@ -178,11 +190,16 @@ describe('snippet', () => {
       await vm.runInContext(snippet('https://comic.pixiv.net/api/app/episodes/1/read_v4'), vm.createContext({ fetch, crypto, TextEncoder, Date: FixedDate }));
       console.log(JSON.stringify([headers['x-client-time'], moment(FIXED).format('YYYY-MM-DDTHH:mm:ssZ')]));
     `;
-    const result = spawnSync(process.execPath, ['--input-type=module', '-e', program], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TZ: tz } });
-    const [sent, expected] = JSON.parse(result.stdout);
+      const result = spawnSync(process.execPath, ['--input-type=module', '-e', program], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        env: { ...process.env, TZ: tz }
+      });
+      const [sent, expected] = JSON.parse(result.stdout);
 
-    expect(sent).toBe(expected);
-  });
+      expect(sent).toBe(expected);
+    }
+  );
 
   test('returns the status of a failed request', async () => {
     const { result } = await evaluate('https://www.pixiv.net/ajax/novel/1', {}, { ok: false, status: 404 });
@@ -191,7 +208,11 @@ describe('snippet', () => {
   });
 
   test('returns the error when the request throws', async () => {
-    const context = vm.createContext({ fetch: async () => { throw new TypeError('Failed to fetch'); } });
+    const context = vm.createContext({
+      fetch: async () => {
+        throw new TypeError('Failed to fetch');
+      }
+    });
     const result = JSON.parse(await vm.runInContext(snippet('https://api.fanbox.cc/post.info?postId=1'), context));
 
     expect(result).toEqual({ error: 'TypeError: Failed to fetch' });
@@ -275,7 +296,9 @@ describe('the CLI', () => {
   });
 
   test('prints a snippet that parses', () => {
-    const result = spawnSync(process.execPath, [SCRIPT, 'snippet', 'https://www.pixiv.net/ajax/illust/1'], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [SCRIPT, 'snippet', 'https://www.pixiv.net/ajax/illust/1'], {
+      encoding: 'utf8'
+    });
 
     expect(result.status).toBe(0);
     expect(() => new vm.Script(result.stdout)).not.toThrow();

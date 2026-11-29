@@ -8,12 +8,13 @@ class ServiceProvider {
    * @returns
    */
   static createService(serviceName, application) {
-    let serviceClass = serviceName.charAt(0).toUpperCase() +
-      serviceName.substring(1) + 'Service';
+    let serviceClass = serviceName.charAt(0).toUpperCase() + serviceName.substring(1) + 'Service';
 
     if (services[serviceClass]) {
-      let service = typeof services[serviceClass].getService === 'function' ?
-        services[serviceClass].getService() : new services[serviceClass];
+      let service =
+        typeof services[serviceClass].getService === 'function'
+          ? services[serviceClass].getService()
+          : new services[serviceClass]();
 
       service.setApplication(application);
 

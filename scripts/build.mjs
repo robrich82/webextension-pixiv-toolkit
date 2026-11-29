@@ -47,7 +47,14 @@ function globalExternals(globals) {
 }
 
 // Exported for its spec.
-export function viteConfig({ platform, watch, globals = SHARED_GLOBALS, root: viteRoot = root, outDir, build: buildOptions }) {
+export function viteConfig({
+  platform,
+  watch,
+  globals = SHARED_GLOBALS,
+  root: viteRoot = root,
+  outDir,
+  build: buildOptions
+}) {
   const rolldownOptions = buildOptions.rolldownOptions || {};
 
   return {
@@ -106,9 +113,10 @@ function iife(entry, fileName) {
       output: {
         format: 'iife',
         entryFileNames: fileName,
-        assetFileNames: info => info.names.some(n => n.endsWith('.css'))
-          ? `static/css/${path.basename(fileName, '.js')}.css`
-          : 'static/[name]-[hash][extname]'
+        assetFileNames: info =>
+          info.names.some(n => n.endsWith('.css'))
+            ? `static/css/${path.basename(fileName, '.js')}.css`
+            : 'static/[name]-[hash][extname]'
       }
     }
   };
@@ -121,7 +129,14 @@ function targets(out) {
       globals: {},
       outDir: path.join(out, 'lib'),
       // Library mode, so the entry's default export becomes the `locales` global.
-      build: { lib: { entry: fromRoot('src/modules/Locales.js'), formats: ['iife'], name: 'locales', fileName: () => 'locales.js' } }
+      build: {
+        lib: {
+          entry: fromRoot('src/modules/Locales.js'),
+          formats: ['iife'],
+          name: 'locales',
+          fileName: () => 'locales.js'
+        }
+      }
     },
     {
       name: 'background',
@@ -195,7 +210,8 @@ const OS_FILES = new Set(['desktop.ini', 'Thumbs.db', '.DS_Store']);
 
 const isEmpty = dir => fs.readdirSync(dir, { withFileTypes: true }).every(e => e.isFile() && OS_FILES.has(e.name));
 const isPreviousBuild = dir => fs.lstatSync(path.join(dir, BUILD_MARKER), { throwIfNoEntry: false })?.isFile();
-const isDisposable = dir => !fs.existsSync(dir) || (fs.statSync(dir).isDirectory() && (isEmpty(dir) || isPreviousBuild(dir)));
+const isDisposable = dir =>
+  !fs.existsSync(dir) || (fs.statSync(dir).isDirectory() && (isEmpty(dir) || isPreviousBuild(dir)));
 
 /** Vite's build.target for the browserslist floors. */
 export function buildTarget(floors) {
@@ -234,7 +250,9 @@ export function assertSafeOutDir(out, repoRoot = root) {
     : !holdsRepo && isDisposable(target);
 
   if (!safe) {
-    throw new UnsafeOutDirError(`Refusing to build into ${out}: it is emptied first. Use dist/, or an empty directory or earlier build outside the repo.`);
+    throw new UnsafeOutDirError(
+      `Refusing to build into ${out}: it is emptied first. Use dist/, or an empty directory or earlier build outside the repo.`
+    );
   }
 }
 
@@ -263,7 +281,10 @@ function copyStatics(platform, out) {
   });
 
   fs.copyFileSync(fromRoot('node_modules/vue/dist/vue.global.prod.js'), path.join(out, 'lib/vue.global.prod.js'));
-  fs.copyFileSync(fromRoot('node_modules/vue-i18n/dist/vue-i18n.global.prod.js'), path.join(out, 'lib/vue-i18n.global.prod.js'));
+  fs.copyFileSync(
+    fromRoot('node_modules/vue-i18n/dist/vue-i18n.global.prod.js'),
+    path.join(out, 'lib/vue-i18n.global.prod.js')
+  );
 
   // The same Dexie the background bundles, so both sides open the database with one version.
   const dexieOut = path.join(out, 'lib/dexie');
@@ -347,6 +368,8 @@ if (import.meta.main) {
   if (result.failed.length) {
     console.error(`First build failed for: ${result.failed.join(', ')}. Watching for changes.`);
   } else {
-    console.log(`Built ${values.platform} into ${into} in ${Date.now() - started} ms${values.watch ? '; watching for changes' : ''}.`);
+    console.log(
+      `Built ${values.platform} into ${into} in ${Date.now() - started} ms${values.watch ? '; watching for changes' : ''}.`
+    );
   }
 }

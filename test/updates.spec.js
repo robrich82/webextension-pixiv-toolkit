@@ -99,8 +99,7 @@ describe('Application.onInstalled', () => {
   const install = ({ reason, manifestVersion, settings, hostPermissions }) => {
     browser._fake.setManifest({ version: manifestVersion, manifest_version: 3, host_permissions: hostPermissions });
 
-    return browser.storage.local.set(settings)
-      .then(() => Application.app().onInstalled({ reason }));
+    return browser.storage.local.set(settings).then(() => Application.app().onInstalled({ reason }));
   };
 
   test('seeds the defaults on a fresh install', async () => {
@@ -122,22 +121,30 @@ describe('Application.onInstalled', () => {
   });
 
   test('runs the migrations before stamping the version', async () => {
-    await install({ reason: 'install', manifestVersion: '6.4.3', settings: {
-      version: '5.5.3',
-      illustrationRelativeLocation: 'illust',
-      illustrationRenameFormat: '{id}_{title}',
-      illustrationImageRenameFormat: 'p{pageNum}'
-    } });
+    await install({
+      reason: 'install',
+      manifestVersion: '6.4.3',
+      settings: {
+        version: '5.5.3',
+        illustrationRelativeLocation: 'illust',
+        illustrationRenameFormat: '{id}_{title}',
+        illustrationImageRenameFormat: 'p{pageNum}'
+      }
+    });
 
     expect(browser.storage.local.items.illustRenameRule).toBe('illust/{id}_{title}/p{pageNum}');
     expect(browser.storage.local.items.version).toBe('6.4.3');
   });
 
   test('does nothing when the installed version is not newer', async () => {
-    await install({ reason: 'update', manifestVersion: '6.4.3', settings: {
-      version: '6.4.3',
-      illustRenameRule: 'mine/{id}'
-    } });
+    await install({
+      reason: 'update',
+      manifestVersion: '6.4.3',
+      settings: {
+        version: '6.4.3',
+        illustRenameRule: 'mine/{id}'
+      }
+    });
 
     expect(browser.storage.local.items.illustRenameRule).toBe('mine/{id}');
     expect(browser.action.badge.text).toBe('');

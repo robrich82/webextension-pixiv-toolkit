@@ -1,13 +1,12 @@
 <template>
   <div class="ptk__page-selector">
-    <ptk-dialog
-      v-model:show="showSelectionDialog"
-    >
+    <ptk-dialog v-model:show="showSelectionDialog">
       <template #head>
         {{ tl('_select_pages_you_want_to_download') }}
       </template>
       <div class="ptk__page-selector">
-        <div class="ptk__page-preview"
+        <div
+          class="ptk__page-preview"
           :class="{ 'ptk__page-preview--selected': page.selected }"
           :style="{
             'background-image': `url(${page.page})`
@@ -28,14 +27,13 @@
         <ptk-button @click="selectAll">{{ tl('_select_all') }}</ptk-button>
         <ptk-button @click="unselectAll">{{ tl('_unselect_all') }}</ptk-button>
         <ptk-button @click="selectInvert">{{ tl('_select_invert') }}</ptk-button>
-        <ptk-button @click="downloadSelectedPages" :disabled="selectedPageIndexes.length < 1">{{ tl('_download') }}</ptk-button>
+        <ptk-button @click="downloadSelectedPages" :disabled="selectedPageIndexes.length < 1">{{
+          tl('_download')
+        }}</ptk-button>
         <ptk-button @click="closeSelectionDialog">{{ tl('_close') }}</ptk-button>
       </template>
     </ptk-dialog>
-    <ptk-button
-      :text="tl('_select_and_dl')"
-      @click="openSelectionDialog()"
-    ></ptk-button>
+    <ptk-button :text="tl('_select_and_dl')" @click="openSelectionDialog()"></ptk-button>
   </div>
 </template>
 
@@ -48,14 +46,14 @@ export default {
 
   components: {
     'ptk-button': Button,
-    'ptk-dialog': Dialog,
+    'ptk-dialog': Dialog
   },
 
   props: {
     items: {
       required: true,
       type: Array,
-      default: [],
+      default: []
     }
   },
 
@@ -64,8 +62,8 @@ export default {
       show: false,
       showSelectionDialog: false,
       pages: [],
-      selectedPageIndexes: [],
-    }
+      selectedPageIndexes: []
+    };
   },
 
   watch: {
@@ -75,7 +73,7 @@ export default {
           return {
             page: item,
             selected: false
-          }
+          };
         });
         this.selectedPageIndexes = [];
       }
@@ -86,14 +84,12 @@ export default {
     this.pages = this.items.map(item => {
       return {
         page: item,
-        selected: false,
+        selected: false
       };
     });
   },
 
-  mounted() {
-
-  },
+  mounted() {},
 
   beforeUnmount() {
     //
@@ -105,7 +101,11 @@ export default {
     },
 
     emitSelect() {
-      this.$emit('select', this.pages.filter(page => page.selected), this.selectedPageIndexes);
+      this.$emit(
+        'select',
+        this.pages.filter(page => page.selected),
+        this.selectedPageIndexes
+      );
     },
 
     selectPage(idx) {
@@ -159,8 +159,7 @@ export default {
       this.selectedPageIndexes = [];
 
       for (let idx in this.pages) {
-        let selectedValue = this.pages[idx].hasOwnProperty('selected') ?
-          !this.pages[idx].selected : true;
+        let selectedValue = this.pages[idx].hasOwnProperty('selected') ? !this.pages[idx].selected : true;
         this.pages[idx] = Object.assign(this.pages[idx], { selected: selectedValue });
 
         if (selectedValue) {
@@ -185,7 +184,7 @@ export default {
       this.pages[index] = Object.assign({}, this.pages[index], { page: url });
     }
   }
-}
+};
 </script>
 
 <style lang="scss">

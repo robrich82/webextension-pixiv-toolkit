@@ -1,4 +1,4 @@
-import RuntimeError from "./RuntimeError";
+import RuntimeError from './RuntimeError';
 
 export default class DownloadTaskExistsError extends RuntimeError {
   constructor(message = 'Download task is already exists') {

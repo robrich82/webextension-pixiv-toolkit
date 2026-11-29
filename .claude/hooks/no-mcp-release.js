@@ -53,10 +53,12 @@ const VIA_BASH = 'Run it through Bash instead.';
  */
 function dryRun(task, args, cwd) {
   // process.env looks names up case-insensitively on Windows; a copy of it doesn't.
-  const state = process.env.MISE_STATE_DIR
-    || path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'mise');
-  const env = Object.fromEntries(Object.entries(process.env)
-    .filter(([name]) => !SCRUB.has(name.toUpperCase()) && !SET_HERE.has(name.toUpperCase())));
+  const state =
+    process.env.MISE_STATE_DIR ||
+    path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'mise');
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !SCRUB.has(name.toUpperCase()) && !SET_HERE.has(name.toUpperCase()))
+  );
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'no-mcp-release-'));
 
   try {
@@ -87,7 +89,7 @@ function refusal(toolInput, cwd) {
   const args = toolInput?.args ?? [];
 
   // run_task's schema requires a task name and makes args a list of strings.
-  if (typeof task !== 'string' || !Array.isArray(args) || !args.every((arg) => typeof arg === 'string')) {
+  if (typeof task !== 'string' || !Array.isArray(args) || !args.every(arg => typeof arg === 'string')) {
     return `Couldn't read the run_task call to check it for a confirmation prompt. ${VIA_BASH}`;
   }
 
@@ -95,7 +97,7 @@ function refusal(toolInput, cwd) {
     return `\`${task}\` isn't a task name. ${VIA_BASH}`;
   }
 
-  if (args.some((arg) => UNSAFE_ARG.test(arg))) {
+  if (args.some(arg => UNSAFE_ARG.test(arg))) {
     return `run_task arguments can't contain \`"\` or \`%\`, which cmd.exe acts on when mise runs a task on Windows. ${VIA_BASH}`;
   }
 
@@ -114,18 +116,24 @@ function refusal(toolInput, cwd) {
   const output = `${result.stdout}${result.stderr}`.trim();
 
   if (/requires confirmation/.test(output)) {
-    return `\`${task}\` reaches a task that asks for confirmation, which the mise MCP server answers itself. `
-      + `${VIA_BASH} For a release, follow the release-firefox skill.`;
+    return (
+      `\`${task}\` reaches a task that asks for confirmation, which the mise MCP server answers itself. ` +
+      `${VIA_BASH} For a release, follow the release-firefox skill.`
+    );
   }
 
   // Outside CI, run_task refuses it too, and `mise run` through Bash may trust it without asking.
   if (/are not trusted/.test(output)) {
-    return `\`${task}\` is in a project whose mise config isn't trusted. Ask the user to review it and run \`mise trust\`.\n`
-      + output.slice(-1500);
+    return (
+      `\`${task}\` is in a project whose mise config isn't trusted. Ask the user to review it and run \`mise trust\`.\n` +
+      output.slice(-1500)
+    );
   }
 
-  return `The dry run of \`${task}\` failed, so it couldn't be checked for a confirmation prompt. ${VIA_BASH}\n`
-    + output.slice(-1500);
+  return (
+    `The dry run of \`${task}\` failed, so it couldn't be checked for a confirmation prompt. ${VIA_BASH}\n` +
+    output.slice(-1500)
+  );
 }
 
 /** The hook's stdout for one tool call's JSON input; empty unless the call is refused. */
@@ -146,13 +154,21 @@ function output(input) {
     reason = `Couldn't check the run_task call for a confirmation prompt: ${error.message}. ${VIA_BASH}`;
   }
 
-  return reason === null ? '' : JSON.stringify({
-    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }
-  });
+  return reason === null
+    ? ''
+    : JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'deny',
+          permissionDecisionReason: reason
+        }
+      });
 }
 
 let input = '';
 
 process.stdin.setEncoding('utf8');
-process.stdin.on('data', chunk => { input += chunk; });
+process.stdin.on('data', chunk => {
+  input += chunk;
+});
 process.stdin.on('end', () => process.stdout.write(output(input)));

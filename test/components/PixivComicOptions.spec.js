@@ -41,7 +41,7 @@ describe('PixivComicOptions', () => {
   // template: item 0 → episode rule, item 1 → image rule.
   test.each([
     [0, '_rename_comic.message'],
-    [1, '_rename_pixiv_comic_episode_image.message'],
+    [1, '_rename_pixiv_comic_episode_image.message']
   ])('clicking list item %i opens the "%s" rename dialog', async (index, title) => {
     const wrapper = mountOption(PixivComicOptions, { browserItems });
     const dialog = wrapper.findAllComponents(RenameDialog)[index];

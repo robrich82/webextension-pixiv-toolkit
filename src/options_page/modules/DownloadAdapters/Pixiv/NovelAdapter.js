@@ -1,7 +1,5 @@
-import GlobalSettings from "@/modules/GlobalSettings";
-import {
-  PixivNovelDownloadTask as NovelDownloadTask
-} from "@/options_page/modules/DownloadTasks";
+import GlobalSettings from '@/modules/GlobalSettings';
+import { PixivNovelDownloadTask as NovelDownloadTask } from '@/options_page/modules/DownloadTasks';
 /** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
 /** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
 
@@ -52,7 +50,7 @@ class NovelAdapter {
       url: this.url,
       renameRule: GlobalSettings().novelRenameRule,
       includeDescription: GlobalSettings().novelIncludeDescription,
-      context: this.context,
+      context: this.context
     });
   }
 }

@@ -8,7 +8,7 @@
  * @param {*} fallback
  * @returns {GlobalSettings}
  */
-const GlobalSettings = (fallback) => {
+const GlobalSettings = fallback => {
   if (window.$app) {
     return window.$app.settings;
   } else {

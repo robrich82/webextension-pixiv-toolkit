@@ -17,7 +17,7 @@ export function apngDelay(delay) {
   const ms = Math.max(frameDelay(delay), MIN_IMAGE_DELAY);
 
   for (const denominator of [1000, 100, 10, 1]) {
-    const numerator = Math.round(ms * denominator / 1000);
+    const numerator = Math.round((ms * denominator) / 1000);
 
     if (numerator <= MAX_UINT16) {
       return [numerator, denominator];
@@ -70,9 +70,9 @@ export function changedArea(pixels, previous, width, height) {
     right = Math.max(right, last);
   }
 
-  return top < 0 ?
-    { x: 0, y: 0, width: 1, height: 1 } :
-    { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+  return top < 0
+    ? { x: 0, y: 0, width: 1, height: 1 }
+    : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
 const paeth = (a, b, c) => {
@@ -99,7 +99,11 @@ const cost = byte => {
  * @returns {number} The filter type
  */
 function chooseFilter(row, above, bpp) {
-  let none = 0, sub = 0, up = 0, average = 0, path = 0;
+  let none = 0,
+    sub = 0,
+    up = 0,
+    average = 0,
+    path = 0;
 
   for (let i = 0; i < row.length; i++) {
     const value = row[i];
@@ -146,11 +150,16 @@ function filterRow(row, above, bpp, filter, out, at) {
  */
 function predict(filter, a, b, c) {
   switch (filter) {
-    case 1: return a;
-    case 2: return b;
-    case 3: return (a + b) >> 1;
-    case 4: return paeth(a, b, c);
-    default: return 0;
+    case 1:
+      return a;
+    case 2:
+      return b;
+    case 3:
+      return (a + b) >> 1;
+    case 4:
+      return paeth(a, b, c);
+    default:
+      return 0;
   }
 }
 
@@ -297,25 +306,29 @@ export function muxApng({ width, height, alpha, colorChunks = [], frames }) {
   frames.forEach((frame, index) => {
     const [numerator, denominator] = apngDelay(frame.delay);
 
-    chunks.push(chunk('fcTL', 26, view => {
-      view.setUint32(0, sequence++);
-      view.setUint32(4, frame.width);
-      view.setUint32(8, frame.height);
-      view.setUint32(12, frame.x);
-      view.setUint32(16, frame.y);
-      view.setUint16(20, numerator);
-      view.setUint16(22, denominator);
-      view.setUint8(24, DISPOSE_NONE);
-      view.setUint8(25, BLEND_SOURCE);
-    }));
+    chunks.push(
+      chunk('fcTL', 26, view => {
+        view.setUint32(0, sequence++);
+        view.setUint32(4, frame.width);
+        view.setUint32(8, frame.height);
+        view.setUint32(12, frame.x);
+        view.setUint32(16, frame.y);
+        view.setUint16(20, numerator);
+        view.setUint16(22, denominator);
+        view.setUint8(24, DISPOSE_NONE);
+        view.setUint8(25, BLEND_SOURCE);
+      })
+    );
 
     // The first frame is the image a viewer without APNG shows.
-    chunks.push(index === 0 ?
-      chunk('IDAT', frame.data.length, (_, bytes) => bytes.set(frame.data)) :
-      chunk('fdAT', 4 + frame.data.length, (view, bytes) => {
-        view.setUint32(0, sequence++);
-        bytes.set(frame.data, 4);
-      }));
+    chunks.push(
+      index === 0
+        ? chunk('IDAT', frame.data.length, (_, bytes) => bytes.set(frame.data))
+        : chunk('fdAT', 4 + frame.data.length, (view, bytes) => {
+            view.setUint32(0, sequence++);
+            bytes.set(frame.data, 4);
+          })
+    );
   });
 
   chunks.push(chunk('IEND', 0, () => {}));

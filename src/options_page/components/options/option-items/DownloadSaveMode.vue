@@ -14,18 +14,21 @@ export default {
   data() {
     return {
       value: 0
-    }
+    };
   },
 
   computed: {
     options() {
-      return [{
-        text: this.tl('_pack_in_zip'),
-        value: 0,
-      }, {
-        text: this.tl('_save_in_folder'),
-        value: 1
-      }]
+      return [
+        {
+          text: this.tl('_pack_in_zip'),
+          value: 0
+        },
+        {
+          text: this.tl('_save_in_folder'),
+          value: 1
+        }
+      ];
     },
 
     subTitle() {
@@ -58,12 +61,7 @@ export default {
     <template #title>{{ tl('_download_save_mode') }}</template>
     <template #subtitle>{{ subTitle }}</template>
     <template #append>
-      <v-select :items="options"
-        item-title="text"
-        item-value="value"
-        v-model="value"
-        style="width:220px;"
-      ></v-select>
+      <v-select :items="options" item-title="text" item-value="value" v-model="value" style="width: 220px"></v-select>
     </template>
   </v-list-item>
 </template>

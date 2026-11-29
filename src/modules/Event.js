@@ -1,11 +1,10 @@
 class Event {
-
-  constructor (target) {
+  constructor(target) {
     this.target = target;
     this.events = {};
   }
 
-  addListener (eventName, listener, thisArg) {
+  addListener(eventName, listener, thisArg) {
     if (undefined === this.events[eventName]) {
       this.events[eventName] = [];
     }
@@ -16,7 +15,7 @@ class Event {
     });
   }
 
-  addExclusiveListener (eventName, listener, thisArg) {
+  addExclusiveListener(eventName, listener, thisArg) {
     this.events[eventName] = [];
 
     this.events[eventName].push({
@@ -39,11 +38,11 @@ class Event {
    * @param {string} eventName
    * @param {Array} args
    */
-  dispatch (eventName, args) {
-    let newArgs = (Object.prototype.toString.call(args) === '[object Array]') ? args : [];
+  dispatch(eventName, args) {
+    let newArgs = Object.prototype.toString.call(args) === '[object Array]' ? args : [];
 
     if (this.events[eventName]) {
-      this.events[eventName].forEach((listener) => {
+      this.events[eventName].forEach(listener => {
         listener.caller.apply(listener.thisArg, newArgs);
       });
     }
@@ -53,9 +52,9 @@ class Event {
     if (this.events[eventName]) {
       this.events[eventName].forEach((eventListener, i) => {
         if (eventListener.caller === listener) {
-          delete this.events[eventName][i]
+          delete this.events[eventName][i];
         }
-      })
+      });
     }
   }
 
@@ -64,7 +63,7 @@ class Event {
   }
 
   removeEventListeners(eventName) {
-    this.events[eventName] = []
+    this.events[eventName] = [];
   }
 }
 

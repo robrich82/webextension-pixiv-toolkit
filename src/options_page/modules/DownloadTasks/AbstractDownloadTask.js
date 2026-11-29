@@ -1,6 +1,6 @@
-import NotImplementedError from "@/errors/NotImplementedError";
-import Event from "@/modules/Event";
-import { RuntimeError } from "@/errors";
+import NotImplementedError from '@/errors/NotImplementedError';
+import Event from '@/modules/Event';
+import { RuntimeError } from '@/errors';
 
 class AbstractDownloadTask extends Event {
   /**
@@ -172,7 +172,7 @@ class AbstractDownloadTask extends Event {
       progress: this.progress,
       downloadId: this.lastDownloadId,
       // An Error doesn't survive the trip to the page, so send its message.
-      error: this.lastError ? (this.lastError.message || String(this.lastError)) : null,
+      error: this.lastError ? this.lastError.message || String(this.lastError) : null
     };
   }
 }

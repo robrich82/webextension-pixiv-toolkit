@@ -1,4 +1,4 @@
-import browser from "@/modules/Extension/browser";
+import browser from '@/modules/Extension/browser';
 
 /**
  * @typedef SaveFileOptions
@@ -28,25 +28,32 @@ class FileSystem {
    */
   saveFile(options) {
     return new Promise((resolve, reject) => {
-      browser.downloads.download({
-        url: options.url,
-        filename: options.filename,
-      }, downloadId => {
-        /**
-         * On failure (invalid/blocked filename, revoked permission, an
-         * already-revoked blob: URL, ...) the callback fires with
-         * downloadId === undefined and sets runtime.lastError. Left
-         * unchecked, that silently resolves as if the file had saved.
-         */
-        const lastError = browser.runtime.lastError;
+      browser.downloads.download(
+        {
+          url: options.url,
+          filename: options.filename
+        },
+        downloadId => {
+          /**
+           * On failure (invalid/blocked filename, revoked permission, an
+           * already-revoked blob: URL, ...) the callback fires with
+           * downloadId === undefined and sets runtime.lastError. Left
+           * unchecked, that silently resolves as if the file had saved.
+           */
+          const lastError = browser.runtime.lastError;
 
-        if (lastError || downloadId === undefined) {
-          reject(new Error(`Failed to download "${options.filename}": ${lastError ? lastError.message : 'no download id returned'}`));
-          return;
+          if (lastError || downloadId === undefined) {
+            reject(
+              new Error(
+                `Failed to download "${options.filename}": ${lastError ? lastError.message : 'no download id returned'}`
+              )
+            );
+            return;
+          }
+
+          resolve(downloadId);
         }
-
-        resolve(downloadId);
-      });
+      );
     });
   }
 
@@ -83,14 +90,18 @@ class FileSystem {
         resolve();
       };
 
-      const check = () => browser.downloads.search({ id: downloadId }).then(([item] = []) => {
-        if (!item || item.state === 'complete' || (item.state === 'interrupted' && !item.paused)) {
-          revoke();
-        }
-      }, error => {
-        // Revoking on a guess would bring #296 back; wait for the next change.
-        console.warn(`Couldn't look up download ${downloadId}, keeping its url for now`, error);
-      });
+      const check = () =>
+        browser.downloads.search({ id: downloadId }).then(
+          ([item] = []) => {
+            if (!item || item.state === 'complete' || (item.state === 'interrupted' && !item.paused)) {
+              revoke();
+            }
+          },
+          error => {
+            // Revoking on a guess would bring #296 back; wait for the next change.
+            console.warn(`Couldn't look up download ${downloadId}, keeping its url for now`, error);
+          }
+        );
 
       const onChanged = delta => {
         if (delta.id === downloadId && (delta.state || delta.paused)) {

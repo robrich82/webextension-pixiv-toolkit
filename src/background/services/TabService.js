@@ -1,10 +1,10 @@
-import browser from "@/modules/Extension/browser";
-import AbstractService from "./AbstractService";
+import browser from '@/modules/Extension/browser';
+import AbstractService from './AbstractService';
 
 /**
  * @class History service
  */
- class TabService extends AbstractService {
+class TabService extends AbstractService {
   /**
    * @type {TabService}
    */
@@ -23,7 +23,7 @@ import AbstractService from "./AbstractService";
    */
   static getService() {
     if (!TabService.instance) {
-        TabService.instance = new TabService();
+      TabService.instance = new TabService();
     }
 
     return TabService.instance;
@@ -31,8 +31,8 @@ import AbstractService from "./AbstractService";
 
   async openTab(args) {
     return await browser.tabs.create({
-        url: args.url,
-        active: false
+      url: args.url,
+      active: false
     });
   }
 }

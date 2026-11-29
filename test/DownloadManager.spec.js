@@ -16,17 +16,18 @@ let manager;
 
 const page = (n, p = 0) => `https://i.pximg.net/img/${n}_p${p}.png`;
 
-const createTask = (n, totalPages = 1, { Task = MultiplePagesDownloadTask, pages } = {}) => new Task({
-  id: `pixiv_illust:${n}`,
-  url: `https://www.pixiv.net/artworks/${n}`,
-  pages: pages || Array.from({ length: totalPages }, (_, p) => page(n, p)),
-  selectedIndexes: [],
-  pageNumberStartWithOne: 1,
-  pageNumberLength: -1,
-  renameRule: '{id}',
-  renameImageRule: 'p{pageNum}',
-  context: { id: `${n}`, title: `Work ${n}`, totalPages }
-});
+const createTask = (n, totalPages = 1, { Task = MultiplePagesDownloadTask, pages } = {}) =>
+  new Task({
+    id: `pixiv_illust:${n}`,
+    url: `https://www.pixiv.net/artworks/${n}`,
+    pages: pages || Array.from({ length: totalPages }, (_, p) => page(n, p)),
+    selectedIndexes: [],
+    pageNumberStartWithOne: 1,
+    pageNumberLength: -1,
+    renameRule: '{id}',
+    renameImageRule: 'p{pageNum}',
+    context: { id: `${n}`, title: `Work ${n}`, totalPages }
+  });
 
 const addTasks = async (...ns) => {
   const tasks = ns.map(n => createTask(n));
@@ -100,10 +101,12 @@ test('a finished task frees its slot, and the next queued task starts', async ()
 
   expect(states(tasks)).toEqual([COMPLETE, DOWNLOADING]);
   expect(background.request(page(2))).toBeDefined();
-  expect(browser.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({
-    action: 'download:saveFile',
-    args: expect.objectContaining({ filename: '1.zip' })
-  }));
+  expect(browser.runtime.sendMessage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      action: 'download:saveFile',
+      args: expect.objectContaining({ filename: '1.zip' })
+    })
+  );
 });
 
 test('a task downloads every page, one at a time, before saving its zip', async () => {
@@ -120,10 +123,12 @@ test('a task downloads every page, one at a time, before saving its zip', async 
   await vi.waitFor(() => expect(task.isComplete()).toBe(true));
 
   expect(background.requests.map(request => request.url)).toEqual([page(1, 0), page(1, 1), page(1, 2)]);
-  expect(browser.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({
-    action: 'download:saveFile',
-    args: expect.objectContaining({ filename: '1.zip' })
-  }));
+  expect(browser.runtime.sendMessage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      action: 'download:saveFile',
+      args: expect.objectContaining({ filename: '1.zip' })
+    })
+  );
   // The background's id for the zip's download.
   expect(task.toJson().downloadId).toBe(1);
   const [zip] = background.saves;
@@ -168,7 +173,9 @@ describe('info.json for pages saved one by one goes beside them', () => {
 
   test('in the work folder', async () => {
     expect(await savedNames({ downloadRelativeLocation: 'pixiv/' })).toEqual([
-      'pixiv/1/p1.png', 'pixiv/1/p2.png', 'pixiv/1/info.json'
+      'pixiv/1/p1.png',
+      'pixiv/1/p2.png',
+      'pixiv/1/info.json'
     ]);
   });
 
@@ -178,7 +185,9 @@ describe('info.json for pages saved one by one goes beside them', () => {
 
   test('in the work folder for manga, which always has one', async () => {
     expect(await savedNames({ dontCreateWorkFolder: 2 }, MangaDownloadTask)).toEqual([
-      '1/p1.png', '1/p2.png', '1/info.json'
+      '1/p1.png',
+      '1/p2.png',
+      '1/info.json'
     ]);
   });
 });
@@ -243,8 +252,9 @@ test('pausing while the zip saves is ignored: the task completes, and the zip is
   await vi.waitFor(() => expect(task.isComplete()).toBe(true));
   await browser._fake.flush();
 
-  const zipSaves = browser.runtime.sendMessage.mock.calls
-    .filter(([message]) => message.action === 'download:saveFile' && message.args.filename === '1.zip');
+  const zipSaves = browser.runtime.sendMessage.mock.calls.filter(
+    ([message]) => message.action === 'download:saveFile' && message.args.filename === '1.zip'
+  );
   expect(zipSaves).toHaveLength(1);
   expect(background.aborted).toEqual([]);
 });
@@ -272,7 +282,9 @@ test('a task whose page fails ends in failure, saves nothing, and frees its slot
 
   expect(states(tasks)).toEqual([FAILURE, DOWNLOADING]);
   expect(tasks[0].lastError).toEqual(new Error('HTTP 404'));
-  expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ action: 'download:saveFile' }));
+  expect(browser.runtime.sendMessage).not.toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'download:saveFile' })
+  );
 });
 
 test('raising the limit starts queued tasks at once; lowering it leaves running ones alone', async () => {
@@ -310,7 +322,9 @@ test('adding a task whose id is already managed is rejected', async () => {
 });
 
 test('getTask throws for an id it does not manage', () => {
-  expect(() => manager.getTask('pixiv_illust:404')).toThrow(expect.objectContaining({ name: 'DownloadTaskNotFoundError' }));
+  expect(() => manager.getTask('pixiv_illust:404')).toThrow(
+    expect.objectContaining({ name: 'DownloadTaskNotFoundError' })
+  );
 });
 
 test('pausing a download aborts its file in the background', async () => {
@@ -439,13 +453,14 @@ describe('a novel task', () => {
   let releaseSave;
   let novelSaves;
 
-  const createNovel = () => NovelDownloadTask.create({
-    id: 'pixiv:illust:9',
-    url: 'https://www.pixiv.net/novel/show.php?id=9',
-    renameRule: '{id}',
-    includeDescription: false,
-    context: { id: '9', title: 'Novel 9', userName: 'Author', sections: ['text'] }
-  });
+  const createNovel = () =>
+    NovelDownloadTask.create({
+      id: 'pixiv:illust:9',
+      url: 'https://www.pixiv.net/novel/show.php?id=9',
+      renameRule: '{id}',
+      includeDescription: false,
+      context: { id: '9', title: 'Novel 9', userName: 'Author', sections: ['text'] }
+    });
 
   beforeEach(() => {
     novelSaves = 0;
@@ -527,10 +542,12 @@ describe('retry and resume', () => {
     await vi.waitFor(() => expect(task.isComplete()).toBe(true));
 
     expect(manager.lastError).toBeNull();
-    expect(browser.runtime.sendMessage).toHaveBeenCalledWith(expect.objectContaining({
-      action: 'download:saveFile',
-      args: expect.objectContaining({ filename: '1.zip' })
-    }));
+    expect(browser.runtime.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'download:saveFile',
+        args: expect.objectContaining({ filename: '1.zip' })
+      })
+    );
   });
 
   test('starting a paused task resumes it from the page it was on', async () => {
@@ -595,7 +612,14 @@ describe('retry and resume', () => {
     expect(states(tasks)).toEqual([DOWNLOADING, DOWNLOADING, PENDING, COMPLETE]);
     expect(manager.lastError).toBeNull();
     await browser._fake.flush();
-    expect(background.requests.map(request => request.url)).toEqual([page(1), page(2), page(3), page(4), page(1), page(2)]);
+    expect(background.requests.map(request => request.url)).toEqual([
+      page(1),
+      page(2),
+      page(3),
+      page(4),
+      page(1),
+      page(2)
+    ]);
   });
 
   test('a page that completes before its abort comes back pauses the task, and resuming saves without fetching it again', async () => {
@@ -616,7 +640,9 @@ describe('retry and resume', () => {
     expect(background.requests).toHaveLength(1);
     expect(task.downloader.successCount).toBe(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === 'download:saveFile')).toHaveLength(1);
+    expect(
+      browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === 'download:saveFile')
+    ).toHaveLength(1);
   });
 
   test('startAll with nothing to resume does nothing', async () => {

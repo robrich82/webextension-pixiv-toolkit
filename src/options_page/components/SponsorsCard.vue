@@ -1,8 +1,8 @@
 <template>
   <v-card>
     <v-card-text>
-      <p style="font-size:14px;">{{ tl('sponsor_update_periodically') }} ~ヾ(＾∇＾)</p>
-      <p style="font-size:14px;" v-if="sponsors === null">Loading sponsors...</p>
+      <p style="font-size: 14px">{{ tl('sponsor_update_periodically') }} ~ヾ(＾∇＾)</p>
+      <p style="font-size: 14px" v-if="sponsors === null">Loading sponsors...</p>
       <ul v-else-if="sponsors.length > 0">
         <li v-for="(sponsor, i) in sponsors" :key="i" :class="'sponsor sponsor__level-' + sponsor.level">
           <span class="sponser__glitter-container"></span>
@@ -15,7 +15,7 @@
 </template>
 
 <script>
-import cr from "@@/modules/cr";
+import cr from '@@/modules/cr';
 import Supports from '@@/components/Supports';
 import sponsersData from '@@/../statics/sponsors.json';
 
@@ -24,16 +24,17 @@ export default {
     supports: Supports
   },
 
-  data () {
+  data() {
     return {
       sponsors: null
-    }
+    };
   },
 
-  mounted () {
+  mounted() {
     let vm = this,
-        sponsorsUrl = 'https://raw.githubusercontent.com/leoding86/webextension-pixiv-toolkit/master/src/statics/sponsors.json',
-        xhr = new XMLHttpRequest();
+      sponsorsUrl =
+        'https://raw.githubusercontent.com/leoding86/webextension-pixiv-toolkit/master/src/statics/sponsors.json',
+      xhr = new XMLHttpRequest();
 
     xhr.open('get', sponsorsUrl);
 
@@ -46,7 +47,8 @@ export default {
         } catch (e) {}
       }
 
-      vm.sponsors = (Object.prototype.toString.call(sponsors) === '[object Array]' && sponsors.length > 0) ? sponsors : [];
+      vm.sponsors =
+        Object.prototype.toString.call(sponsors) === '[object Array]' && sponsors.length > 0 ? sponsors : [];
     };
 
     xhr.onerror = function () {
@@ -55,7 +57,7 @@ export default {
 
     xhr.send();
   }
-}
+};
 </script>
 
 <style lang="scss" scoped>
@@ -79,7 +81,6 @@ $text-color: #ffed21;
 $text-shadow: 2px 2px 0 #df7c11;
 
 .sponsor {
-
   display: inline-block;
   font-size: 16px;
   border: 1px solid #ccc;

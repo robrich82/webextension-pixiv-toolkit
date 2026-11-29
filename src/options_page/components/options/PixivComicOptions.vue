@@ -25,11 +25,12 @@
         <template #title>{{ tl('_page_number_start_with_1') }}</template>
         <template #subtitle>{{ tl('_page_number_start_with_1_otherwise_start_with_0') }}</template>
         <template #append>
-          <v-select :items="pageNumberStartWithOneOptions"
+          <v-select
+            :items="pageNumberStartWithOneOptions"
             item-title="text"
             item-value="value"
             v-model="pageNumberStartWithOne"
-            style="width:220px;"
+            style="width: 220px"
           ></v-select>
         </template>
       </v-list-item>
@@ -38,24 +39,27 @@
         <template #title>{{ tl('_the_length_of_page_number') }}</template>
         <template #subtitle>{{ tl('_zeros_will_be_filled_at_the_beginning_of_page_number') }}</template>
         <template #append>
-          <v-select :items="pageNumberLengthOptions"
+          <v-select
+            :items="pageNumberLengthOptions"
             item-title="text"
             item-value="value"
             v-model="pageNumberLength"
-            style="width:220px;"
+            style="width: 220px"
           ></v-select>
         </template>
       </v-list-item>
     </v-list>
 
-    <rename-dialog v-model:show="showRenameDialog"
+    <rename-dialog
+      v-model:show="showRenameDialog"
       v-model="renameRule"
       :title="tl('_rename_comic')"
       :metas="renameMetas"
       :default-value="defaultRenameRule"
     ></rename-dialog>
 
-    <rename-dialog v-model:show="showRenameImageDialog"
+    <rename-dialog
+      v-model:show="showRenameImageDialog"
       v-model="renameImageRule"
       :title="tl('_rename_pixiv_comic_episode_image')"
       :metas="renameImageMetas"
@@ -70,7 +74,7 @@ import browser from '@/modules/Extension/browser';
 
 export default {
   components: {
-    'rename-dialog': RenameDialog,
+    'rename-dialog': RenameDialog
   },
 
   data() {
@@ -89,45 +93,56 @@ export default {
 
       showRenameDialog: false,
 
-      showRenameImageDialog: false,
+      showRenameImageDialog: false
     };
   },
 
   computed: {
     pageNumberLengthOptions() {
-      return [{
-        text: this.tl('_disable'),
-        value: 0,
-      }, {
-        text: this.tl('_dynamic'),
-        value: -1,
-      }, {
-        text: '2',
-        value: 2
-      }, {
-        text: '3',
-        value: 3
-      }, {
-        text: '4',
-        value: 4
-      }, {
-        text: this.tl('_global_setting'),
-        value: -2
-      }];
+      return [
+        {
+          text: this.tl('_disable'),
+          value: 0
+        },
+        {
+          text: this.tl('_dynamic'),
+          value: -1
+        },
+        {
+          text: '2',
+          value: 2
+        },
+        {
+          text: '3',
+          value: 3
+        },
+        {
+          text: '4',
+          value: 4
+        },
+        {
+          text: this.tl('_global_setting'),
+          value: -2
+        }
+      ];
     },
 
     pageNumberStartWithOneOptions() {
-      return [{
-        text: this.tl('_enable'),
-        value: 1,
-      }, {
-        text: this.tl('_disable'),
-        value: 0,
-      }, {
-        text: this.tl('_global_setting'),
-        value: -2
-      }]
-    },
+      return [
+        {
+          text: this.tl('_enable'),
+          value: 1
+        },
+        {
+          text: this.tl('_disable'),
+          value: 0
+        },
+        {
+          text: this.tl('_global_setting'),
+          value: -2
+        }
+      ];
+    }
   },
 
   watch: {
@@ -157,33 +172,40 @@ export default {
       browser.storage.local.set({
         pixivComicEpisodePageNumberLength: val
       });
-    },
+    }
   },
 
   created() {
-    this.renameMetas = [{
-      holder: '{id}',
-      title: this.tl('_id'),
-    }, {
-      holder: '{title}',
-      title: this.tl('_title'),
-    }, {
-      holder: '{subTitle}',
-      title: this.tl('_sub_title'),
-    }, {
-      holder: '{numberingTitle}',
-      title: this.tl('_numbering_title'),
-    }, {
-      holder: '{workId}',
-      title: this.tl('_work_id'),
-    }, {
-      holder: '{workTitle}',
-      title: this.tl('_work_title'),
-    }];
+    this.renameMetas = [
+      {
+        holder: '{id}',
+        title: this.tl('_id')
+      },
+      {
+        holder: '{title}',
+        title: this.tl('_title')
+      },
+      {
+        holder: '{subTitle}',
+        title: this.tl('_sub_title')
+      },
+      {
+        holder: '{numberingTitle}',
+        title: this.tl('_numbering_title')
+      },
+      {
+        holder: '{workId}',
+        title: this.tl('_work_id')
+      },
+      {
+        holder: '{workTitle}',
+        title: this.tl('_work_title')
+      }
+    ];
 
     this.renameImageMetas = this.renameMetas.concat({
       holder: '{pageNum}',
-      title: this.tl('_page_num'),
+      title: this.tl('_page_num')
     });
 
     this.renameRule = this.browserItems.pixivComicEpisodeRenameRule;

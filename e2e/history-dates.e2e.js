@@ -12,8 +12,10 @@ for (const [language, format] of [
     await seeder.goto(`chrome-extension://${extensionId}/options_page/index.html`);
     await seedHistory(seeder);
     // Set after the first page load, or first-run defaults overwrite it.
-    await serviceWorker.evaluate(language =>
-      chrome.storage.local.set({ language, showUpdateChangeLog: true }), language);
+    await serviceWorker.evaluate(
+      language => chrome.storage.local.set({ language, showUpdateChangeLog: true }),
+      language
+    );
 
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/options_page/index.html#/history`);

@@ -19,17 +19,20 @@ import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 
 const send = (action, args) => browser.runtime.sendMessage({ action, args });
 
-const addDownloadArgs = id => JSON.parse(JSON.stringify({
-  unpackedResource: IllustResource.create({
-    id: `${id}`,
-    title: `Work ${id}`,
-    url: `https://www.pixiv.net/artworks/${id}`,
-    illustType: IllustResource.ILLUST_TYPE,
-    pages: [`https://i.pximg.net/img/${id}_p0.png`],
-    totalPages: 1
-  }).unpack(),
-  options: { selectedIndexes: [] }
-}));
+const addDownloadArgs = id =>
+  JSON.parse(
+    JSON.stringify({
+      unpackedResource: IllustResource.create({
+        id: `${id}`,
+        title: `Work ${id}`,
+        url: `https://www.pixiv.net/artworks/${id}`,
+        illustType: IllustResource.ILLUST_TYPE,
+        pages: [`https://i.pximg.net/img/${id}_p0.png`],
+        totalPages: 1
+      }).unpack(),
+      options: { selectedIndexes: [] }
+    })
+  );
 
 let releaseSettings;
 
@@ -46,11 +49,17 @@ beforeEach(async () => {
   globalThis.JSZip = class FakeJSZip {};
 
   fakeDownloadFileBackground();
-  await browser.storage.local.set({ ...structuredClone(defaultSettings), downloadSaveMode: 1, maxProcessDownloadTasks: 1 });
+  await browser.storage.local.set({
+    ...structuredClone(defaultSettings),
+    downloadSaveMode: 1,
+    maxProcessDownloadTasks: 1
+  });
 
   // Hold the settings load open, so messages can arrive before it finishes.
   const getSettings = SettingService.prototype.getSettings;
-  const held = new Promise(resolve => { releaseSettings = resolve; });
+  const held = new Promise(resolve => {
+    releaseSettings = resolve;
+  });
   vi.spyOn(SettingService.prototype, 'getSettings').mockImplementation(function () {
     return held.then(() => getSettings.call(this));
   });
@@ -68,7 +77,9 @@ afterEach(async () => {
 
 test('the background is told the manager is ready only once the stored settings have loaded', async () => {
   let ready;
-  send('download:checkReady').then(answer => { ready = answer; });
+  send('download:checkReady').then(answer => {
+    ready = answer;
+  });
   await browser._fake.flush();
 
   expect(ready).toBeUndefined();

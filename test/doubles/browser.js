@@ -277,8 +277,10 @@ function createBrowserFake() {
   const permissionsOnRemoved = event();
 
   /** Matches on the query's fields by equality; enough for `{ id }` and `{ state }`. */
-  const findDownloads = query => Array.from(browser.downloads.items.values())
-    .filter(item => Object.entries(query).every(([key, value]) => item[key] === value));
+  const findDownloads = query =>
+    Array.from(browser.downloads.items.values()).filter(item =>
+      Object.entries(query).every(([key, value]) => item[key] === value)
+    );
 
   const defaults = () => ({
     /** Handed back by `i18n.getUILanguage()`. */
@@ -322,23 +324,26 @@ function createBrowserFake() {
        * first listener passes to `sendResponse`, or `undefined` when no
        * listener keeps the response channel open.
        */
-      sendMessage: api(message => new Promise(resolve => {
-        let responded = false;
+      sendMessage: api(
+        message =>
+          new Promise(resolve => {
+            let responded = false;
 
-        const sendResponse = response => {
-          if (!responded) {
-            responded = true;
-            resolve(response);
-          }
-        };
+            const sendResponse = response => {
+              if (!responded) {
+                responded = true;
+                resolve(response);
+              }
+            };
 
-        const sender = { id: browser.runtime.id };
-        const returned = runtimeOnMessage.emit(message, sender, sendResponse);
+            const sender = { id: browser.runtime.id };
+            const returned = runtimeOnMessage.emit(message, sender, sendResponse);
 
-        if (!returned.some(value => value === true) && !responded) {
-          resolve(undefined);
-        }
-      })),
+            if (!returned.some(value => value === true) && !responded) {
+              resolve(undefined);
+            }
+          })
+      ),
 
       /**
        * Returns the caller's end of a new port. The other end reaches
@@ -393,12 +398,14 @@ function createBrowserFake() {
       search: api(query => findDownloads(query).map(clone)),
 
       /** Forgets the matching downloads, firing `onErased` for each. */
-      erase: api(query => findDownloads(query).map(({ id }) => {
-        browser.downloads.items.delete(id);
-        downloadsOnErased.emit(id);
+      erase: api(query =>
+        findDownloads(query).map(({ id }) => {
+          browser.downloads.items.delete(id);
+          downloadsOnErased.emit(id);
 
-        return id;
-      })),
+          return id;
+        })
+      ),
 
       show: api(() => undefined),
       setShelfEnabled: syncApi(() => undefined)
@@ -421,12 +428,15 @@ function createBrowserFake() {
       }),
 
       create: api((createProperties = {}) => {
-        const tab = Object.assign({
-          id: state.nextTabId++,
-          windowId: state.nextWindowId,
-          index: browser.tabs.items.size,
-          active: true
-        }, createProperties);
+        const tab = Object.assign(
+          {
+            id: state.nextTabId++,
+            windowId: state.nextWindowId,
+            index: browser.tabs.items.size,
+            active: true
+          },
+          createProperties
+        );
 
         browser.tabs.items.set(tab.id, tab);
         browser.tabs.onCreated.emit(clone(tab));
@@ -447,9 +457,11 @@ function createBrowserFake() {
        * match patterns are not supported; a spec that needs one should assert
        * on the call instead.
        */
-      query: api((queryInfo = {}) => Array.from(browser.tabs.items.values())
-        .filter(tab => Object.keys(queryInfo).every(key => tab[key] === queryInfo[key]))
-        .map(clone)),
+      query: api((queryInfo = {}) =>
+        Array.from(browser.tabs.items.values())
+          .filter(tab => Object.keys(queryInfo).every(key => tab[key] === queryInfo[key]))
+          .map(clone)
+      ),
 
       remove: api(tabId => {
         browser.tabs.items.delete(tabId);
@@ -491,9 +503,11 @@ function createBrowserFake() {
     permissions: {
       getAll: api(() => clone(state.grantedPermissions)),
 
-      contains: api(({ permissions = [], origins = [] }) =>
-        permissions.every(name => state.grantedPermissions.permissions.includes(name)) &&
-        origins.every(origin => state.grantedPermissions.origins.includes(origin))),
+      contains: api(
+        ({ permissions = [], origins = [] }) =>
+          permissions.every(name => state.grantedPermissions.permissions.includes(name)) &&
+          origins.every(origin => state.grantedPermissions.origins.includes(origin))
+      ),
 
       onAdded: permissionsOnAdded,
       onRemoved: permissionsOnRemoved,
@@ -521,10 +535,10 @@ function createBrowserFake() {
           origins: state.grantedPermissions.origins.filter(origin => origins.includes(origin))
         };
 
-        state.grantedPermissions.permissions = state.grantedPermissions.permissions
-          .filter(name => !permissions.includes(name));
-        state.grantedPermissions.origins = state.grantedPermissions.origins
-          .filter(origin => !origins.includes(origin));
+        state.grantedPermissions.permissions = state.grantedPermissions.permissions.filter(
+          name => !permissions.includes(name)
+        );
+        state.grantedPermissions.origins = state.grantedPermissions.origins.filter(origin => !origins.includes(origin));
 
         if (removed.permissions.length || removed.origins.length) {
           permissionsOnRemoved.emit(removed);
@@ -623,7 +637,9 @@ function createBrowserFake() {
     determineFilename(downloadItem) {
       let suggestion;
 
-      downloadsOnDeterminingFilename.emit(downloadItem, value => { suggestion = value; });
+      downloadsOnDeterminingFilename.emit(downloadItem, value => {
+        suggestion = value;
+      });
 
       return suggestion;
     },

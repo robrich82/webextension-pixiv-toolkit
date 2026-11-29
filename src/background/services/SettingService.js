@@ -1,5 +1,5 @@
-import AbstractService from "./AbstractService";
-import browser from "@/modules/Extension/browser"
+import AbstractService from './AbstractService';
+import browser from '@/modules/Extension/browser';
 
 class SettingService extends AbstractService {
   /**
@@ -27,13 +27,17 @@ class SettingService extends AbstractService {
 
   getSetting(keys) {
     return new Promise(resolve => {
-      browser.storage.local.get(keys, items => { resolve(items) });
+      browser.storage.local.get(keys, items => {
+        resolve(items);
+      });
     });
   }
 
   getSettings() {
     return new Promise((resolve, reject) => {
-      browser.storage.local.get(null, items => { resolve(items) });
+      browser.storage.local.get(null, items => {
+        resolve(items);
+      });
     });
   }
 

@@ -13,16 +13,29 @@ import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 import update6_4_7 from '@/background/updates/update6_4_7';
 import migrateIllustHistory from '@/background/modules/migrateIllustHistory';
 import {
-  STORE, fixture, storeDump, request, restoreDatabases, writeStore, databaseNames, deletePouchDatabases
+  STORE,
+  fixture,
+  storeDump,
+  request,
+  restoreDatabases,
+  writeStore,
+  databaseNames,
+  deletePouchDatabases
 } from './helpers/pouchdbV5Store';
 
 const v5 = (id, viewed_at, overrides) => ({
-  _id: String(id), id: String(id), title: `Old ${id}`, userName: `Artist ${id}`, type: 0, r: false,
-  images: { thumb: `https://i.pximg.net/${id}.jpg` }, viewed_at, ...overrides
+  _id: String(id),
+  id: String(id),
+  title: `Old ${id}`,
+  userName: `Artist ${id}`,
+  type: 0,
+  r: false,
+  images: { thumb: `https://i.pximg.net/${id}.jpg` },
+  viewed_at,
+  ...overrides
 });
 
-const storedUids = async () =>
-  (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(item => item.uid);
+const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(item => item.uid);
 
 describe('migrateIllustHistory', () => {
   let app;
@@ -61,10 +74,16 @@ describe('migrateIllustHistory', () => {
       expect(await migrateIllustHistory(app.getService('history'))).toEqual({ imported: 5, skipped: 0 });
 
       expect(await storedUids()).toEqual([
-        'pixiv_illust:1001', 'pixiv_illust:1006', 'pixiv_illust:1005', 'pixiv_novel:3003', 'pixiv_illust:1002'
+        'pixiv_illust:1001',
+        'pixiv_illust:1006',
+        'pixiv_illust:1005',
+        'pixiv_novel:3003',
+        'pixiv_illust:1002'
       ]);
       expect((await Db.getDb().historyRepo().getItems({ page: 1 }))[0]).toMatchObject({
-        title: 'Illust 1001', visited_at: 1600000010, cover: 'https://i.pximg.net/c/250x250/img/1001_p0.jpg'
+        title: 'Illust 1001',
+        visited_at: 1600000010,
+        cover: 'https://i.pximg.net/c/250x250/img/1001_p0.jpg'
       });
     });
 
@@ -103,8 +122,12 @@ describe('migrateIllustHistory', () => {
 
     expect(await storedUids()).toEqual(['pixiv_novel:2', 'pixiv_illust:3', 'pixiv_illust:1']);
     expect((await Db.getDb().historyRepo().getItems({ page: 1 }))[1]).toMatchObject({
-      title: 'Old 3', userName: 'Artist 3', type: 'pixiv_ugoira',
-      url: 'https://www.pixiv.net/artworks/3', cover: 'https://i.pximg.net/3.jpg', visited_at: 200
+      title: 'Old 3',
+      userName: 'Artist 3',
+      type: 'pixiv_ugoira',
+      url: 'https://www.pixiv.net/artworks/3',
+      cover: 'https://i.pximg.net/3.jpg',
+      visited_at: 200
     });
     expect(await databaseNames()).not.toContain(STORE);
   });
@@ -117,10 +140,19 @@ describe('migrateIllustHistory', () => {
   });
 
   test('merges with history already on the History page', async () => {
-    await Db.getDb().historyRepo().importItems([{
-      uid: 'pixiv_illust:1', title: 'Seen since', url: 'https://www.pixiv.net/artworks/1',
-      cover: '', type: 'pixiv_illust', r: false, visited_at: 500
-    }]);
+    await Db.getDb()
+      .historyRepo()
+      .importItems([
+        {
+          uid: 'pixiv_illust:1',
+          title: 'Seen since',
+          url: 'https://www.pixiv.net/artworks/1',
+          cover: '',
+          type: 'pixiv_illust',
+          r: false,
+          visited_at: 500
+        }
+      ]);
     await writeStore([v5(1, 100), v5(2, 200)]);
 
     const result = await migrateIllustHistory(app.getService('history'));
@@ -144,14 +176,13 @@ describe('migrateIllustHistory', () => {
   });
 
   test('reads the v5 variants: a string viewed_at, a numeric id, milliseconds', async () => {
-    await writeStore([
-      { ...v5(1, '1600000000'), id: 1 },
-      v5(2, 1600000100123)
-    ]);
+    await writeStore([{ ...v5(1, '1600000000'), id: 1 }, v5(2, 1600000100123)]);
 
     expect(await migrateIllustHistory(app.getService('history'))).toEqual({ imported: 2, skipped: 0 });
-    expect((await Db.getDb().historyRepo().getItems({ page: 1 })).map(item => [item.uid, item.visited_at]))
-      .toEqual([['pixiv_illust:2', 1600000100], ['pixiv_illust:1', 1600000000]]);
+    expect((await Db.getDb().historyRepo().getItems({ page: 1 })).map(item => [item.uid, item.visited_at])).toEqual([
+      ['pixiv_illust:2', 1600000100],
+      ['pixiv_illust:1', 1600000000]
+    ]);
   });
 
   test('the maxHistoryItems cap drops the oldest visits, as for any import', async () => {
@@ -182,7 +213,10 @@ describe('migrateIllustHistory', () => {
 
     expect(await migrateIllustHistory(app.getService('history'))).toBeNull();
 
-    expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ message: expect.stringContaining('version 4') }));
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ message: expect.stringContaining('version 4') })
+    );
     expect(await databaseNames()).toContain(STORE);
   });
 
@@ -196,7 +230,11 @@ describe('migrateIllustHistory', () => {
     expect(await migrateIllustHistory(app.getService('history'))).toEqual({ imported: 1, skipped: 1 });
 
     expect(await storedUids()).toEqual(['pixiv_illust:1']);
-    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('kept the PouchDB store'), ['2'], expect.anything());
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('kept the PouchDB store'),
+      ['2'],
+      expect.anything()
+    );
     expect(await databaseNames()).toContain(STORE);
   });
 
@@ -230,10 +268,12 @@ describe('migrateIllustHistory', () => {
     expect(await databaseNames()).toContain(STORE);
     // A connection left open would block the deletion.
     const deletion = indexedDB.deleteDatabase(STORE);
-    expect(await new Promise(resolve => {
-      deletion.onsuccess = () => resolve('deleted');
-      deletion.onblocked = () => resolve('blocked');
-    })).toBe('deleted');
+    expect(
+      await new Promise(resolve => {
+        deletion.onsuccess = () => resolve('deleted');
+        deletion.onblocked = () => resolve('blocked');
+      })
+    ).toBe('deleted');
   });
 
   test('a store held open elsewhere still completes the move, and is deleted once that connection closes', async () => {

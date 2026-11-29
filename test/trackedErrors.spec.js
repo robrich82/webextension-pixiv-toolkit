@@ -32,7 +32,9 @@ describe('trackedErrorLines', () => {
     BackgroundDownloadService.instance = undefined;
     BackgroundSettingService.instance = undefined;
     const backgroundApp = BackgroundApplication.createApp();
-    browser.runtime.onMessage.addListener((message, sender, sendResponse) => backgroundApp.onMessage(message, sender, sendResponse));
+    browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
+      backgroundApp.onMessage(message, sender, sendResponse)
+    );
 
     // The stored tab is gone, so tabs.get() rejects and the background records why.
     await browser.storage.local.set({ _download_manager_tab: { tabId: 99, windowId: 1 } });
@@ -57,7 +59,9 @@ describe('trackedErrorLines', () => {
   });
 
   test('still lists an error whose time is missing', async () => {
-    await Db.getDb().trackedErrorRepo().addItem({ error: new Error('no time') });
+    await Db.getDb()
+      .trackedErrorRepo()
+      .addItem({ error: new Error('no time') });
 
     expect(await trackedErrorLines()).toEqual(['Error: no time']);
   });

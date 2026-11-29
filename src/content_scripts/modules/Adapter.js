@@ -1,7 +1,8 @@
 import {
   FanboxPostAdapter,
   PixivComicEpisodeAdapter,
-  PixivIllustAdapter, PixivNovelAdapter,
+  PixivIllustAdapter,
+  PixivNovelAdapter
 } from '@/content_scripts/modules/PageAdapters';
 /** @import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter' */
 import { RuntimeError } from '@/errors';
@@ -10,7 +11,7 @@ class Adapter {
   /**
    * @type {AbstractAdapter} Inner adapter
    */
-  adapter
+  adapter;
 
   /**
    * @type {{ type: string, adapter: AbstractAdapter }[]}
@@ -18,20 +19,20 @@ class Adapter {
   typeAdapterMaps = [
     {
       type: 'pixiv_illust',
-      adapter: PixivIllustAdapter,
+      adapter: PixivIllustAdapter
     },
     {
       type: 'pixiv_novel',
-      adapter: PixivNovelAdapter,
+      adapter: PixivNovelAdapter
     },
     {
       type: 'pixiv_comic_episode',
-      adapter: PixivComicEpisodeAdapter,
+      adapter: PixivComicEpisodeAdapter
     },
     {
       type: 'fanbox_post',
-      adapter: FanboxPostAdapter,
-    },
+      adapter: FanboxPostAdapter
+    }
   ];
 
   /**
@@ -43,7 +44,7 @@ class Adapter {
         this.adapter.abort();
         this.adapter = null;
       } catch (error) {
-        console.error(error)
+        console.error(error);
       }
     }
   }

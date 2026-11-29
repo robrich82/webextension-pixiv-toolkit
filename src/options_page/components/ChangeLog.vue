@@ -1,15 +1,9 @@
 <template>
   <div class="change-log">
-    <div class="change-log__content"
-      v-for="(changeLog ,i) in updateList"
-      :key="i"
-    >
+    <div class="change-log__content" v-for="(changeLog, i) in updateList" :key="i">
       <div class="change-log__title">{{ changeLog.version }}</div>
       <ul class="change-log__list">
-        <li
-          v-for="(item, j) in changeLog.list"
-          :key="j"
-        >{{ item }}</li>
+        <li v-for="(item, j) in changeLog.list" :key="j">{{ item }}</li>
       </ul>
     </div>
   </div>
@@ -23,7 +17,7 @@ export default {
     return {
       loading: true,
       updateList: null
-    }
+    };
   },
 
   mounted() {
@@ -53,7 +47,7 @@ export default {
       this.updateList = updateList;
     },
 
-    loadHistory () {
+    loadHistory() {
       return new Promise(resolve => {
         let language = this.$i18n.locale.replace('_', '-');
         let history = 'en-US';
@@ -76,5 +70,5 @@ export default {
       });
     }
   }
-}
+};
 </script>

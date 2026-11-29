@@ -69,7 +69,11 @@ describe('encodableCodecs', () => {
   });
 });
 
-test('names each format\'s codec setting', () => {
-  expect(['webm', 'mp4', 'mov', 'mkv'].map(codecSettingKey))
-    .toEqual(['ugoiraWEBMCodec', 'ugoiraMP4Codec', 'ugoiraMOVCodec', 'ugoiraMKVCodec']);
+test("names each format's codec setting", () => {
+  expect(['webm', 'mp4', 'mov', 'mkv'].map(codecSettingKey)).toEqual([
+    'ugoiraWEBMCodec',
+    'ugoiraMP4Codec',
+    'ugoiraMOVCodec',
+    'ugoiraMKVCodec'
+  ]);
 });

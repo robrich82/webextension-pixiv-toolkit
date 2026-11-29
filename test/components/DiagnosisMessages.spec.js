@@ -51,7 +51,9 @@ describe('DiagnosisMessages', () => {
   });
 
   test('loads the errors even if the permissions callback never comes', async () => {
-    await Db.getDb().trackedErrorRepo().addItem({ error: 'an error', created_at: Date.UTC(2026, 0, 1) });
+    await Db.getDb()
+      .trackedErrorRepo()
+      .addItem({ error: 'an error', created_at: Date.UTC(2026, 0, 1) });
     vi.spyOn(browser.permissions, 'getAll').mockImplementation(() => {});
 
     const wrapper = shallowMountOption(DiagnosisMessages, { browserItems: {} });

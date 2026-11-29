@@ -52,7 +52,13 @@ describe('UgoiraOptions', () => {
     const wrapper = shallowMountOption(UgoiraOptions, { browserItems });
 
     expect(wrapper.vm.renameMetas.map(meta => meta.holder)).toEqual([
-      '{id}', '{title}', '{author}', '{authorId}', '{year}', '{month}', '{day}'
+      '{id}',
+      '{title}',
+      '{author}',
+      '{authorId}',
+      '{year}',
+      '{month}',
+      '{day}'
     ]);
   });
 
@@ -103,13 +109,20 @@ describe('UgoiraOptions', () => {
       const wrapper = mountOption(UgoiraOptions, { browserItems });
       await flushPromises();
 
-      const offered = format => codecSelect(wrapper, format).props('items').map(item => item.value);
+      const offered = format =>
+        codecSelect(wrapper, format)
+          .props('items')
+          .map(item => item.value);
       expect(offered('webm')).toEqual(['vp9', 'av1', 'vp8']);
       for (const format of ['mp4', 'mov', 'mkv']) {
         expect(offered(format)).toEqual(['avc', 'vp9', 'av1', 'hevc', 'vp8']);
       }
-      expect(['webm', 'mp4', 'mov', 'mkv'].map(format => codecSelect(wrapper, format).props('modelValue')))
-        .toEqual(['vp9', 'avc', 'avc', 'avc']);
+      expect(['webm', 'mp4', 'mov', 'mkv'].map(format => codecSelect(wrapper, format).props('modelValue'))).toEqual([
+        'vp9',
+        'avc',
+        'avc',
+        'avc'
+      ]);
       expect(wrapper.find('.ugoira-codec-mp4').text()).toContain('MP4 ugoira_codec.message');
     });
 
@@ -141,8 +154,11 @@ describe('UgoiraOptions', () => {
       const wrapper = mountOption(UgoiraOptions, { browserItems: { ...browserItems, ugoiraMKVCodec: 'vp9' } });
       await flushPromises();
 
-      const marked = format => codecSelect(wrapper, format).props('items')
-        .filter(item => item.props.subtitle === 'codec_unencodable.message').map(item => item.value);
+      const marked = format =>
+        codecSelect(wrapper, format)
+          .props('items')
+          .filter(item => item.props.subtitle === 'codec_unencodable.message')
+          .map(item => item.value);
       expect(marked('mp4')).toEqual(['avc', 'av1', 'hevc']);
       expect(marked('webm')).toEqual(['av1']);
       // MP4 keeps its default, H.264, which this browser can't encode; MKV chose VP9.
@@ -156,7 +172,11 @@ describe('UgoiraOptions', () => {
       vi.stubGlobal('VideoEncoder', { isConfigSupported: () => new Promise(() => {}) });
       const wrapper = mountOption(UgoiraOptions, { browserItems });
 
-      expect(codecSelect(wrapper, 'mp4').props('items').every(item => !item.props.subtitle)).toBe(true);
+      expect(
+        codecSelect(wrapper, 'mp4')
+          .props('items')
+          .every(item => !item.props.subtitle)
+      ).toBe(true);
       expect(codecSelect(wrapper, 'mp4').props('messages')).toEqual([]);
       expect(codecSelect(wrapper, 'mp4').props('loading')).toBe(true);
     });

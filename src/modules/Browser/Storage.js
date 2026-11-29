@@ -1,7 +1,6 @@
 import Browser from './Browser';
 
 class Storage {
-
   static instance;
 
   constructor(scope = 'local') {
@@ -14,10 +13,10 @@ class Storage {
       return Storage.instance;
     }
 
-    return Storage.instance = new Storage(scope);
+    return (Storage.instance = new Storage(scope));
   }
 
-  static getStorage (scope = 'local') {
+  static getStorage(scope = 'local') {
     let instance = Storage.getInstance(scope);
 
     return instance.storageArea;

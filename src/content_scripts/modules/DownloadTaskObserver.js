@@ -4,8 +4,8 @@
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-08-08 12:25:22
  */
-import Event from "@/modules/Event";
-import browser from "@/modules/Extension/browser";
+import Event from '@/modules/Event';
+import browser from '@/modules/Extension/browser';
 
 class DownloadTaskObserver extends Event {
   port = null;

@@ -43,7 +43,11 @@ export default async function migrateIllustHistory(historyService) {
   if (contents.unreadable.length) {
     // PouchDB never drops a live document's body, so the store isn't what this reads.
     result = { ...result, skipped: result.skipped + contents.unreadable.length };
-    console.error('Moved the v5 visit history, but kept the PouchDB store: these entries had no body', contents.unreadable, result);
+    console.error(
+      'Moved the v5 visit history, but kept the PouchDB store: these entries had no body',
+      contents.unreadable,
+      result
+    );
 
     return result;
   }

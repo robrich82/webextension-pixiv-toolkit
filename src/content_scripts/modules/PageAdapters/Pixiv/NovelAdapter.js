@@ -1,6 +1,6 @@
-import { PixivNovelParser } from "@/modules/Parser";
-import { PixivNovelResource } from "@/modules/PageResource";
-import AbstractAdapter from "@/content_scripts/modules/PageAdapters/AbstractAdapter";
+import { PixivNovelParser } from '@/modules/Parser';
+import { PixivNovelResource } from '@/modules/PageResource';
+import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
 
 /**
  * @class

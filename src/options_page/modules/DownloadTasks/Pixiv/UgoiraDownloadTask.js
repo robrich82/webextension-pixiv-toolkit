@@ -1,12 +1,12 @@
-import GlobalSettings from "@/modules/GlobalSettings";
-import AbstractDownloadTask from "../AbstractDownloadTask";
-import Downloader from "@/modules/Net/Downloader";
-import FileSystem from "../../FileSystem";
-import NameFormatter from "@/modules/Util/NameFormatter";
-import pathjoin from "@/modules/Util/pathjoin";
-import { VIDEO_CONTAINERS, encodeVideo } from "../../UgoiraEncoders/video";
-import { encodeGif } from "../../UgoiraEncoders/gif";
-import { encodeApng } from "../../UgoiraEncoders/apng";
+import GlobalSettings from '@/modules/GlobalSettings';
+import AbstractDownloadTask from '../AbstractDownloadTask';
+import Downloader from '@/modules/Net/Downloader';
+import FileSystem from '../../FileSystem';
+import NameFormatter from '@/modules/Util/NameFormatter';
+import pathjoin from '@/modules/Util/pathjoin';
+import { VIDEO_CONTAINERS, encodeVideo } from '../../UgoiraEncoders/video';
+import { encodeGif } from '../../UgoiraEncoders/gif';
+import { encodeApng } from '../../UgoiraEncoders/apng';
 
 class ZipRepo {
   /**
@@ -149,7 +149,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    * @param {{progress: number, successCount: number, failCount: number}} param0
    * @fires UgoiraDownloadTask#progress
    */
-  onProgress({ progress, successCount, failCount}) {
+  onProgress({ progress, successCount, failCount }) {
     this.progress = progress;
 
     this.dispatch('progress', [this.progress]);
@@ -166,7 +166,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
           mime_type: this.context.illustMimeType,
           frames: this.context.illustFrames
         }
-      })
+      });
     }
   }
 
@@ -210,7 +210,9 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
      * Save work information accroding the enableDownloadMetadata setting
      */
     if (GlobalSettings().enableDownloadMetadata && this.options.context) {
-      const infoUrl = URL.createObjectURL(new Blob([JSON.stringify(this.options.context)], { type: 'application/json' }));
+      const infoUrl = URL.createObjectURL(
+        new Blob([JSON.stringify(this.options.context)], { type: 'application/json' })
+      );
 
       let infoDownloadId;
 
@@ -218,9 +220,9 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
         // Beside the zip or the animation, named after the work.
         infoDownloadId = await FileSystem.getDefault().saveFileInBackground({
           url: infoUrl,
-          filename: pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(
-            this.options.renameRule
-          )) + '.info.json'
+          filename:
+            pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(this.options.renameRule)) +
+            '.info.json'
         });
       } finally {
         FileSystem.getDefault().revokeWhenSaved(infoDownloadId, infoUrl);
@@ -308,9 +310,8 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     try {
       downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
         url,
-        filename: pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(
-          this.options.renameRule
-        )) + '.zip'
+        filename:
+          pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(this.options.renameRule)) + '.zip'
       });
     } finally {
       FileSystem.getDefault().revokeWhenSaved(downloadId, url);
@@ -346,15 +347,17 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
   encodeVideo(container) {
     this.fallbackCodec = null;
 
-    return this.encodeFrames(options => encodeVideo({
-      ...options,
-      container,
-      codec: this.options.codec,
-      // The next progress event marks the task changed, and the download manager's poll reads it.
-      onCodec: ({ codec, fallback }) => {
-        this.fallbackCodec = fallback ? codec : null;
-      }
-    }));
+    return this.encodeFrames(options =>
+      encodeVideo({
+        ...options,
+        container,
+        codec: this.options.codec,
+        // The next progress event marks the task changed, and the download manager's poll reads it.
+        onCodec: ({ codec, fallback }) => {
+          this.fallbackCodec = fallback ? codec : null;
+        }
+      })
+    );
   }
 
   /**
@@ -371,10 +374,12 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     try {
       await this.zipLoaded;
 
-      const frames = await Promise.all(this.options.frames.map(async frame => ({
-        image: new Blob([await this.readFrame(frame.file)], { type: this.context.illustMimeType || 'image/jpeg' }),
-        delay: frame.delay
-      })));
+      const frames = await Promise.all(
+        this.options.frames.map(async frame => ({
+          image: new Blob([await this.readFrame(frame.file)], { type: this.context.illustMimeType || 'image/jpeg' }),
+          delay: frame.delay
+        }))
+      );
 
       this.throwIfDeleted();
 
@@ -404,9 +409,10 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     try {
       downloadId = this.lastDownloadId = await FileSystem.getDefault().saveFileInBackground({
         url: animationFileUrl,
-        filename: pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(
-          this.options.renameRule
-        )) + '.' + extension
+        filename:
+          pathjoin(GlobalSettings().downloadRelativeLocation, nameFormatter.format(this.options.renameRule)) +
+          '.' +
+          extension
       });
     } finally {
       FileSystem.getDefault().revokeWhenSaved(downloadId, animationFileUrl);

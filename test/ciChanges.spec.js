@@ -15,15 +15,20 @@ const SCRIPT = path.join(ROOT, 'scripts/ciChanges.mjs');
 const TRACKED = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 
 /** The jobs `jobsFor` turns on, for terse expectations. */
-const on = (paths) => Object.entries(jobsFor(paths)).filter(([, run]) => run).map(([job]) => job);
+const on = paths =>
+  Object.entries(jobsFor(paths))
+    .filter(([, run]) => run)
+    .map(([job]) => job);
 
 describe('jobsFor', () => {
   test.each([
     ['docs', ['docs/testing.md', 'docs/img/shot.png'], []],
     ['markdown outside src/', ['README.md', '.github/pull_request_template.md'], []],
     ['agent config', ['.claude/settings.local.json', '.cursor/rules/x.mdc', '.agents', '.mcp.json'], []],
-    ['editor config', ['.editorconfig', 'jsconfig.json'], []],
+    ['editor config', ['jsconfig.json'], []],
+    ['the blame ignore list', ['.git-blame-ignore-revs'], []],
     ['.gitignore, which Oxlint follows', ['.gitignore'], ['lint']],
+    ['.editorconfig, which Oxfmt follows', ['.editorconfig'], ['lint']],
     ['a skill template', ['.claude/skills/add-settings-migration/template.js'], ['lint']],
     ['a skill helper in TypeScript', ['.claude/skills/x/helper.ts'], ['lint']],
     ['a nested .gitignore, which Oxlint also follows', ['.claude/skills/.gitignore', 'docs/.gitignore'], ['lint']],
@@ -43,7 +48,11 @@ describe('jobsFor', () => {
     ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint']],
     ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], JOBS],
     ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint']],
-    ['docs plus a Firefox E2E test', ['docs/testing.md', 'e2e-firefox/bidi.mjs'], ['test', 'build', 'e2e_firefox', 'lint']],
+    [
+      'docs plus a Firefox E2E test',
+      ['docs/testing.md', 'e2e-firefox/bidi.mjs'],
+      ['test', 'build', 'e2e_firefox', 'lint']
+    ],
     ['source', ['src/modules/Util/index.js'], JOBS],
     ['shipped markdown', ['src/statics/help.md'], JOBS],
     ['a name that only starts like docs', ['docs-gen/build.js', '.claude-plugin/x.js'], JOBS],
@@ -58,12 +67,12 @@ describe('jobsFor', () => {
 });
 
 /** A repo-relative path, forward slashes. */
-const relative = (absolute) => path.relative(ROOT, absolute).split(path.sep).join('/');
+const relative = absolute => path.relative(ROOT, absolute).split(path.sep).join('/');
 
 /** Tracked files at `target`: the file itself, an import without its extension, or everything under a directory. */
 function trackedAt(target) {
-  const file = ['', '.js', '.mjs', '.cjs'].map((ext) => target + ext).find((candidate) => TRACKED.includes(candidate));
-  return file ? [file] : TRACKED.filter((tracked) => tracked.startsWith(`${target}/`));
+  const file = ['', '.js', '.mjs', '.cjs'].map(ext => target + ext).find(candidate => TRACKED.includes(candidate));
+  return file ? [file] : TRACKED.filter(tracked => tracked.startsWith(`${target}/`));
 }
 
 /**
@@ -78,7 +87,9 @@ function referencedBy(file) {
   for (const [, quote, spec, end] of source.matchAll(/(['"`])(\.\.?\/[^'"`\n]*?)(['"`]|\$\{)/g)) {
     if (end === quote || end === '${') refs.push([path.resolve(ROOT, path.dirname(file), spec), end === '${']);
   }
-  for (const [, args] of source.matchAll(/path\.(?:join|resolve)\(\s*(?:__dirname|import\.meta\.dirname)((?:\s*,\s*(['"])[^'"\n]*\2)*)/g)) {
+  for (const [, args] of source.matchAll(
+    /path\.(?:join|resolve)\(\s*(?:__dirname|import\.meta\.dirname)((?:\s*,\s*(['"])[^'"\n]*\2)*)/g
+  )) {
     const segments = [...args.matchAll(/(['"])([^'"\n]*)\1/g)].map(([, , segment]) => segment);
     refs.push([path.resolve(ROOT, path.dirname(file), ...segments), true]);
   }
@@ -104,39 +115,77 @@ function reachableFrom(start) {
 }
 
 describe.each([
-  ['the Chromium E2E suite', 'e2e_chrome', ['e2e/', 'playwright.config.js'], ['test/helpers/probeGif.mjs', 'test/fixtures/']],
-  ['the Firefox E2E suite', 'e2e_firefox', ['e2e-firefox/'], ['e2e/fakePixivRoutes.js', 'test/helpers/probeVideo.mjs', 'test/fixtures/']],
+  [
+    'the Chromium E2E suite',
+    'e2e_chrome',
+    ['e2e/', 'playwright.config.js'],
+    ['test/helpers/probeGif.mjs', 'test/fixtures/']
+  ],
+  [
+    'the Firefox E2E suite',
+    'e2e_firefox',
+    ['e2e-firefox/'],
+    ['e2e/fakePixivRoutes.js', 'test/helpers/probeVideo.mjs', 'test/fixtures/']
+  ],
   ['the unit suite', 'test', ['test/', 'vite.config.mjs'], ['src/', 'scripts/ciChanges.mjs']]
 ])('%s', (_, job, roots, expected) => {
-  const start = TRACKED.filter((file) => roots.some((root) => root.endsWith('/') ? file.startsWith(root) : file === root));
+  const start = TRACKED.filter(file =>
+    roots.some(root => (root.endsWith('/') ? file.startsWith(root) : file === root))
+  );
   const reached = reachableFrom(start);
 
   test('finds the files it is known to reach', () => {
-    for (const prefix of expected) expect(reached.some((file) => file.startsWith(prefix))).toBe(true);
+    for (const prefix of expected) expect(reached.some(file => file.startsWith(prefix))).toBe(true);
   });
 
   test(`a change to anything it reaches runs ${job}`, () => {
-    expect(reached.filter((file) => !jobsFor([file])[job])).toEqual([]);
+    expect(reached.filter(file => !jobsFor([file])[job])).toEqual([]);
   });
 });
 
-test('a change to any file Oxlint checks runs lint', () => {
-  const linted = TRACKED.filter((file) => /\.([cm]?[jt]sx?|vue)$/.test(file));
+// Oxfmt 0.79's code types; vite.config.mjs skips its config and prose ones.
+const CHECKED = /\.([cm]?[jt]sx?|vue|s?css|less|x?html?|graphql|gql|hbs|handlebars)$/;
+
+test.each([
+  'docs/a.js',
+  'docs/x/a.vue',
+  'docs/a.css',
+  '.claude/skills/x/a.less',
+  '.claude/skills/x/a.htm',
+  '.claude/skills/x/a.xhtml',
+  '.claude/skills/x/q.graphql',
+  '.claude/skills/x/t.hbs'
+])('%s, which Oxlint or Oxfmt checks, runs lint', file => {
+  expect(CHECKED.test(file)).toBe(true);
+  expect(jobsFor([file]).lint).toBe(true);
+});
+
+test('a change to any file Oxlint or Oxfmt checks runs lint', () => {
+  const linted = TRACKED.filter(file => CHECKED.test(file));
 
   expect(linted.length).toBeGreaterThan(0);
-  expect(linted.filter((file) => !jobsFor([file]).lint)).toEqual([]);
+  expect(linted.filter(file => !jobsFor([file]).lint)).toEqual([]);
 });
 
 describe('ci.yml', () => {
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n');
   // A job's key line: `  name:`, maybe quoted, maybe with a trailing comment.
   const KEY = / {2}['"]?([\w-]+)['"]?:[ \t]*(?:#.*)?$/;
-  const jobs = Object.fromEntries(workflow.split('\njobs:\n')[1].split(new RegExp(`\\n(?=${KEY.source.slice(0, -1)}\\n)`))
-    .filter((block) => new RegExp(`^${KEY.source}`, 'm').test(block))
-    .map((block) => [block.match(new RegExp(`^${KEY.source}`, 'm'))[1], block]));
-  const needs = (id) => {
+  const jobs = Object.fromEntries(
+    workflow
+      .split('\njobs:\n')[1]
+      .split(new RegExp(`\\n(?=${KEY.source.slice(0, -1)}\\n)`))
+      .filter(block => new RegExp(`^${KEY.source}`, 'm').test(block))
+      .map(block => [block.match(new RegExp(`^${KEY.source}`, 'm'))[1], block])
+  );
+  const needs = id => {
     const [, list] = jobs[id].match(/^ {4}needs: (.+)$/m) ?? [];
-    return list ? list.replace(/[[\]]/g, '').split(',').map((name) => name.trim()) : [];
+    return list
+      ? list
+          .replace(/[[\]]/g, '')
+          .split(',')
+          .map(name => name.trim())
+      : [];
   };
 
   test('the changes job outputs every job, in order', () => {
@@ -145,7 +194,7 @@ describe('ci.yml', () => {
     expect(outputs.every(([, name, output]) => name === output)).toBe(true);
   });
 
-  test.each(JOBS)('%s runs unless its output is exactly false', (job) => {
+  test.each(JOBS)('%s runs unless its output is exactly false', job => {
     const id = job.replace('_', '-');
     expect(needs(id)).toContain('changes');
     expect(jobs[id]).toMatch(new RegExp(`^ {4}if: needs\\.changes\\.outputs\\.${job} != 'false'$`, 'm'));
@@ -157,7 +206,11 @@ describe('ci.yml', () => {
   });
 
   test('the ci gate needs every other job', () => {
-    expect(needs('ci').sort()).toEqual(Object.keys(jobs).filter((id) => id !== 'ci').sort());
+    expect(needs('ci').sort()).toEqual(
+      Object.keys(jobs)
+        .filter(id => id !== 'ci')
+        .sort()
+    );
   });
 
   test('the ci gate always runs, on every result', () => {
@@ -174,7 +227,9 @@ describe('ci.yml', () => {
     ['failure skipped skipped skipped skipped', 1]
   ])('the gate given "%s" exits %i', (results, status) => {
     const [, script] = jobs.ci.match(/run: \|\n((?: {10}.*\n?)+)/);
-    const gate = spawnSync('sh', ['-ec', script.replace(/^ {10}/gm, '')], { env: { ...process.env, RESULTS: results } });
+    const gate = spawnSync('sh', ['-ec', script.replace(/^ {10}/gm, '')], {
+      env: { ...process.env, RESULTS: results }
+    });
     expect(gate.status).toBe(status);
   });
 });
@@ -184,9 +239,22 @@ describe('the CLI', () => {
   // Without GIT_DIR and the like, which a git hook running the tests would
   // pass on, so these commands stay inside the temp repo.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name)));
-  const git = (...args) => execFileSync('git', [
-    '-c', 'user.name=ci', '-c', 'user.email=ci@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args
-  ], { cwd: repo, env, encoding: 'utf8', stdio: 'pipe' });
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=ci',
+        '-c',
+        'user.email=ci@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        ...args
+      ],
+      { cwd: repo, env, encoding: 'utf8', stdio: 'pipe' }
+    );
   const write = (file, text) => {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     fs.writeFileSync(path.join(repo, file), text);

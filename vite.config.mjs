@@ -27,8 +27,23 @@ export default defineConfig({
       { files: ['src/modules/Parser/PixivComic/ImageDecrypte.js'], rules: { 'no-unused-expressions': 'off' } }
     ]
   },
-  // Until there is an fmt block.
-  check: { fmt: false },
+  // Oxfmt; `mise run fmt` writes it, and `mise run lint` fails on a file it would change.
+  // Code only, not config or prose: JSON indentation varies, and tools rewrite some of it.
+  // Indentation and line endings come from .editorconfig.
+  fmt: {
+    singleQuote: true,
+    printWidth: 120,
+    trailingComma: 'none',
+    arrowParens: 'avoid',
+    ignorePatterns: [
+      '**/*.{json,jsonc,json5,code-workspace,toml,yml,yaml,md,mdx,markdown}',
+      'src/statics/lib/**',
+      // Kept close to its minified source, as for lint above.
+      'src/modules/Parser/PixivComic/ImageDecrypte.js',
+      '.agents/**',
+      '.cursor/**'
+    ]
+  },
   plugins: [vue()],
   // scripts/build.mjs defines PRESET_BROWSER per platform.
   define: { PRESET_BROWSER: JSON.stringify('chrome'), ...thirdPartyVersionsDefine(here('.')) },
@@ -76,9 +91,20 @@ export default defineConfig({
         'src/content_scripts/UIApplication.js': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // Per file. Options.vue's one branch is a v-if="false", and
         // DiagnosisMessages.vue sits well below the rest, so each has its own floor.
-        'src/options_page/components/!(Options|DiagnosisMessages).vue': { statements: 90, branches: 85, functions: 81, lines: 90, perFile: true },
+        'src/options_page/components/!(Options|DiagnosisMessages).vue': {
+          statements: 90,
+          branches: 85,
+          functions: 81,
+          lines: 90,
+          perFile: true
+        },
         'src/options_page/components/Options.vue': { statements: 100, branches: 0, functions: 100, lines: 100 },
-        'src/options_page/components/DiagnosisMessages.vue': { statements: 80, branches: 100, functions: 62, lines: 76 },
+        'src/options_page/components/DiagnosisMessages.vue': {
+          statements: 80,
+          branches: 100,
+          functions: 62,
+          lines: 76
+        },
         'src/options_page/Index.vue': { statements: 98, branches: 97, functions: 97, lines: 98 },
         'src/options_page/Downloads.vue': { statements: 83, branches: 86, functions: 87, lines: 84 },
         'src/options_page/components/options/**': { statements: 88, branches: 96, functions: 83, lines: 88 }

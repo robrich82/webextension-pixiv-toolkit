@@ -4,14 +4,18 @@ import AppSuggest from '@/options_page/components/AppSuggest.vue';
 import CacheableImage from '@/options_page/components/CacheableImage.vue';
 
 describe('AppSuggest', () => {
-  const mountSuggest = () => mountOption(AppSuggest, {
-    props: { icon: 'icon.png', title: 'Pixiv Omina', subTitle: 'Downloader', link: 'https://example.com/omina' }
-  });
+  const mountSuggest = () =>
+    mountOption(AppSuggest, {
+      props: { icon: 'icon.png', title: 'Pixiv Omina', subTitle: 'Downloader', link: 'https://example.com/omina' }
+    });
 
   test('links the icon and MORE to the app and shows its titles', () => {
     const wrapper = mountSuggest();
 
-    expect(wrapper.findAll('a').map(a => a.attributes('href'))).toEqual(['https://example.com/omina', 'https://example.com/omina']);
+    expect(wrapper.findAll('a').map(a => a.attributes('href'))).toEqual([
+      'https://example.com/omina',
+      'https://example.com/omina'
+    ]);
     expect(wrapper.find('img').attributes()).toMatchObject({ src: 'icon.png', alt: 'Pixiv Omina' });
     expect(wrapper.find('.app-suggest__title').text()).toBe('Pixiv Omina');
     expect(wrapper.find('.app-suggest__sub-title').text()).toBe('Downloader');

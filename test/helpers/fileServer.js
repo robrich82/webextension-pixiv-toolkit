@@ -28,7 +28,10 @@ export function installFileServer() {
          * Answer with `content`, split into `chunks` parts. With `stall`, only
          * the first part is sent, and the body stays open until `finish()`.
          */
-        respond(content = 'file', { type = 'image/png', status = 200, statusText = '', chunks = 2, contentLength = true, stall = false } = {}) {
+        respond(
+          content = 'file',
+          { type = 'image/png', status = 200, statusText = '', chunks = 2, contentLength = true, stall = false } = {}
+        ) {
           const bytes = new TextEncoder().encode(content);
           const size = Math.ceil(bytes.length / chunks);
           const parts = Array.from({ length: chunks }, (_, i) => bytes.slice(i * size, (i + 1) * size));

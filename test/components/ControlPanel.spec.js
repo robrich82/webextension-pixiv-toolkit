@@ -5,13 +5,14 @@ import SuperMixin from '@/mixins/SuperMixin';
 
 // SuperMixin's browserItems reads $root.globalBrowserItems; a global mixin's
 // data() reaches the test-utils host that plays $root.
-const mountPanel = ({ browserItems = {}, props = {}, slots = {} } = {}) => mount(ControlPanel, {
-  props: { panelStyle: 1, panelPosition: 'center', ...props },
-  slots,
-  global: {
-    mixins: [SuperMixin, { data: () => ({ globalBrowserItems: { guideShowed: true, ...browserItems } }) }]
-  }
-});
+const mountPanel = ({ browserItems = {}, props = {}, slots = {} } = {}) =>
+  mount(ControlPanel, {
+    props: { panelStyle: 1, panelPosition: 'center', ...props },
+    slots,
+    global: {
+      mixins: [SuperMixin, { data: () => ({ globalBrowserItems: { guideShowed: true, ...browserItems } }) }]
+    }
+  });
 
 describe('ControlPanel', () => {
   afterEach(() => {
@@ -36,10 +37,9 @@ describe('ControlPanel', () => {
   test('style and position props become container modifier classes', () => {
     const wrapper = mountPanel({ props: { panelStyle: 2, panelPosition: 'right' } });
 
-    expect(wrapper.classes()).toEqual(expect.arrayContaining([
-      'ptk__container--type-2',
-      'ptk__container--position-right'
-    ]));
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(['ptk__container--type-2', 'ptk__container--position-right'])
+    );
   });
 
   test('the style-1 handler toggles the panel and dismisses the guide', async () => {
@@ -86,7 +86,11 @@ describe('ControlPanel', () => {
   });
 
   test('shows the guide until it has been dismissed', () => {
-    expect(mountPanel({ browserItems: { guideShowed: false } }).find('.ptk__guide').exists()).toBe(true);
+    expect(
+      mountPanel({ browserItems: { guideShowed: false } })
+        .find('.ptk__guide')
+        .exists()
+    ).toBe(true);
     expect(mountPanel().find('.ptk__guide').exists()).toBe(false);
   });
 

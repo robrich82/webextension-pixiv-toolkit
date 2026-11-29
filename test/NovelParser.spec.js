@@ -53,7 +53,7 @@ describe('a standalone novel', () => {
       userName: 'tidewriter',
       type: 'Novel',
       r: 0,
-      cover: single.body.coverUrl,
+      cover: single.body.coverUrl
     });
   });
 
@@ -62,8 +62,7 @@ describe('a standalone novel', () => {
 
     const { year, month, day } = localDateParts(single.body.createDate);
 
-    expect({ year: context.year, month: context.month, day: context.day })
-      .toEqual({ year, month, day });
+    expect({ year: context.year, month: context.month, day: context.day }).toEqual({ year, month, day });
   });
 
   test('keeps a novel without page breaks as one section', async () => {
@@ -96,7 +95,7 @@ describe('a novel in a series', () => {
     expect(context).toMatchObject({
       seriesId: '50000001',
       seriesTitle: 'salt and rope',
-      seriesOrder: 3,
+      seriesOrder: 3
     });
   });
 
@@ -126,7 +125,7 @@ describe('a response missing a field we depend on', () => {
     const parser = NovelParser.create(pageUrl('40000001'));
 
     installFetch({
-      [contextUrl('40000001')]: { error: true, message: 'novel not found', body: null },
+      [contextUrl('40000001')]: { error: true, message: 'novel not found', body: null }
     });
 
     await expect(parser.parseContext()).rejects.toThrow("Can't parse novel context out");
