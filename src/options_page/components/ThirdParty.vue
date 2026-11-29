@@ -111,12 +111,6 @@ export default {
           version: npm.mitt,
           desc: 'Tiny functional event emitter',
           url: 'https://github.com/developit/mitt'
-        },
-        {
-          name: 'md5',
-          version: npm.md5,
-          desc: 'A JavaScript function for hashing messages with MD5',
-          url: 'https://github.com/pvorb/node-md5'
         }
       ]
     };
