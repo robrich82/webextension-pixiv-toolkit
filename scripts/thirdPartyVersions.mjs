@@ -8,7 +8,6 @@ export const THIRD_PARTY_PACKAGES = [
   'fflate',
   'gifenc',
   'jszip',
-  'md5',
   'mediabunny',
   'mitt',
   'moment',

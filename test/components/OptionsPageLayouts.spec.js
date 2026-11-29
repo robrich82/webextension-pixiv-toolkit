@@ -70,8 +70,7 @@ describe('ThirdParty', () => {
       'vue-virtual-scroller',
       'Material Design Icons',
       'Moment.js',
-      'mitt',
-      'md5'
+      'mitt'
     ]);
 
     await items[0].trigger('click');
@@ -101,8 +100,7 @@ describe('ThirdParty', () => {
       'vue-virtual-scroller': installed('vue-virtual-scroller'),
       'Material Design Icons': installed('@mdi/font'),
       'Moment.js': installed('moment'),
-      mitt: installed('mitt'),
-      md5: installed('md5')
+      mitt: installed('mitt')
     });
   });
 
