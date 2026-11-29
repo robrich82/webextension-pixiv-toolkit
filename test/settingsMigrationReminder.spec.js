@@ -14,7 +14,8 @@ const edit = filePath => JSON.stringify({ tool_name: 'Edit', tool_input: { file_
 test.each([
   ['an absolute path', path.join(ROOT, 'src/config/default.js')],
   ['a Windows path', 'C:\\Users\\me\\code\\worktrees\\repo\\branch\\src\\config\\default.js'],
-  ['a relative path', 'src/config/default.js']
+  ['a relative path', 'src/config/default.js'],
+  ['the defaults in TypeScript', path.join(ROOT, 'src/config/default.ts')]
 ])('adds the reminder for %s to the defaults', (_, filePath) => {
   const result = hook(edit(filePath));
 

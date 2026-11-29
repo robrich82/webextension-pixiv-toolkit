@@ -20,14 +20,26 @@ describe('relatedArgs', () => {
       ['src/modules/Util/index.js', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
     ],
     [
+      'TypeScript source',
+      'src/modules/Util/index.ts',
+      ['src/modules/Util/index.ts', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+    ],
+    [
+      'a declaration file',
+      'src/types/globals.d.ts',
+      ['src/types/globals.d.ts', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+    ],
+    [
       'a component',
       'src/popup_page/App.vue',
       ['src/popup_page/App.vue', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
     ],
     ['an imported JSON file', 'src/statics/histories.json', ['src/statics/histories.json']],
     ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js']],
+    ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts']],
     ['a fixture', 'test/fixtures/pixiv/illust.json', ['test/fixtures/pixiv/illust.json']],
     ['a script', 'scripts/ciChanges.mjs', ['scripts/ciChanges.mjs']],
+    ['a TypeScript script', 'scripts/build.ts', ['scripts/build.ts']],
     [
       'a locale',
       'src/statics/_locales/zh_CN/messages.json',
@@ -121,6 +133,7 @@ function vitePlusCheckout(root, script) {
 // A Vite+ checkout runs the Vitest that vite-plus depends on; an older one, its own.
 describe.each([
   ['a Vite+ checkout', 'vite.config.mjs', vitePlusCheckout],
+  ['a Vite+ checkout with a TypeScript config', 'vite.config.ts', vitePlusCheckout],
   [
     'a checkout from before Vite+',
     'vitest.config.mjs',

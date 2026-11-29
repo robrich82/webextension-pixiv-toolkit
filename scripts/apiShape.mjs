@@ -83,8 +83,10 @@ export function drift(fixture, live) {
 
 /** The hash key Pixiv Comic's read_v4 wants, read from the parser's config rather than copied. */
 function comicHashKey() {
-  const config = fs.readFileSync(path.join(ROOT, 'src/modules/Parser/PixivComic/config.js'), 'utf8');
-  return config.match(/encrypteHashKey = '([^']+)'/)[1];
+  const file = ['config.ts', 'config.js']
+    .map(name => path.join(ROOT, 'src/modules/Parser/PixivComic', name))
+    .find(candidate => fs.existsSync(candidate));
+  return fs.readFileSync(file, 'utf8').match(/encrypteHashKey(?:: string)? = '([^']+)'/)[1];
 }
 
 /**

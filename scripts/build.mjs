@@ -79,7 +79,7 @@ export function viteConfig({
     },
     resolve: {
       alias: { '@@': fromRoot('src/options_page'), '@': fromRoot('src') },
-      extensions: ['.mjs', '.js', '.json', '.vue']
+      extensions: ['.mjs', '.js', '.mts', '.ts', '.json', '.vue']
     },
     css: cssOptions(floors),
     build: {

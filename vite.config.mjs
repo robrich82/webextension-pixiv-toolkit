@@ -49,7 +49,7 @@ export default defineConfig({
   define: { PRESET_BROWSER: JSON.stringify('chrome'), ...thirdPartyVersionsDefine(here('.')) },
   resolve: {
     // Extensionless .vue imports, as in scripts/build.mjs.
-    extensions: ['.mjs', '.js', '.json', '.vue'],
+    extensions: ['.mjs', '.js', '.mts', '.ts', '.json', '.vue'],
     alias: [
       // Before `@`, which would otherwise claim it.
       { find: /^@\/modules\/Extension\/browser$/, replacement: here('test/doubles/browser.js') },
@@ -69,8 +69,8 @@ export default defineConfig({
     coverage: {
       enabled: true,
       provider: 'v8',
-      include: ['src/**/*.{js,vue}'],
-      exclude: ['src/statics/lib/**'],
+      include: ['src/**/*.{js,ts,vue}'],
+      exclude: ['src/statics/lib/**', 'src/**/*.d.ts'],
       reporter: ['text', 'lcov'],
       // A ratchet: each floor sits just under the measured number. A glob pools
       // its files unless it sets perFile, and every file also counts toward the
@@ -88,7 +88,7 @@ export default defineConfig({
         'src/modules/Util/**': { statements: 99, branches: 99, functions: 100, lines: 99 },
         'src/modules/Parser/**': { statements: 92, branches: 85, functions: 85, lines: 92 },
         'src/content_scripts/components/**': { statements: 95, branches: 90, functions: 92, lines: 95 },
-        'src/content_scripts/UIApplication.js': { statements: 100, branches: 100, functions: 100, lines: 100 },
+        'src/content_scripts/UIApplication.{js,ts}': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // Per file. Options.vue's one branch is a v-if="false", and
         // DiagnosisMessages.vue sits well below the rest, so each has its own floor.
         'src/options_page/components/!(Options|DiagnosisMessages).vue': {
@@ -116,7 +116,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['test/**/*.spec.js'],
+          include: ['test/**/*.spec.{js,ts}'],
           exclude: ['test/components/**']
         }
       },
@@ -125,7 +125,7 @@ export default defineConfig({
         test: {
           name: 'components',
           environment: 'jsdom',
-          include: ['test/components/**/*.spec.js'],
+          include: ['test/components/**/*.spec.{js,ts}'],
           setupFiles: ['test/setup/jsdomGlobals.js']
         }
       }

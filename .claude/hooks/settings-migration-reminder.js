@@ -22,7 +22,7 @@ function output(input) {
     return '';
   }
 
-  if (typeof filePath !== 'string' || !/(^|\/)src\/config\/default\.js$/.test(filePath.replace(/\\/g, '/'))) {
+  if (typeof filePath !== 'string' || !/(^|\/)src\/config\/default\.[jt]s$/.test(filePath.replace(/\\/g, '/'))) {
     return '';
   }
 

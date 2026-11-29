@@ -35,8 +35,10 @@ describe('jobsFor', () => {
     ['Renovate config', ['renovate.json', '.github/workflows/renovate-config.yml'], []],
     ['nothing', [], []],
     ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint']],
+    ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint']],
     ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint']],
     ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint']],
+    ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint']],
     ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint']],
     ['another hook', ['.claude/hooks/other.js'], ['test', 'lint']],
     ['the Claude settings', ['.claude/settings.json'], ['test', 'lint']],
@@ -46,8 +48,11 @@ describe('jobsFor', () => {
     ['a Chromium E2E test', ['e2e/illust.e2e.js'], ['test', 'build', 'e2e_chrome', 'lint']],
     ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint']],
     ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint']],
+    ['the Playwright config in TypeScript', ['playwright.config.ts'], ['test', 'build', 'e2e_chrome', 'lint']],
     ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], JOBS],
     ['the fake pixiv proxy both suites use', ['e2e-firefox/fakePixiv.mjs'], JOBS],
+    ['the shared pixiv routes in TypeScript', ['e2e/fakePixivRoutes.ts'], JOBS],
+    ['the fake pixiv proxy in TypeScript', ['e2e-firefox/fakePixiv.ts'], JOBS],
     ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint']],
     [
       'docs plus a Firefox E2E test',
@@ -55,6 +60,7 @@ describe('jobsFor', () => {
       ['test', 'build', 'e2e_firefox', 'lint']
     ],
     ['source', ['src/modules/Util/index.js'], JOBS],
+    ['TypeScript source', ['src/modules/Util/index.ts'], JOBS],
     ['shipped markdown', ['src/statics/help.md'], JOBS],
     ['a name that only starts like docs', ['docs-gen/build.js', '.claude-plugin/x.js'], JOBS],
     ['the rules themselves', ['scripts/ciChanges.mjs'], JOBS],
@@ -72,7 +78,9 @@ const relative = absolute => path.relative(ROOT, absolute).split(path.sep).join(
 
 /** Tracked files at `target`: the file itself, an import without its extension, or everything under a directory. */
 function trackedAt(target) {
-  const file = ['', '.js', '.mjs', '.cjs'].map(ext => target + ext).find(candidate => TRACKED.includes(candidate));
+  const file = ['', '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts']
+    .map(ext => target + ext)
+    .find(candidate => TRACKED.includes(candidate));
   return file ? [file] : TRACKED.filter(tracked => tracked.startsWith(`${target}/`));
 }
 
@@ -102,7 +110,7 @@ function referencedBy(file) {
   });
 }
 
-/** Every tracked file reachable from `start`, following references through JS files. */
+/** Every tracked file reachable from `start`, following references through JS and TS files. */
 function reachableFrom(start) {
   const seen = new Set();
   const queue = [...start];
@@ -110,7 +118,7 @@ function reachableFrom(start) {
     const file = queue.pop();
     if (seen.has(file)) continue;
     seen.add(file);
-    if (/\.[cm]?js$/.test(file)) queue.push(...referencedBy(file));
+    if (/\.[cm]?[jt]s$/.test(file)) queue.push(...referencedBy(file));
   }
   return [...seen];
 }

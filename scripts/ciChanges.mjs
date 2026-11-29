@@ -16,7 +16,7 @@ export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint'];
 const E2E = ['e2e_chrome', 'e2e_firefox'];
 
 // [pattern, jobs whose inputs it is]; the first match wins. Oxlint checks
-// every JS, TS and Vue file that a .gitignore and vite.config.mjs don't
+// every JS, TS and Vue file that a .gitignore and the Vite+ config don't
 // exclude, and Oxfmt those and its other code types (CSS, HTML and so on),
 // so each rule matching one includes lint.
 const RULES = [
@@ -26,10 +26,10 @@ const RULES = [
   // The E2E suites, which test/ciChanges.spec.js also reads. The Firefox
   // harness serves pixiv through the Chromium suite's routes, and the Chromium
   // suite proxies through the Firefox harness's fake pixiv.
-  [/^(e2e\/fakePixivRoutes\.js|e2e-firefox\/fakePixiv\.mjs)$/, ['test', ...E2E, 'lint']],
-  [/^(e2e\/|playwright\.config\.js$)/, ['test', 'e2e_chrome', 'lint']],
+  [/^(e2e\/fakePixivRoutes|e2e-firefox\/fakePixiv)\.[cm]?[jt]s$/, ['test', ...E2E, 'lint']],
+  [/^(e2e\/|playwright\.config\.[cm]?[jt]s$)/, ['test', 'e2e_chrome', 'lint']],
   [/^e2e-firefox\//, ['test', 'e2e_firefox', 'lint']],
-  [/^(test\/|vite\.config\.mjs$)/, ['test', 'lint']],
+  [/^(test\/|vite\.config\.[cm]?[jt]s$)/, ['test', 'lint']],
   // Hooks, which specs such as test/relatedTestsHook.spec.js import and run,
   // and the settings that register them (test/noMcpRelease.spec.js).
   [/^\.claude\/(hooks\/|settings\.json$)/, ['test', 'lint']],

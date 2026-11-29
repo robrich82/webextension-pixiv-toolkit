@@ -13,7 +13,7 @@ const LOCALES = ['en', 'zh_CN'];
 // src/statics holds files copied into the build as they are (manifest, locales, lib/global.js), not components.
 const files = fs
   .readdirSync(SRC, { recursive: true })
-  .filter(file => /\.(vue|js)$/.test(file) && !file.startsWith(`statics${path.sep}`));
+  .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`));
 
 const usedKeys = new Map();
 for (const file of files) {

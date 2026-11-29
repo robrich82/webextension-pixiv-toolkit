@@ -21,7 +21,10 @@ const READ_BY = [
   [/^src\/statics\/_locales\//, ['test/i18nKeys.spec.js']],
   [/^src\/statics\/HISTORY_/, ['test/components/ChangeLog.spec.js']],
   [/^src\/statics\/manifest\.json$/, ['test/manifest.spec.js', 'test/releaseFirefox.spec.js']],
-  [/^src\/(?!statics\/).*\.(js|vue)$/, ['test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']],
+  [
+    /^src\/(?!statics\/).*\.([cm]?[jt]s|vue)$/,
+    ['test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+  ],
   [
     /^package\.json$/,
     [
@@ -49,7 +52,7 @@ const READ_BY = [
  * plus the specs that read it. Empty when no spec depends on it.
  */
 function relatedArgs(relative) {
-  let args = /^(src|test|scripts)\/.*\.(js|mjs|cjs|vue|json)$/.test(relative) ? [relative] : [];
+  let args = /^(src|test|scripts)\/.*\.([cm]?[jt]s|vue|json)$/.test(relative) ? [relative] : [];
 
   for (let [pattern, specs] of READ_BY) {
     if (pattern.test(relative)) {
@@ -60,23 +63,23 @@ function relatedArgs(relative) {
   return [...new Set(args)];
 }
 
-// A checkout's root holds one of these: vite.config.mjs since Vite+, vitest.config.mjs before,
+// A checkout's root holds one of these: a vite.config since Vite+, vitest.config.mjs before,
 // so a session in either kind of checkout still runs the specs of the other.
-const CONFIGS = ['vite.config.mjs', 'vitest.config.mjs'];
+const CONFIGS = ['vite.config.ts', 'vite.config.mjs', 'vitest.config.mjs'];
 
 /**
  * The Vitest CLI for a checkout whose root holds `config`: with Vite+, the copy vite-plus
  * depends on, which is the one `vp test` runs; before it, the project's own. Run directly
  * rather than through vp, which spawns Vitest as a child the timeout below wouldn't stop.
  * Undefined until `pnpm install` has installed it, including in a Vite+ checkout that still
- * has a pre-Vite+ node_modules, whose Vitest can't load vite.config.mjs.
+ * has a pre-Vite+ node_modules, whose Vitest can't load the Vite+ config.
  */
 function vitestBin(root, config) {
   let pkg;
 
   try {
     pkg =
-      config === 'vite.config.mjs'
+      config !== 'vitest.config.mjs'
         ? // pnpm installs vite-plus's own dependencies beside its real path, not under root.
           require.resolve('vitest/package.json', {
             paths: [fs.realpathSync(path.join(root, 'node_modules', 'vite-plus'))]
