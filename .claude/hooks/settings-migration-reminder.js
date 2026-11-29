@@ -2,15 +2,17 @@
 'use strict';
 
 /**
- * PostToolUse hook: after an Edit/Write to src/config/default.js, remind Claude
+ * PostToolUse hook: after an Edit/Write to src/config/default.js (or .ts), remind Claude
  * that existing installs may need a settings migration. Never blocks.
  */
 
-const REMINDER = [
-  'src/config/default.js changed. Only fresh installs get these defaults; settings are read raw from storage.local, so existing installs read a new key as undefined and keep their old value for a changed one.',
-  'A renamed, removed, re-typed or re-shaped key stays in storage until a migration rewrites it.',
-  'Unless this edit only changes comments, load the add-settings-migration skill and decide whether the change needs a migration or a fallback where the setting is read.'
-].join(' ');
+/** The reminder for an edit to `file`, the defaults' repo-relative path. */
+const reminder = file =>
+  [
+    `${file} changed. Only fresh installs get these defaults; settings are read raw from storage.local, so existing installs read a new key as undefined and keep their old value for a changed one.`,
+    'A renamed, removed, re-typed or re-shaped key stays in storage until a migration rewrites it.',
+    'Unless this edit only changes comments, load the add-settings-migration skill and decide whether the change needs a migration or a fallback where the setting is read.'
+  ].join(' ');
 
 /** The hook's stdout for one tool call's JSON input; empty unless the defaults were edited. */
 function output(input) {
@@ -22,11 +24,16 @@ function output(input) {
     return '';
   }
 
-  if (typeof filePath !== 'string' || !/(^|\/)src\/config\/default\.[jt]s$/.test(filePath.replace(/\\/g, '/'))) {
+  let match =
+    typeof filePath === 'string' && /(?:^|\/)(src\/config\/default\.[cm]?[jt]s)$/.exec(filePath.replace(/\\/g, '/'));
+
+  if (!match) {
     return '';
   }
 
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: REMINDER } });
+  return JSON.stringify({
+    hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: reminder(match[1]) }
+  });
 }
 
 let input = '';

@@ -86,7 +86,8 @@ function comicHashKey() {
   const file = ['config.ts', 'config.js']
     .map(name => path.join(ROOT, 'src/modules/Parser/PixivComic', name))
     .find(candidate => fs.existsSync(candidate));
-  return fs.readFileSync(file, 'utf8').match(/encrypteHashKey(?:: string)? = '([^']+)'/)[1];
+  if (!file) throw new Error('No src/modules/Parser/PixivComic/config.ts or config.js');
+  return fs.readFileSync(file, 'utf8').match(/encrypteHashKey(?:\s*:\s*string)?\s*=\s*['"]([^'"]+)['"]/)[1];
 }
 
 /**

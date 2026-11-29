@@ -76,11 +76,15 @@ describe('jobsFor', () => {
 /** A repo-relative path, forward slashes. */
 const relative = absolute => path.relative(ROOT, absolute).split(path.sep).join('/');
 
-/** Tracked files at `target`: the file itself, an import without its extension, or everything under a directory. */
+/**
+ * Tracked files at `target`: the file itself, an import without its extension, a `.js` import of
+ * the `.ts` file beside it, or everything under a directory.
+ */
 function trackedAt(target) {
-  const file = ['', '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts']
-    .map(ext => target + ext)
-    .find(candidate => TRACKED.includes(candidate));
+  const file = [
+    ...['', '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts'].map(ext => target + ext),
+    target.replace(/\.([cm]?)js$/, '.$1ts')
+  ].find(candidate => TRACKED.includes(candidate));
   return file ? [file] : TRACKED.filter(tracked => tracked.startsWith(`${target}/`));
 }
 
@@ -142,6 +146,11 @@ describe.each([
     roots.some(root => (root.endsWith('/') ? file.startsWith(root) : file === root))
   );
   const reached = reachableFrom(start);
+
+  // A renamed root would otherwise drop out of `start` without failing anything.
+  test('starts from roots that exist', () => {
+    expect(TRACKED).toEqual(expect.arrayContaining(roots.filter(root => !root.endsWith('/'))));
+  });
 
   test('finds the files it is known to reach', () => {
     for (const prefix of expected) expect(reached.some(file => file.startsWith(prefix))).toBe(true);

@@ -21,9 +21,16 @@ const sources = fs
   .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`))
   .map(file => fs.readFileSync(path.join(SRC, file), 'utf8'));
 
-const usedTags = new Set(
-  sources.flatMap(src => [...src.matchAll(/<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1])))
-);
+// A tag's `<` never follows an identifier or a closing bracket, as a TypeScript type argument's does.
+const tagsIn = src => [...src.matchAll(/(?<![\w$.)\]])<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1]));
+
+const usedTags = new Set(sources.flatMap(tagsIn));
+
+test('reads tags, not type arguments', () => {
+  expect(
+    tagsIn('<v-btn /> <VCard> const a: Array<VNode> = ref<VForm | null>(null); f<VKey>(); x as Map<K>[]<VX>')
+  ).toEqual(['v-btn', 'v-card']);
+});
 
 test('registers exactly the Vuetify components that src uses', () => {
   const app = createApp({}).use(createAppVuetify());

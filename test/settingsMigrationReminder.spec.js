@@ -28,11 +28,18 @@ test.each([
   });
 });
 
+test.each(['src/config/default.js', 'src/config/default.ts'])('names %s in the reminder', file => {
+  const result = hook(edit(path.join(ROOT, file)));
+
+  expect(JSON.parse(result.stdout).hookSpecificOutput.additionalContext).toMatch(new RegExp(`^${file} changed\\.`));
+});
+
 test.each([
   ['another file', edit(path.join(ROOT, 'src/config/index.js'))],
   ['another extension', edit(path.join(ROOT, 'src/config/default.json'))],
   ['a name that only ends like it', edit(path.join(ROOT, 'src/config/xdefault.js'))],
   ['the same name elsewhere', edit(path.join(ROOT, 'test/config/default.js'))],
+  ['a declaration file for it', edit(path.join(ROOT, 'src/config/default.d.ts'))],
   ['input that is not JSON', 'not json'],
   ['a tool call without a file', JSON.stringify({ tool_input: {} })]
 ])('stays silent for %s', (_, input) => {

@@ -334,7 +334,7 @@ Limits worth knowing before adding a test:
 ### Firefox
 
 `mise run test:e2e:firefox` builds `dist/firefox`, then runs
-`e2e-firefox/*.test.mjs` against it with `node --test`. It needs
+`e2e-firefox/*.test.{mjs,mts,ts}` against it with `node --test`. It needs
 Firefox 148 or later and `openssl` 1.1.1 or later on the PATH; on Linux, the
 MP4 decode checks also need the system libavcodec (`libavcodec-extra`). Firefox is
 looked up at its default install location on Windows and macOS and on the PATH
