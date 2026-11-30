@@ -228,7 +228,7 @@ codebase could suffer, and it needs no browser to catch.
 
 ## Component tests
 
-`test/components/*.spec.js` covers the `.vue` components of the options page,
+`test/components/**/*.spec.{js,ts}` covers the `.vue` components of the options page,
 the download manager and the content scripts' in-page UI. It's the `components`
 project (see above): the `jsdom` environment,
 `.vue` files compiled by `@vitejs/plugin-vue`, and `@vue/test-utils@2` (the

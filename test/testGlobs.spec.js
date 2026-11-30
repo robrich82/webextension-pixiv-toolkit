@@ -37,9 +37,14 @@ const playwrightRuns = file =>
   file.startsWith(`${path.posix.normalize(playwright.testDir)}/`) && path.posix.matchesGlob(file, playwright.testMatch);
 
 /** The glob `mise run test:e2e:firefox` passes to `node --test`. */
-const firefoxGlob = fs
-  .readFileSync(path.join(ROOT, 'mise.toml'), 'utf8')
-  .match(/^run = 'node --test[^"\n]*"([^"]+)"/m)[1];
+const firefoxGlob = (() => {
+  const task = fs
+    .readFileSync(path.join(ROOT, 'mise.toml'), 'utf8')
+    .match(/^\[tasks\."test:e2e:firefox"\]\n(?:(?!\[).*\n)*?run = 'node --test[^"\n]*"([^"]+)"/m);
+  if (!task)
+    throw new Error('No `run = \'node --test ... "<glob>"\'` line under [tasks."test:e2e:firefox"] in mise.toml');
+  return task[1];
+})();
 
 /** Whether `file` counts toward coverage. */
 const covered = file => matches(file, config.test.coverage.include) && !matches(file, config.test.coverage.exclude);

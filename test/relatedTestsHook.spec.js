@@ -85,7 +85,13 @@ describe('relatedArgs', () => {
     ['the script onlyPnpm spawns', 'scripts/only-pnpm.js', ['scripts/only-pnpm.js', 'test/onlyPnpm.spec.js']],
     ['the pnpm lockfile', 'pnpm-lock.yaml', ['test/engines.spec.js', 'test/toolchainPins.spec.js']],
     ['the pnpm workspace', 'pnpm-workspace.yaml', ['test/toolchainPins.spec.js']],
-    ['the mise config', 'mise.toml', ['test/miseTasks.spec.js', 'test/toolchainPins.spec.js']],
+    [
+      'the mise config',
+      'mise.toml',
+      ['test/miseTasks.spec.js', 'test/testGlobs.spec.js', 'test/toolchainPins.spec.js']
+    ],
+    ['the Vite+ config', 'vite.config.mjs', ['test/testGlobs.spec.js']],
+    ['the Playwright config', 'playwright.config.js', ['test/testGlobs.spec.js']],
     ['the mise lockfile', 'mise.lock', ['test/toolchainPins.spec.js']],
     ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.js']],
     ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
