@@ -3,19 +3,31 @@ import AbstractService from './AbstractService';
 
 const API_ORIGIN = 'https://api.fanbox.cc';
 
-/**
- * Cloudflare sets `cf_clearance` `Partitioned`, keyed to the site the challenge
- * was solved on, so a background request (the extension's own partition) doesn't
- * carry it (#544).
- */
+/** Cloudflare's clearance, which it sets `Partitioned` to the site the challenge was solved on (#544). */
 const CLEARANCE_COOKIE = 'cf_clearance';
 const CLEARANCE_SITE = 'https://fanbox.cc';
 
-/**
- * The session rule that appends the clearance to the background's api requests.
- * Session rules outlive a service-worker restart, so it is always replaced, never added.
- */
+/** The session rule that adds the clearance. Session rules outlive a worker restart, so it's replaced, never just added. */
 const CLEARANCE_RULE_ID = 544;
+
+/**
+ * Append `cf_clearance=<value>` to the background's own requests to the api.
+ * @param {string} value
+ */
+const clearanceRule = value => ({
+  id: CLEARANCE_RULE_ID,
+  action: {
+    type: 'modifyHeaders',
+    requestHeaders: [{ header: 'cookie', operation: 'append', value: `${CLEARANCE_COOKIE}=${value}` }]
+  },
+  condition: {
+    urlFilter: `|${API_ORIGIN}/`,
+    resourceTypes: ['xmlhttprequest'],
+    // Requests outside a tab, except fanbox.cc's own worker's, which carry the cookie already.
+    tabIds: [-1],
+    excludedInitiatorDomains: ['fanbox.cc']
+  }
+});
 
 /**
  * @class Fanbox service
@@ -31,7 +43,8 @@ const CLEARANCE_RULE_ID = 544;
  * Fetching from the background service worker sidesteps the problem entirely:
  * requests made here run with the extension's host permissions and aren't
  * subject to page CORS, while `credentials: 'include'` still carries the Fanbox
- * session cookie so supporter-only posts resolve.
+ * session cookie so supporter-only posts resolve. It doesn't carry Cloudflare's
+ * partitioned `cf_clearance`, which `withClearance()` adds (#544).
  */
 class FanboxService extends AbstractService {
   /**
@@ -66,51 +79,60 @@ class FanboxService extends AbstractService {
 
       return cookies.find(cookie => cookie.partitionKey?.topLevelSite === CLEARANCE_SITE)?.value;
     } catch (error) {
-      // Chrome before 119 has no `partitionKey`, and without CHIPS the browser sends the cookie itself.
+      // Chrome before 119 can't read partitioned cookies: the request goes without one, as it did before #544.
+      console.warn(`Can't read the fanbox.cc ${CLEARANCE_COOKIE}`, error);
+
       return undefined;
     }
   }
 
   /**
-   * Run `request` with the fanbox.cc `cf_clearance` appended to the background's
-   * api requests, so a user Cloudflare challenges isn't answered with 403.
-   * @template T
-   * @param {() => Promise<T>} request
-   * @returns {Promise<T>}
+   * Put the clearance rule in place for `clearance`, or remove it. A failure only
+   * costs the request its clearance, so it's logged, not thrown.
+   * @param {string} [clearance]
+   * @returns {Promise<boolean>} Whether the rule is in place
    */
-  async withClearance(request) {
-    let clearance = await this.partitionedClearance();
+  async setClearanceRule(clearance) {
+    try {
+      await browser.declarativeNetRequest.updateSessionRules({
+        removeRuleIds: [CLEARANCE_RULE_ID],
+        addRules: clearance ? [clearanceRule(clearance)] : []
+      });
 
+      return Boolean(clearance);
+    } catch (error) {
+      console.warn(`Can't update the ${CLEARANCE_COOKIE} rule`, error);
+
+      return false;
+    }
+  }
+
+  /**
+   * Run `request` with `clearance` appended to the background's api requests, so
+   * a user Cloudflare challenges isn't answered with 403.
+   * @param {string} [clearance]
+   * @param {() => Promise<Response>} request
+   * @returns {Promise<{ response: Response, sent: boolean }>} `sent`: whether the rule was in place
+   */
+  async withClearance(clearance, request) {
     if (!clearance) {
-      return request();
+      // A worker that stopped mid-request can leave the rule, with a clearance that has since gone.
+      if (this.clearanceUsers === 0) {
+        await this.setClearanceRule(undefined);
+      }
+
+      return { response: await request(), sent: false };
     }
 
     this.clearanceUsers++;
 
     try {
-      await browser.declarativeNetRequest.updateSessionRules({
-        removeRuleIds: [CLEARANCE_RULE_ID],
-        addRules: [
-          {
-            id: CLEARANCE_RULE_ID,
-            action: {
-              type: 'modifyHeaders',
-              requestHeaders: [{ header: 'cookie', operation: 'append', value: `${CLEARANCE_COOKIE}=${clearance}` }]
-            },
-            condition: {
-              urlFilter: `|${API_ORIGIN}/`,
-              resourceTypes: ['xmlhttprequest'],
-              // -1: requests made outside a tab, which keeps the page's own api calls untouched.
-              tabIds: [-1]
-            }
-          }
-        ]
-      });
+      let sent = await this.setClearanceRule(clearance);
 
-      return await request();
+      return { response: await request(), sent };
     } finally {
       if (--this.clearanceUsers === 0) {
-        await browser.declarativeNetRequest.updateSessionRules({ removeRuleIds: [CLEARANCE_RULE_ID] });
+        await this.setClearanceRule(undefined);
       }
     }
   }
@@ -122,7 +144,8 @@ class FanboxService extends AbstractService {
    */
   async postInfo({ postId }) {
     try {
-      let response = await this.withClearance(() =>
+      let clearance = await this.partitionedClearance();
+      let { response, sent } = await this.withClearance(clearance, () =>
         fetch(`${API_ORIGIN}/post.info?postId=${postId}`, {
           method: 'GET',
           credentials: 'include',
@@ -133,7 +156,13 @@ class FanboxService extends AbstractService {
       );
 
       if (!response.ok) {
-        return { error: `Fanbox api responded with status ${response.status}` };
+        // Cloudflare marks a challenge; say whether the clearance went along, for #544 reports.
+        let challenge = response.headers.get('cf-mitigated');
+        let detail = challenge
+          ? ` (Cloudflare ${challenge}, ${sent ? `${CLEARANCE_COOKIE} sent` : `no fanbox.cc ${CLEARANCE_COOKIE} sent`})`
+          : '';
+
+        return { error: `Fanbox api responded with status ${response.status}${detail}` };
       }
 
       return await response.json();

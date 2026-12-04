@@ -6,26 +6,25 @@ const POST_INFO = 'https://api.fanbox.cc/post.info?postId=60000001';
 
 const test = base.extend({
   fakeSite: async ({}, use) => {
-    const { startFakePixiv } = await import('../e2e-firefox/fakePixiv.mjs');
-    const site = await startFakePixiv({ fanbox: { '/post.info?postId=60000001': 'fanbox/post-article.json' } });
+    const { startFakePixiv, FANBOX_COOKIES } = await import('../e2e-firefox/fakePixiv.mjs');
+    const site = await startFakePixiv({
+      fanbox: { '/post.info?postId=60000001': 'fanbox/post-article.json' },
+      fanboxCookies: FANBOX_COOKIES
+    });
 
     await use(site);
     await site.close();
   }
 });
 
-test('post.info carries the cf_clearance partitioned to fanbox.cc', async ({ context, serviceWorker, fakeSite }) => {
-  await serviceWorker.evaluate(async () => {
-    const cookie = { url: 'https://api.fanbox.cc/', domain: '.fanbox.cc', secure: true, sameSite: 'no_restriction' };
-
-    await chrome.cookies.set({ ...cookie, name: 'FANBOXSESSID', value: 'session' });
-    await chrome.cookies.set({
-      ...cookie,
-      name: 'cf_clearance',
-      value: 'clearance',
-      partitionKey: { topLevelSite: 'https://fanbox.cc' }
-    });
-  });
+test('post.info carries the cf_clearance a fanbox.cc page set Partitioned', async ({
+  context,
+  serviceWorker,
+  fakeSite
+}) => {
+  // The page's own response sets the cookies, the way Cloudflare's does after a challenge.
+  const fanbox = await context.newPage();
+  await fanbox.goto('https://www.fanbox.cc/');
 
   // The service worker can't message itself, so ask from an extension page as the content script would.
   const page = await context.newPage();

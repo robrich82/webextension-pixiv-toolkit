@@ -10,6 +10,7 @@ import FanboxService from '@/background/services/FanboxService';
 import SettingService from '@/background/services/SettingService';
 
 const POST_INFO = 'https://api.fanbox.cc/post.info?postId=60000001';
+const POST = { body: { id: '60000001' } };
 
 const postInfo = () =>
   browser.runtime.sendMessage({ to: 'ws', action: 'fanbox:postInfo', args: { postId: '60000001' } });
@@ -22,6 +23,15 @@ const clearance = (value, topLevelSite) => ({
 });
 
 const ok = body => new Response(JSON.stringify(body), { status: 200 });
+
+/** Answer every fetch with `response`, or with POST. */
+const stubFetch = (response = () => Promise.resolve(ok(POST))) => {
+  const fetch = vi.fn(response);
+
+  vi.stubGlobal('fetch', fetch);
+
+  return fetch;
+};
 
 /** A fetch that waits for `release`, so a spec can look at the rules while it's in flight. */
 const pendingFetch = () => {
@@ -46,19 +56,20 @@ describe('FanboxService', () => {
     browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
       app.onMessage(message, sender, sendResponse)
     );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  test('fetches post.info with the session cookie and adds no rule without a clearance', async () => {
-    const fetch = vi.fn(() => Promise.resolve(ok({ body: { id: '60000001' } })));
-    vi.stubGlobal('fetch', fetch);
+  test('fetches post.info with credentials and adds no rule without a clearance', async () => {
+    const fetch = stubFetch();
 
-    expect(await postInfo()).toEqual({ body: { id: '60000001' } });
+    expect(await postInfo()).toEqual(POST);
     expect(fetch).toHaveBeenCalledWith(POST_INFO, expect.objectContaining({ credentials: 'include' }));
-    expect(browser.declarativeNetRequest.updateSessionRules).not.toHaveBeenCalled();
+    expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
   });
 
   test('appends the fanbox.cc-partitioned cf_clearance to background requests while post.info is in flight', async () => {
@@ -75,13 +86,18 @@ describe('FanboxService', () => {
           type: 'modifyHeaders',
           requestHeaders: [{ header: 'cookie', operation: 'append', value: 'cf_clearance=clear-1' }]
         },
-        condition: expect.objectContaining({ urlFilter: '|https://api.fanbox.cc/', tabIds: [-1] })
+        condition: {
+          urlFilter: '|https://api.fanbox.cc/',
+          resourceTypes: ['xmlhttprequest'],
+          tabIds: [-1],
+          excludedInitiatorDomains: ['fanbox.cc']
+        }
       })
     ]);
 
-    release({ body: { id: '60000001' } });
+    release(POST);
 
-    expect(await response).toEqual({ body: { id: '60000001' } });
+    expect(await response).toEqual(POST);
     expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
   });
 
@@ -91,23 +107,21 @@ describe('FanboxService', () => {
     ['unpartitioned', clearance('first-party')]
   ])('ignores a cf_clearance %s', async (_, cookie) => {
     browser.cookies.items = [cookie];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(ok({ body: {} })))
-    );
+    stubFetch();
 
     await postInfo();
 
-    expect(browser.declarativeNetRequest.updateSessionRules).not.toHaveBeenCalled();
+    expect(browser.declarativeNetRequest.updateSessionRules).not.toHaveBeenCalledWith(
+      expect.objectContaining({ addRules: [expect.anything()] })
+    );
   });
 
-  test('still fetches when the browser has no partitionKey to look up (Chrome before 119)', async () => {
+  test('still fetches, and says why, when the browser has no partitionKey to look up (Chrome before 119)', async () => {
     browser.cookies.getAll.mockImplementationOnce(() => Promise.reject(new Error('Unexpected property: partitionKey')));
-    const fetch = vi.fn(() => Promise.resolve(ok({ body: { id: '60000001' } })));
-    vi.stubGlobal('fetch', fetch);
+    stubFetch();
 
-    expect(await postInfo()).toEqual({ body: { id: '60000001' } });
-    expect(browser.declarativeNetRequest.updateSessionRules).not.toHaveBeenCalled();
+    expect(await postInfo()).toEqual(POST);
+    expect(console.warn).toHaveBeenCalledWith("Can't read the fanbox.cc cf_clearance", expect.any(Error));
   });
 
   test('keeps the rule until the last of overlapping requests finishes, with the newest clearance', async () => {
@@ -135,39 +149,95 @@ describe('FanboxService', () => {
     expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
   });
 
-  test('replaces a rule a restarted service worker left behind', async () => {
-    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
-    const { fetch, release } = pendingFetch();
-    vi.stubGlobal('fetch', fetch);
-    const response = postInfo();
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
-    const [rule] = browser.declarativeNetRequest.sessionRules;
-    release({ body: {} });
-    await response;
-
+  describe('a rule a restarted worker left behind', () => {
     // Session rules outlive the worker; the count of requests using one doesn't.
-    browser.declarativeNetRequest.sessionRules = [rule];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(ok({ body: { id: '60000001' } })))
-    );
+    const leaveRule = async () => {
+      browser.cookies.items = [clearance('stale', 'https://fanbox.cc')];
+      let rule;
+      stubFetch(() => {
+        rule = browser.declarativeNetRequest.sessionRules[0];
+        return Promise.resolve(ok(POST));
+      });
+      await postInfo();
+      browser.declarativeNetRequest.sessionRules = [rule];
+    };
 
-    expect(await postInfo()).toEqual({ body: { id: '60000001' } });
-    expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
+    test('is replaced by the next clearance', async () => {
+      await leaveRule();
+      browser.cookies.items = [clearance('fresh', 'https://fanbox.cc')];
+      let appended;
+      stubFetch(() => {
+        appended = appendedCookies();
+        return Promise.resolve(ok(POST));
+      });
+
+      expect(await postInfo()).toEqual(POST);
+      expect(appended).toEqual(['cf_clearance=fresh']);
+      expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
+    });
+
+    test('is removed before a request without a clearance', async () => {
+      await leaveRule();
+      browser.cookies.items = [];
+      let appended;
+      stubFetch(() => {
+        appended = appendedCookies();
+        return Promise.resolve(ok(POST));
+      });
+
+      expect(await postInfo()).toEqual(POST);
+      expect(appended).toEqual([]);
+    });
+  });
+
+  test('still fetches without the clearance when the rule can’t be added', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    browser.declarativeNetRequest.updateSessionRules.mockImplementationOnce(() =>
+      Promise.reject(new Error('Rule quota exceeded'))
+    );
+    stubFetch();
+
+    expect(await postInfo()).toEqual(POST);
+    expect(console.warn).toHaveBeenCalledWith("Can't update the cf_clearance rule", expect.any(Error));
+  });
+
+  test('keeps a successful response when the rule can’t be removed', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    const { updateSessionRules } = browser.declarativeNetRequest;
+    updateSessionRules
+      .mockImplementationOnce(updateSessionRules.getMockImplementation())
+      .mockImplementationOnce(() => Promise.reject(new Error('Gone away')));
+    stubFetch();
+
+    expect(await postInfo()).toEqual(POST);
+    expect(updateSessionRules).toHaveBeenCalledTimes(2);
   });
 
   test.each([
-    ['the request fails', () => Promise.reject(new TypeError('Failed to fetch')), { error: 'Failed to fetch' }],
+    ['the request fails', () => Promise.reject(new TypeError('Failed to fetch')), 'Failed to fetch'],
     [
-      'Cloudflare still answers 403',
+      'the api answers 403 without a challenge',
       () => Promise.resolve(new Response('', { status: 403 })),
-      { error: 'Fanbox api responded with status 403' }
+      'Fanbox api responded with status 403'
+    ],
+    [
+      'Cloudflare still challenges',
+      () => Promise.resolve(new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } })),
+      'Fanbox api responded with status 403 (Cloudflare challenge, cf_clearance sent)'
     ]
   ])('reports the error and removes the rule when %s', async (_, fetch, error) => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
-    vi.stubGlobal('fetch', vi.fn(fetch));
+    stubFetch(fetch);
 
-    expect(await postInfo()).toEqual(error);
+    expect(await postInfo()).toEqual({ error });
     expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
+  });
+
+  test('says no clearance was sent when Cloudflare challenges a request without one', async () => {
+    stubFetch(() => Promise.resolve(new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } })));
+
+    expect(await postInfo()).toEqual({
+      error: 'Fanbox api responded with status 403 (Cloudflare challenge, no fanbox.cc cf_clearance sent)'
+    });
   });
 });

@@ -303,7 +303,7 @@ it Playwright runs its headless shell, which can't load extensions, and
 branded Chrome ignores `--load-extension`.
 
 Pixiv is never contacted. `mockPixiv()` in `e2e/fixtures.js` answers
-`www.pixiv.net`, `i.pximg.net` and `api.fanbox.cc` from the route table in
+`www.pixiv.net`, `i.pximg.net` and the two Fanbox hosts from the route table in
 `e2e/fakePixivRoutes.js`, which the Firefox suite shares, and aborts all other
 http(s) requests. The table serves mapped `/ajax/...` paths from
 `test/fixtures` and 404s the rest, returns a blank document for every other
@@ -311,7 +311,7 @@ http(s) requests. The table serves mapped `/ajax/...` paths from
 fixtures also expose the extension's `serviceWorker`, for reading
 `chrome.downloads` state, and its `extensionId`, for opening extension pages.
 
-Two limits worth knowing before adding a test:
+Limits worth knowing before adding a test:
 
 - Downloads made through `chrome.downloads` fire no Playwright `download`
   event and are saved under Playwright's artifact ids, so the filename on
@@ -345,7 +345,7 @@ profile, so use the deb or a tarball. Set `HEADED=1` to watch, or
   (#365) or hangs before answering BiDi (#374), both of which happen now and
   then on Windows, is replaced once.
 - `fakePixiv.mjs` is an HTTPS proxy that Firefox sends every request through.
-  It answers `www.pixiv.net`, `i.pximg.net` and `api.fanbox.cc` from `e2e/fakePixivRoutes.js`,
+  It answers the hosts in `e2e/fakePixivRoutes.js` from its route table,
   with a throwaway self-signed certificate that `acceptInsecureCerts` lets
   Firefox accept, and refuses every other host. A proxy, because the download manager
   page fetches the images, not the tab BiDi navigates.

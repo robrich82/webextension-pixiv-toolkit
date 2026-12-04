@@ -11,6 +11,12 @@ const { PIXIV_HOSTS: HOSTS, PIXEL, pixivResponse } = fakePixivRoutes;
 // Re-exported for the tests' page bodies.
 export { PIXEL };
 
+/** A session cookie, and the clearance Cloudflare sets `Partitioned` after a challenge (#544). */
+export const FANBOX_COOKIES = [
+  'FANBOXSESSID=session; Domain=fanbox.cc; Path=/; Secure; HttpOnly; SameSite=None',
+  'cf_clearance=clearance; Domain=fanbox.cc; Path=/; Secure; HttpOnly; SameSite=None; Partitioned'
+];
+
 /**
  * A throwaway self-signed certificate. Firefox runs with acceptInsecureCerts,
  * so nothing has to trust it; it only has to exist.
@@ -52,7 +58,7 @@ function makeCertificate() {
 
 /**
  * An HTTPS proxy standing in for pixiv. Firefox sends every request through it:
- * www.pixiv.net, i.pximg.net and api.fanbox.cc are answered by
+ * www.pixiv.net, i.pximg.net, www.fanbox.cc and api.fanbox.cc are answered by
  * e2e/fakePixivRoutes.js, the routing the Chromium suite uses too, and any other
  * host is refused, so a run never reaches the network. The Chromium suite
  * proxies through it too where it has to see the request the browser sent,
@@ -69,9 +75,9 @@ export async function startFakePixiv(routes) {
   // CONNECT sockets leave the proxy's own connection tracking, so close() ends them here.
   const tunnels = new Set();
 
-  const respond = (res, status, contentType, body) => {
+  const respond = (res, status, contentType, body, headers = {}) => {
     body = Buffer.from(body);
-    res.writeHead(status, { 'content-type': contentType, 'content-length': body.length });
+    res.writeHead(status, { ...headers, 'content-type': contentType, 'content-length': body.length });
     res.end(body);
   };
 
@@ -87,7 +93,7 @@ export async function startFakePixiv(routes) {
       return respond(res, 403, 'text/plain', 'refused');
     }
 
-    respond(res, response.status, response.contentType, response.body);
+    respond(res, response.status, response.contentType, response.body, response.headers);
   });
 
   const proxy = http.createServer((req, res) => {
