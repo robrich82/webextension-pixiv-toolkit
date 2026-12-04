@@ -267,11 +267,24 @@ const test = base.extend({
     { scope: 'worker' }
   ],
 
-  context: async ({ extensionPath }, use) => {
+  /**
+   * A fake site to proxy every request through (e2e-firefox/fakePixiv.mjs), for a test that has to see what the
+   * browser sent: `route` doesn't see declarativeNetRequest's changes. None by default.
+   * @type {{ port: number }|undefined}
+   */
+  fakeSite: async ({}, use) => use(undefined),
+
+  context: async ({ extensionPath, fakeSite }, use) => {
     const context = await chromium.launchPersistentContext('', {
       // Full Chromium: the default headless shell can't load extensions.
       channel: 'chromium',
-      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`]
+      args: [
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
+        // The fake site's certificate is self-signed. `ignoreHTTPSErrors` doesn't reach the service worker.
+        ...(fakeSite ? ['--ignore-certificate-errors'] : [])
+      ],
+      ...(fakeSite && { proxy: { server: `http://127.0.0.1:${fakeSite.port}` } })
     });
 
     // The serviceWorker fixture reads the worker synchronously, so make sure

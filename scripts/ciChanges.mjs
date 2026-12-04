@@ -24,8 +24,9 @@ const RULES = [
   // which over-runs E2E rather than risk skipping it.
   [/^test\/(fixtures|helpers)\//, ['test', ...E2E, 'lint']],
   // The E2E suites, which test/ciChanges.spec.js also reads. The Firefox
-  // harness serves pixiv through the Chromium suite's routes.
-  [/^e2e\/fakePixivRoutes\.js$/, ['test', ...E2E, 'lint']],
+  // harness serves pixiv through the Chromium suite's routes, and the Chromium
+  // suite proxies through the Firefox harness's fake pixiv.
+  [/^(e2e\/fakePixivRoutes\.js|e2e-firefox\/fakePixiv\.mjs)$/, ['test', ...E2E, 'lint']],
   [/^(e2e\/|playwright\.config\.js$)/, ['test', 'e2e_chrome', 'lint']],
   [/^e2e-firefox\//, ['test', 'e2e_firefox', 'lint']],
   [/^(test\/|vite\.config\.mjs$)/, ['test', 'lint']],

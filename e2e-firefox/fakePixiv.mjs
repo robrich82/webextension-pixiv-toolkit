@@ -52,15 +52,19 @@ function makeCertificate() {
 
 /**
  * An HTTPS proxy standing in for pixiv. Firefox sends every request through it:
- * www.pixiv.net and i.pximg.net are answered by e2e/fakePixivRoutes.js, the
- * routing the Chromium suite uses too, and any other host is refused, so a run
- * never reaches the network.
+ * www.pixiv.net, i.pximg.net and api.fanbox.cc are answered by
+ * e2e/fakePixivRoutes.js, the routing the Chromium suite uses too, and any other
+ * host is refused, so a run never reaches the network. The Chromium suite
+ * proxies through it too where it has to see the request the browser sent,
+ * which `route` doesn't (e2e/fanbox.e2e.js).
  *
  * @param {Parameters<typeof pixivResponse>[1]} routes
  */
 export async function startFakePixiv(routes) {
   const { key, cert } = makeCertificate();
   const requests = [];
+  /** Each request's Cookie header, by url. */
+  const cookies = new Map();
   const refused = [];
   // CONNECT sockets leave the proxy's own connection tracking, so close() ends them here.
   const tunnels = new Set();
@@ -74,6 +78,7 @@ export async function startFakePixiv(routes) {
   const site = http.createServer((req, res) => {
     const url = new URL(req.url, `https://${req.headers.host}`);
     requests.push(url.href);
+    cookies.set(url.href, req.headers.cookie);
 
     const response = pixivResponse(url, routes);
 
@@ -120,6 +125,7 @@ export async function startFakePixiv(routes) {
   return {
     port: proxy.address().port,
     requests,
+    cookies,
     refused,
     close: () =>
       new Promise(resolve => {

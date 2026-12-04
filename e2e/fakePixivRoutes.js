@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FIXTURES = path.join(__dirname, '..', 'test', 'fixtures');
-const PIXIV_HOSTS = ['www.pixiv.net', 'i.pximg.net'];
+const PIXIV_HOSTS = ['www.pixiv.net', 'i.pximg.net', 'api.fanbox.cc'];
 // 1x1 transparent PNG, served for every unmapped i.pximg.net path.
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -31,13 +31,20 @@ const fixture = name => ({
  * `ajax` maps an `/ajax/...` path on www.pixiv.net to a file in test/fixtures; an
  * unmapped `/ajax/` path 404s, and any other www.pixiv.net page is a blank
  * document. `pximg` does the same for i.pximg.net paths, which otherwise get a
- * 1x1 PNG; a value can also be an inline `{ contentType, body }`.
+ * 1x1 PNG; a value can also be an inline `{ contentType, body }`. `fanbox` maps
+ * an api.fanbox.cc path and query to a file; an unmapped one 404s.
  *
  * @param {URL} url
- * @param {{ ajax: Record<string, string>, pximg?: Record<string, string|{ contentType: string, body: Buffer }> }} routes
+ * @param {{ ajax?: Record<string, string>, pximg?: Record<string, string|{ contentType: string, body: Buffer }>, fanbox?: Record<string, string> }} routes
  * @returns {{ status: number, contentType: string, body: Buffer|string }|null} null for any other host, which the runner refuses
  */
-function pixivResponse(url, { ajax, pximg = {} }) {
+function pixivResponse(url, { ajax = {}, pximg = {}, fanbox = {} }) {
+  if (url.hostname === 'api.fanbox.cc') {
+    const route = fanbox[url.pathname + url.search];
+
+    return route ? fixture(route) : { status: 404, contentType: 'application/json', body: '{"error":"general_error"}' };
+  }
+
   if (url.hostname === 'i.pximg.net') {
     const route = pximg[url.pathname];
 
