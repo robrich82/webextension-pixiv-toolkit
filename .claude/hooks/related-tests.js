@@ -130,6 +130,11 @@ function run(input) {
     root = parent;
   }
 
+  // Project hooks fire for files in any repo; another repo's Vitest would get this one's specs.
+  if (!fs.existsSync(path.join(root, '.claude', 'hooks', 'related-tests.js'))) {
+    return 0;
+  }
+
   let relative = path.relative(root, filePath).split(path.sep).join('/');
   let args = relatedArgs(relative);
 

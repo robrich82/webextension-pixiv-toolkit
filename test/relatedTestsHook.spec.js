@@ -136,6 +136,12 @@ describe('the hook', () => {
   });
 });
 
+/** Marks `root` as a checkout of this repo, which the hook requires before it runs anything. */
+function withHook(root) {
+  fs.mkdirSync(path.join(root, '.claude/hooks'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.claude/hooks/related-tests.js'), '');
+}
+
 /** Writes a stub Vitest package into `dir` under `root`. */
 function stubVitest(root, dir, script) {
   fs.mkdirSync(path.join(root, dir), { recursive: true });
@@ -173,6 +179,7 @@ describe.each([
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-related-tests-'));
     fs.writeFileSync(path.join(root, config), '');
+    withHook(root);
     install(
       root,
       `
@@ -245,6 +252,7 @@ test('the hook skips a Vite+ checkout whose node_modules predates Vite+', () => 
 
   try {
     fs.writeFileSync(path.join(root, 'vite.config.mjs'), '');
+    withHook(root);
     stubVitest(root, 'node_modules/vitest', `require('fs').writeFileSync('ran', ''); process.exit(1);`);
     const result = spawnSync(process.execPath, [HOOK], {
       input: JSON.stringify({ tool_input: { file_path: path.join(root, 'src/statics/HISTORY_en-US') } }),
@@ -256,6 +264,27 @@ test('the hook skips a Vite+ checkout whose node_modules predates Vite+', () => 
     expect(JSON.parse(result.stdout).systemMessage).toMatch(
       /^related-tests: skipped, no node_modules in .* \(run pnpm install\)$/
     );
+    expect(fs.existsSync(path.join(root, 'ran'))).toBe(false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Project hooks fire for every edit in the session, including files in other repos.
+test('the hook leaves alone a repo with a vite.config but without this hook', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-related-tests-'));
+
+  try {
+    fs.writeFileSync(path.join(root, 'vite.config.ts'), '');
+    vitePlusCheckout(root, `import fs from 'node:fs'; fs.writeFileSync('ran', ''); process.exit(1);`);
+    const result = spawnSync(process.execPath, [HOOK], {
+      input: JSON.stringify({ tool_input: { file_path: path.join(root, 'src/index.ts') } }),
+      encoding: 'utf8',
+      timeout: 30000
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout + result.stderr).toBe('');
     expect(fs.existsSync(path.join(root, 'ran'))).toBe(false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

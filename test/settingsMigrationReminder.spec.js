@@ -3,6 +3,8 @@
  * settings migration after it edits src/config/default.js.
  */
 import { spawnSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -11,14 +13,30 @@ const HOOK = path.join(ROOT, '.claude/hooks/settings-migration-reminder.js');
 const hook = input => spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', timeout: 30000 });
 const edit = filePath => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: filePath } });
 
+// Another checkout of this repo, which has the hook, and another repo with the same file but no hook.
+let checkout;
+let otherRepo;
+
+beforeAll(() => {
+  checkout = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-settings-reminder-'));
+  fs.mkdirSync(path.join(checkout, '.claude/hooks'), { recursive: true });
+  fs.writeFileSync(path.join(checkout, '.claude/hooks/settings-migration-reminder.js'), '');
+  otherRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-settings-reminder-'));
+});
+
+afterAll(() => {
+  fs.rmSync(checkout, { recursive: true, force: true });
+  fs.rmSync(otherRepo, { recursive: true, force: true });
+});
+
 test.each([
-  ['an absolute path', path.join(ROOT, 'src/config/default.js')],
-  ['a Windows path', 'C:\\Users\\me\\code\\worktrees\\repo\\branch\\src\\config\\default.js'],
-  ['a relative path', 'src/config/default.js'],
-  ['the defaults in TypeScript', path.join(ROOT, 'src/config/default.ts')],
-  ['the defaults as an ES module', path.join(ROOT, 'src/config/default.mts')]
+  ['an absolute path', () => path.join(ROOT, 'src/config/default.js')],
+  ['a Windows path', () => path.join(checkout, 'src/config/default.js').split('/').join('\\')],
+  ['a relative path', () => 'src/config/default.js'],
+  ['the defaults in TypeScript', () => path.join(ROOT, 'src/config/default.ts')],
+  ['the defaults as an ES module', () => path.join(ROOT, 'src/config/default.mts')]
 ])('adds the reminder for %s to the defaults', (_, filePath) => {
-  const result = hook(edit(filePath));
+  const result = hook(edit(filePath()));
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({
@@ -45,6 +63,13 @@ test.each([
   ['a tool call without a file', JSON.stringify({ tool_input: {} })]
 ])('stays silent for %s', (_, input) => {
   const result = hook(input);
+
+  expect(result.status).toBe(0);
+  expect(result.stdout + result.stderr).toBe('');
+});
+
+test('stays silent for the defaults of a repo without this hook', () => {
+  const result = hook(edit(path.join(otherRepo, 'src/config/default.js')));
 
   expect(result.status).toBe(0);
   expect(result.stdout + result.stderr).toBe('');

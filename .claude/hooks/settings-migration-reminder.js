@@ -6,6 +6,9 @@
  * that existing installs may need a settings migration. Never blocks.
  */
 
+const fs = require('fs');
+const path = require('path');
+
 /** The reminder for an edit to `file`, the defaults' repo-relative path. */
 const reminder = file =>
   [
@@ -24,10 +27,16 @@ function output(input) {
     return '';
   }
 
-  let match =
-    typeof filePath === 'string' && /(?:^|\/)(src\/config\/default\.[cm]?[jt]s)$/.exec(filePath.replace(/\\/g, '/'));
+  let normalized = typeof filePath === 'string' ? filePath.replace(/\\/g, '/') : '';
+  let match = /(?:^|\/)(src\/config\/default\.[cm]?[jt]s)$/.exec(normalized);
 
-  if (!match) {
+  // Project hooks fire for files in any repo; only this one's defaults need the reminder.
+  if (
+    !match ||
+    !fs.existsSync(
+      path.resolve(normalized.slice(0, -match[1].length) || '.', '.claude/hooks/settings-migration-reminder.js')
+    )
+  ) {
     return '';
   }
 
