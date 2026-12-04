@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createApp } from 'vue';
+import { parse } from 'vue/compiler-sfc';
 import * as allComponents from 'vuetify/components';
 import * as allDirectives from 'vuetify/directives';
 import { createAppVuetify } from '@/options_page/vuetify';
@@ -21,8 +22,6 @@ const files = fs
   .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`));
 const sources = files.map(file => fs.readFileSync(path.join(SRC, file), 'utf8'));
 
-const SCRIPT_BLOCK = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
-
 // In markup, text can run straight into a tag (`Save<VIcon>`).
 const tagsInMarkup = src => [...src.matchAll(/<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1]));
 
@@ -31,13 +30,15 @@ const tagsInMarkup = src => [...src.matchAll(/<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].m
 const tagsInCode = src =>
   [...src.matchAll(/<(v-[a-z-]+)|(?<![\w$.)\]])<(V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1] ?? m[2]));
 
-const tagsIn = (file, src) =>
-  file.endsWith('.vue')
-    ? [
-        ...tagsInMarkup(src.replace(SCRIPT_BLOCK, '')),
-        ...[...src.matchAll(SCRIPT_BLOCK)].flatMap(m => tagsInCode(m[1]))
-      ]
-    : tagsInCode(src);
+/** The tags in `src`, split by Vue's own SFC parser when `file` is a component. */
+function tagsIn(file, src) {
+  if (!file.endsWith('.vue')) return tagsInCode(src);
+  const { descriptor } = parse(src, { filename: file });
+  return [
+    ...tagsInMarkup(descriptor.template?.content ?? ''),
+    ...[descriptor.script, descriptor.scriptSetup].flatMap(block => (block ? tagsInCode(block.content) : []))
+  ];
+}
 
 const usedTags = new Set(files.flatMap((file, i) => tagsIn(file, sources[i])));
 
