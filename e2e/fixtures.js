@@ -16,9 +16,7 @@ const EXTENSION_PATH = path.join(__dirname, '..', 'dist', 'chrome');
  */
 async function mockPixiv(context, routes) {
   if (routes.fanboxCookies?.length) {
-    throw new Error(
-      "mockPixiv can't set several cookies: route.fulfill takes one value per header. Use the fakeSite fixture."
-    );
+    throw new Error("mockPixiv doesn't serve fanboxCookies: override the fakeSite fixture, as e2e/fanbox.e2e.js does.");
   }
 
   await context.route(/^https?:\/\//, route => {

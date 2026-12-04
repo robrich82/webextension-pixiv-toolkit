@@ -40,7 +40,7 @@ const pendingFetch = () => {
   let release;
   const response = new Promise(resolve => (release = resolve));
 
-  return { fetch: vi.fn(() => response), release: body => release(ok(body)) };
+  return { fetch: vi.fn(() => response), release: body => release(body instanceof Response ? body : ok(body)) };
 };
 
 const appendedCookies = () =>
@@ -74,7 +74,9 @@ describe('FanboxService', () => {
 
     expect(await postInfo()).toEqual(POST);
     expect(fetch).toHaveBeenCalledWith(POST_INFO, expect.objectContaining({ credentials: 'include' }));
-    expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
+    expect(browser.declarativeNetRequest.updateSessionRules).not.toHaveBeenCalledWith(
+      expect.objectContaining({ addRules: [expect.anything()] })
+    );
   });
 
   test('appends the fanbox.cc-partitioned cf_clearance to background requests while post.info is in flight', async () => {
@@ -128,7 +130,8 @@ describe('FanboxService', () => {
     expect(await postInfo()).toEqual(POST);
     fetch.mockImplementation(() => Promise.resolve(challenged()));
     expect(await postInfo()).toEqual({
-      error: 'Fanbox api responded with status 403 (Cloudflare challenge, fanbox.cc cf_clearance unreadable)'
+      error:
+        'Fanbox api responded with status 403 (Cloudflare challenge, fanbox.cc-partitioned cf_clearance unreadable: Unexpected property: partitionKey)'
     });
 
     expect(console.warn).toHaveBeenCalledOnce();
@@ -149,8 +152,9 @@ describe('FanboxService', () => {
 
     expect(appendedCookies()).toEqual(['cf_clearance=clear-2']);
 
-    first.release({ body: { id: '1' } });
-    await firstResponse;
+    // It went out with its own clearance, whatever the rule holds by the time it's answered.
+    first.release(forbidden());
+    expect(await firstResponse).toEqual({ error: 'Fanbox api responded with status 403 (cf_clearance sent)' });
 
     expect(appendedCookies()).toEqual(['cf_clearance=clear-2']);
 
@@ -175,7 +179,8 @@ describe('FanboxService', () => {
     browser.cookies.items = [];
 
     expect(await postInfo()).toEqual({
-      error: "Fanbox api responded with status 403 (no fanbox.cc cf_clearance found, another request's sent)"
+      error:
+        'Fanbox api responded with status 403 (no fanbox.cc-partitioned cf_clearance found; another cf_clearance sent)'
     });
     expect(appended).toEqual(['cf_clearance=clear-1']);
 
@@ -224,6 +229,70 @@ describe('FanboxService', () => {
       expect(await postInfo()).toEqual(POST);
       expect(appended).toEqual([]);
     });
+
+    test('may still send its clearance when it can’t be removed, and says so', async () => {
+      await leaveRule();
+      // A fresh worker doesn't know what rule is in place.
+      FanboxService.instance = undefined;
+      Application.instance.serviceContainer.clear();
+      browser.cookies.items = [];
+      browser.declarativeNetRequest.updateSessionRules.mockRejectedValueOnce(new Error('Gone away'));
+      stubFetch(() => Promise.resolve(challenged()));
+
+      expect(await postInfo()).toEqual({
+        error:
+          'Fanbox api responded with status 403 (Cloudflare challenge, no fanbox.cc-partitioned cf_clearance found; another cf_clearance may be sent)'
+      });
+    });
+  });
+
+  test('says which clearance went when the rule can’t be replaced while another request’s is in place', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    const first = pendingFetch();
+    let appended;
+    const second = vi.fn(() => {
+      appended = appendedCookies();
+      return Promise.resolve(challenged());
+    });
+    vi.stubGlobal('fetch', vi.fn().mockImplementationOnce(first.fetch).mockImplementationOnce(second));
+
+    const firstResponse = postInfo();
+    await vi.waitFor(() => expect(first.fetch).toHaveBeenCalled());
+    browser.cookies.items = [clearance('clear-2', 'https://fanbox.cc')];
+    browser.declarativeNetRequest.updateSessionRules.mockRejectedValueOnce(new Error('Rule quota exceeded'));
+
+    expect(await postInfo()).toEqual({
+      error:
+        'Fanbox api responded with status 403 (Cloudflare challenge, cf_clearance rule failed; another cf_clearance sent)'
+    });
+    expect(appended).toEqual(['cf_clearance=clear-1']);
+
+    first.release(POST);
+    await firstResponse;
+  });
+
+  test('says another request’s clearance went with one whose lookup failed', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    const first = pendingFetch();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementationOnce(first.fetch)
+        .mockImplementationOnce(() => Promise.resolve(forbidden()))
+    );
+
+    const firstResponse = postInfo();
+    await vi.waitFor(() => expect(first.fetch).toHaveBeenCalled());
+    browser.cookies.getAll.mockRejectedValueOnce(new Error('Gone away'));
+
+    expect(await postInfo()).toEqual({
+      error:
+        'Fanbox api responded with status 403 (fanbox.cc-partitioned cf_clearance unreadable: Gone away; another cf_clearance sent)'
+    });
+
+    first.release(POST);
+    await firstResponse;
   });
 
   test.each([
@@ -236,6 +305,9 @@ describe('FanboxService', () => {
   ])(
     'still fetches without the clearance when the rule can’t be added, and says so when the api %s',
     async (_, fetch, result) => {
+      // A first request settles the rule, so this one knows none is left.
+      stubFetch();
+      await postInfo();
       browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
       browser.declarativeNetRequest.updateSessionRules.mockRejectedValueOnce(new Error('Rule quota exceeded'));
       stubFetch(fetch);
@@ -244,6 +316,16 @@ describe('FanboxService', () => {
       expect(console.warn).toHaveBeenCalledWith("Can't update the cf_clearance rule", expect.any(Error));
     }
   );
+
+  test('says a rule may be left when the first update a worker makes fails', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    browser.declarativeNetRequest.updateSessionRules.mockRejectedValueOnce(new Error('Rule quota exceeded'));
+    stubFetch(() => Promise.resolve(forbidden()));
+
+    expect(await postInfo()).toEqual({
+      error: 'Fanbox api responded with status 403 (cf_clearance rule failed; another cf_clearance may be sent)'
+    });
+  });
 
   test('keeps a successful response when the rule can’t be removed', async () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
@@ -281,9 +363,9 @@ describe('FanboxService', () => {
     [
       'Cloudflare challenges',
       challenged,
-      'Fanbox api responded with status 403 (Cloudflare challenge, no fanbox.cc cf_clearance found)'
+      'Fanbox api responded with status 403 (Cloudflare challenge, no fanbox.cc-partitioned cf_clearance found)'
     ],
-    ['the api refuses', forbidden, 'Fanbox api responded with status 403 (no fanbox.cc cf_clearance found)']
+    ['the api refuses', forbidden, 'Fanbox api responded with status 403 (no fanbox.cc-partitioned cf_clearance found)']
   ])('says no clearance was found when %s a request without one', async (_, response, error) => {
     stubFetch(() => Promise.resolve(response()));
 

@@ -58,7 +58,14 @@ class FanboxService extends AbstractService {
    */
   clearanceUsers = 0;
 
-  /** Whether a failed clearance lookup was logged: it fails the same way every time. */
+  /**
+   * The clearance the rule appends: null for no rule, undefined until an update
+   * succeeds, since a worker that stopped mid-request can have left one.
+   * @type {string|null|undefined}
+   */
+  ruleClearance = undefined;
+
+  /** Whether a failed lookup was logged; its usual causes are permanent, and the error message carries it anyway. */
   lookupFailureLogged = false;
 
   /**
@@ -88,7 +95,6 @@ class FanboxService extends AbstractService {
    * is atomic, so a failure leaves the previous rule, if any, in place; it's
    * logged, not thrown.
    * @param {string} [clearance]
-   * @returns {Promise<boolean>} Whether the update was applied
    */
   async setClearanceRule(clearance) {
     try {
@@ -97,29 +103,27 @@ class FanboxService extends AbstractService {
         addRules: clearance ? [clearanceRule(clearance)] : []
       });
 
-      return true;
+      this.ruleClearance = clearance || null;
     } catch (error) {
       console.warn(`Can't update the ${CLEARANCE_COOKIE} rule`, error);
-
-      return false;
     }
   }
 
   /**
-   * Run `request` with the fanbox.cc clearance appended to the background's api
-   * requests, so a user Cloudflare challenges isn't answered with 403.
+   * Run `request`, with the fanbox.cc clearance appended to the background's api
+   * requests when there is one, so a user Cloudflare challenges isn't answered with 403.
    * @param {() => Promise<Response>} request
-   * @returns {Promise<{ response: Response, clearance: string }>} `clearance`: what became of it, for an error message
+   * @returns {Promise<{ response: Response, clearance: string }>} `clearance`: what was found and sent, for an error message
    */
   async withClearance(request) {
     let clearance;
-    let unreadable = false;
+    let lookup = `no fanbox.cc-partitioned ${CLEARANCE_COOKIE} found`;
 
     try {
       clearance = await this.partitionedClearance();
     } catch (error) {
       // Chrome before 119, Firefox with first-party isolation, or any other lookup failure: go without, as before #544.
-      unreadable = true;
+      lookup = `fanbox.cc-partitioned ${CLEARANCE_COOKIE} unreadable: ${error.message || error}`;
 
       if (!this.lookupFailureLogged) {
         this.lookupFailureLogged = true;
@@ -127,35 +131,48 @@ class FanboxService extends AbstractService {
       }
     }
 
-    if (!clearance) {
-      let borrowed = this.clearanceUsers > 0;
-
-      // An in-flight request's rule stays: removing it would cost that request its clearance. With none in
-      // flight, a rule here was left by a worker that stopped mid-request, with a clearance that may since have gone.
-      if (!borrowed) {
-        await this.setClearanceRule(undefined);
-      }
-
-      let state = unreadable
-        ? `fanbox.cc ${CLEARANCE_COOKIE} unreadable`
-        : `no fanbox.cc ${CLEARANCE_COOKIE} found${borrowed ? `, another request's sent` : ''}`;
-
-      return { response: await request(), clearance: state };
+    if (clearance) {
+      this.clearanceUsers++;
+      await this.setClearanceRule(clearance);
+    } else if (this.clearanceUsers === 0) {
+      // A rule with none in flight was left by a worker that stopped mid-request, with a clearance that may since have
+      // gone. An in-flight request's rule stays: removing it would cost that request its clearance.
+      await this.setClearanceRule(undefined);
     }
 
-    this.clearanceUsers++;
-
     try {
-      let state = (await this.setClearanceRule(clearance))
-        ? `${CLEARANCE_COOKIE} sent`
-        : `${CLEARANCE_COOKIE} rule failed`;
+      // Before the request: by the time it answers, another may have changed the rule.
+      let state = this.clearanceState(clearance, lookup);
 
       return { response: await request(), clearance: state };
     } finally {
-      if (--this.clearanceUsers === 0) {
+      if (clearance && --this.clearanceUsers === 0) {
         await this.setClearanceRule(undefined);
       }
     }
+  }
+
+  /**
+   * What a request about to go out carries, from the rule in place now rather than
+   * from what it asked for: a failed update leaves the previous rule.
+   * @param {string} [clearance] The request's own clearance
+   * @param {string} lookup Why it has none
+   * @returns {string}
+   */
+  clearanceState(clearance, lookup) {
+    let rule = this.ruleClearance;
+
+    if (clearance && rule === clearance) {
+      return `${CLEARANCE_COOKIE} sent`;
+    }
+
+    let own = clearance ? `${CLEARANCE_COOKIE} rule failed` : lookup;
+
+    if (rule === null) {
+      return own;
+    }
+
+    return `${own}; another ${CLEARANCE_COOKIE} ${rule === undefined ? 'may be sent' : 'sent'}`;
   }
 
   /**
