@@ -211,6 +211,7 @@ describe('FanboxService', () => {
     await vi.waitFor(() => expect(applyAdd).toBeDefined());
     browser.cookies.items = [];
     const secondResponse = postInfo('2');
+    await vi.waitFor(() => expect(browser.cookies.getAll).toHaveBeenCalledTimes(2));
     // Let the second request get as far as it can while the first's add is pending.
     await new Promise(resolve => setTimeout(resolve));
     applyAdd();
@@ -222,6 +223,34 @@ describe('FanboxService', () => {
 
     first.release(POST);
     await firstResponse;
+  });
+
+  test('says its own clearance went when a later request’s rule replaces it before the answer', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    const { updateSessionRules } = browser.declarativeNetRequest;
+    const update = updateSessionRules.getMockImplementation();
+    let applyAdd;
+    updateSessionRules.mockImplementationOnce(
+      options => new Promise(resolve => (applyAdd = () => resolve(update(options))))
+    );
+    const second = pendingFetch();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(url => (url.endsWith('=2') ? second.fetch() : Promise.resolve(forbidden())))
+    );
+
+    const firstResponse = postInfo();
+    await vi.waitFor(() => expect(applyAdd).toBeDefined());
+    // The cookie rotates while the first request's add is pending, and the second queues its own behind it.
+    browser.cookies.items = [clearance('clear-2', 'https://fanbox.cc')];
+    const secondResponse = postInfo('2');
+    await vi.waitFor(() => expect(browser.cookies.getAll).toHaveBeenCalledTimes(2));
+    applyAdd();
+
+    expect(await firstResponse).toEqual({ error: 'Fanbox api responded with status 403 (cf_clearance sent)' });
+
+    second.release(POST);
+    expect(await secondResponse).toEqual(POST);
   });
 
   test('goes without the clearance when the lookup rejects with no error', async () => {

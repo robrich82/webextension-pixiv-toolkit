@@ -149,9 +149,12 @@ class FanboxService extends AbstractService {
     }
 
     try {
-      // Once the updates asked for so far apply, that's the rule the request goes out with. By the time it answers,
-      // another request may have changed it.
-      await this.ruleUpdates;
+      // Without a clearance, the rule is whatever the updates asked for so far leave; with one, it's this request's
+      // own, just applied, unless a later request has replaced it before this one goes out.
+      if (!clearance) {
+        await this.ruleUpdates;
+      }
+
       let state = this.clearanceState(clearance, lookup);
 
       return { response: await request(), clearance: state };
