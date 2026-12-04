@@ -33,9 +33,7 @@ function output(input) {
   // Project hooks fire for files in any repo; only this one's defaults need the reminder.
   if (
     !match ||
-    !fs.existsSync(
-      path.resolve(normalized.slice(0, -match[1].length) || '.', '.claude/hooks/settings-migration-reminder.js')
-    )
+    !fs.existsSync(path.resolve(normalized.slice(0, -match[1].length), '.claude/hooks/settings-migration-reminder.js'))
   ) {
     return '';
   }

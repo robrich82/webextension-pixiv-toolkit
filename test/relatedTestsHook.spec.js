@@ -96,6 +96,8 @@ describe('relatedArgs', () => {
     ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.js']],
     ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
     ['an E2E helper', 'e2e/fakePixivRoutes.js', ['test/ciChanges.spec.js']],
+    ['a Firefox E2E test', 'e2e-firefox/downloads.test.mjs', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
+    ['the Vite+ config in TypeScript', 'vite.config.ts', ['test/testGlobs.spec.js']],
     ['this hook', '.claude/hooks/related-tests.js', ['test/relatedTestsHook.spec.js']],
     [
       'the settings reminder hook',
@@ -168,6 +170,8 @@ describe.each([
   ['a Vite+ checkout', 'vite.config.mjs', vitePlusCheckout],
   ['a Vite+ checkout with a TypeScript config', 'vite.config.ts', vitePlusCheckout],
   ['a Vite+ checkout with an .mts config', 'vite.config.mts', vitePlusCheckout],
+  ['a Vite+ checkout with a .js config', 'vite.config.js', vitePlusCheckout],
+  ['a Vite+ checkout with a .cts config', 'vite.config.cts', vitePlusCheckout],
   [
     'a checkout from before Vite+',
     'vitest.config.mjs',

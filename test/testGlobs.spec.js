@@ -8,6 +8,7 @@ import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import playwright from '../playwright.config.js';
+import { viteConfig } from '../scripts/build.mjs';
 import config from '../vite.config.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -45,6 +46,24 @@ const firefoxGlob = (() => {
     throw new Error('No `run = \'node --test ... "<glob>"\'` line under [tasks."test:e2e:firefox"] in mise.toml');
   return task[1];
 })();
+
+/** Whether Vitest, Playwright or the Firefox suite runs `file`. */
+const anyRunnerRuns = file =>
+  Boolean(projectFor(file)) || playwrightRuns(file) || path.posix.matchesGlob(file, firefoxGlob);
+
+// Catches a test named for the wrong runner (`test/x.test.ts`, `e2e/x.spec.ts`), which no runner picks up.
+describe('every test file', () => {
+  test.each(filesLike(/(^|\/)[^/]+\.(spec|test|e2e)\.[cm]?[jt]sx?$/).filter(file => !file.startsWith('node_modules/')))(
+    'runs %s',
+    file => {
+      expect(anyRunnerRuns(file)).toBe(true);
+    }
+  );
+
+  test.each(['test/x.test.ts', 'e2e/x.spec.ts', 'e2e/x.test.ts', 'e2e-firefox/x.spec.mjs'])('misses %s', file => {
+    expect(anyRunnerRuns(file)).toBe(false);
+  });
+});
 
 /** Whether `file` counts toward coverage. */
 const covered = file => matches(file, config.test.coverage.include) && !matches(file, config.test.coverage.exclude);
@@ -112,4 +131,12 @@ describe('coverage', () => {
   test.each(Object.keys(config.test.coverage.thresholds).filter(key => key.includes('/')))('%s covers a file', glob => {
     expect(sources.filter(file => covered(file) && path.posix.matchesGlob(file, glob))).not.toEqual([]);
   });
+});
+
+// Tests resolve extensionless imports as the build does, TypeScript included.
+test('resolves the same extensions as the build', () => {
+  const build = viteConfig({ platform: 'chrome', outDir: 'dist/chrome', build: {} });
+
+  expect(config.resolve.extensions).toEqual(build.resolve.extensions);
+  expect(build.resolve.extensions).toEqual(expect.arrayContaining(['.ts', '.mts']));
 });

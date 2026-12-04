@@ -16,24 +16,52 @@ const SRC = path.resolve(__dirname, '../../src');
 const kebabCase = pascal => pascal.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 
 // src/statics holds files copied into the build as they are (manifest, locales, lib/global.js), not templates.
-const sources = fs
+const files = fs
   .readdirSync(SRC, { recursive: true })
-  .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`))
-  .map(file => fs.readFileSync(path.join(SRC, file), 'utf8'));
+  .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`));
+const sources = files.map(file => fs.readFileSync(path.join(SRC, file), 'utf8'));
 
-// Only the PascalCase form can also be a TypeScript type argument (`Array<VNode>`), whose `<`
-// follows an identifier or a closing bracket; text can run straight into either form of a tag.
-const tagsIn = src =>
+const SCRIPT_BLOCK = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
+
+// In markup, text can run straight into a tag (`Save<VIcon>`).
+const tagsInMarkup = src => [...src.matchAll(/<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1]));
+
+// In code, a PascalCase `<V…` can be a TypeScript type argument (`Array<VNode>`), whose `<`
+// follows an identifier or a closing bracket.
+const tagsInCode = src =>
   [...src.matchAll(/<(v-[a-z-]+)|(?<![\w$.)\]])<(V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1] ?? m[2]));
 
-const usedTags = new Set(sources.flatMap(tagsIn));
+const tagsIn = (file, src) =>
+  file.endsWith('.vue')
+    ? [
+        ...tagsInMarkup(src.replace(SCRIPT_BLOCK, '')),
+        ...[...src.matchAll(SCRIPT_BLOCK)].flatMap(m => tagsInCode(m[1]))
+      ]
+    : tagsInCode(src);
 
-test('reads tags, not type arguments', () => {
-  expect(
-    tagsIn(
-      '<v-btn /> <VCard> Save<v-icon> const a: Array<VNode> = ref<VForm | null>(null); f<VKey>(); x as Map<K>[]<VX>'
-    )
-  ).toEqual(['v-btn', 'v-card', 'v-icon']);
+const usedTags = new Set(files.flatMap((file, i) => tagsIn(file, sources[i])));
+
+test.each([
+  [
+    'a template',
+    'x.vue',
+    '<template><v-btn /> <VCard> Save<v-icon> Save<VChip></template>',
+    ['v-btn', 'v-card', 'v-icon', 'v-chip']
+  ],
+  [
+    'a script block',
+    'x.vue',
+    '<template><VBtn /></template><script setup lang="ts">const a = ref<VForm | null>(null); h(VCard, () => [<v-icon />])</script>',
+    ['v-btn', 'v-icon']
+  ],
+  [
+    'TypeScript',
+    'x.ts',
+    'const a: Array<VNode> = ref<VForm | null>(null); f<VKey>(); x as Map<K>[]<VX>; h(<VAlert />)',
+    ['v-alert']
+  ]
+])('reads tags, not type arguments, in %s', (_, file, src, expected) => {
+  expect(tagsIn(file, src)).toEqual(expected);
 });
 
 test('registers exactly the Vuetify components that src uses', () => {

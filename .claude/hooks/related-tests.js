@@ -69,7 +69,10 @@ function relatedArgs(relative) {
 
 // A checkout's root holds one of these: a vite.config since Vite+, vitest.config.mjs before,
 // so a session in either kind of checkout still runs the specs of the other.
-const CONFIGS = ['vite.config.ts', 'vite.config.mts', 'vite.config.mjs', 'vitest.config.mjs'];
+const CONFIGS = [
+  ...['ts', 'mts', 'cts', 'js', 'mjs', 'cjs'].map(extension => `vite.config.${extension}`),
+  'vitest.config.mjs'
+];
 
 /**
  * The Vitest CLI for a checkout whose root holds `config`: with Vite+, the copy vite-plus
