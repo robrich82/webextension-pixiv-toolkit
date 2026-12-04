@@ -33,47 +33,44 @@ describe('jobsFor', () => {
     ['a nested .gitignore, which Oxlint also follows', ['.claude/skills/.gitignore', 'docs/.gitignore'], ['lint']],
     ['Renovate config', ['renovate.json', '.github/workflows/renovate-config.yml'], []],
     ['nothing', [], []],
-    ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint']],
-    ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint']],
-    ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint']],
-    ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint']],
-    ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint']],
+    ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint', 'typecheck']],
+    ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint', 'typecheck']],
+    ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint', 'typecheck']],
+    ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint', 'typecheck']],
+    ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint', 'typecheck']],
     ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint']],
     ['another hook', ['.claude/hooks/other.js'], ['test', 'lint']],
     ['the Claude settings', ['.claude/settings.json'], ['test', 'lint']],
-    ['a test fixture', ['test/fixtures/pixiv/illust.json'], ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']],
-    ['the fixtures README', ['test/fixtures/README.md'], ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']],
-    ['a probe helper', ['test/helpers/probeGif.mjs'], ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']],
-    ['a Chromium E2E test', ['e2e/illust.e2e.js'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['the Playwright config in TypeScript', ['playwright.config.ts'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']],
+    ['a test fixture', ['test/fixtures/pixiv/illust.json'], JOBS],
+    ['the fixtures README', ['test/fixtures/README.md'], JOBS],
+    ['a probe helper', ['test/helpers/probeGif.mjs'], JOBS],
+    ['a Chromium E2E test', ['e2e/illust.e2e.js'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
+    ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
+    ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
     [
-      'the fake pixiv proxy both suites use',
-      ['e2e-firefox/fakePixiv.mjs'],
-      ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']
+      'the Playwright config in TypeScript',
+      ['playwright.config.ts'],
+      ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']
     ],
-    [
-      'the shared pixiv routes in TypeScript',
-      ['e2e/fakePixivRoutes.ts'],
-      ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']
-    ],
-    [
-      'the fake pixiv proxy in TypeScript',
-      ['e2e-firefox/fakePixiv.ts'],
-      ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint']
-    ],
-    ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint']],
+    ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], JOBS],
+    ['the fake pixiv proxy both suites use', ['e2e-firefox/fakePixiv.mjs'], JOBS],
+    ['the shared pixiv routes in TypeScript', ['e2e/fakePixivRoutes.ts'], JOBS],
+    ['the fake pixiv proxy in TypeScript', ['e2e-firefox/fakePixiv.ts'], JOBS],
+    ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint', 'typecheck']],
     [
       'docs plus a Firefox E2E test',
       ['docs/testing.md', 'e2e-firefox/bidi.mjs'],
-      ['test', 'build', 'e2e_firefox', 'lint']
+      ['test', 'build', 'e2e_firefox', 'lint', 'typecheck']
     ],
     ['source', ['src/modules/Util/index.js'], JOBS],
     ['TypeScript source', ['src/modules/Util/index.ts'], JOBS],
     ['a declaration file', ['src/types/build.d.ts'], JOBS],
-    ['a TypeScript project', ['tsconfig.app.json', 'tsconfig.base.json'], JOBS],
+    ['the TypeScript project tsconfig.json', ['tsconfig.json'], JOBS],
+    ['the TypeScript project tsconfig.base.json', ['tsconfig.base.json'], JOBS],
+    ['the TypeScript project tsconfig.app.json', ['tsconfig.app.json'], JOBS],
+    ['the TypeScript project tsconfig.worker.json', ['tsconfig.worker.json'], JOBS],
+    ['the TypeScript project tsconfig.test.json', ['tsconfig.test.json'], JOBS],
+    ['the TypeScript project tsconfig.node.json', ['tsconfig.node.json'], JOBS],
     ['the vue-tsc wrapper', ['scripts/vue-tsc.mjs'], JOBS],
     ['shipped markdown', ['src/statics/help.md'], JOBS],
     ['a name that only starts like docs', ['docs-gen/build.js', '.claude-plugin/x.js'], JOBS],
@@ -199,6 +196,24 @@ test('a change to any file Oxlint or Oxfmt checks runs lint', () => {
   expect(linted.filter(file => !jobsFor([file]).lint)).toEqual([]);
 });
 
+/** A tsconfig file, without the line comments JSON doesn't allow. */
+const tsconfig = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+
+test('a change to any file the type check reads runs typecheck', () => {
+  const projects = tsconfig('tsconfig.json').references.map(({ path: project }) => tsconfig(project));
+  const inProject = file =>
+    projects.some(
+      ({ include = [], exclude = [] }) =>
+        include.some(glob => path.posix.matchesGlob(file, glob)) &&
+        !exclude.some(glob => path.posix.matchesGlob(file, glob))
+    );
+  const tooling = /^(tsconfig[^/]*\.json|scripts\/vue-tsc\.mjs|package\.json|pnpm-lock\.yaml|mise\.(toml|lock))$/;
+  const read = TRACKED.filter(file => inProject(file) || tooling.test(file));
+
+  expect(read).toEqual(expect.arrayContaining(['tsconfig.json', 'src/types/globals.d.ts', 'test/ciChanges.spec.js']));
+  expect(read.filter(file => !jobsFor([file]).typecheck)).toEqual([]);
+});
+
 describe('ci.yml', () => {
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n');
   // A job's key line: `  name:`, maybe quoted, maybe with a trailing comment.
@@ -230,6 +245,10 @@ describe('ci.yml', () => {
     const id = job.replace('_', '-');
     expect(needs(id)).toContain('changes');
     expect(jobs[id]).toMatch(new RegExp(`^ {4}if: needs\\.changes\\.outputs\\.${job} != 'false'$`, 'm'));
+  });
+
+  test('the typecheck job runs the typecheck task', () => {
+    expect(jobs.typecheck).toMatch(/^ {8}run: mise run typecheck$/m);
   });
 
   test('the E2E jobs need build, whose artifacts they test', () => {
@@ -330,9 +349,7 @@ describe('the CLI', () => {
       write('docs/a b é.md', '1');
       write('e2e-firefox/x.mjs', '1');
     });
-    expect(run().stdout).toBe(
-      'test=true\nbuild=true\ne2e_chrome=false\ne2e_firefox=true\nlint=true\ntypecheck=false\n'
-    );
+    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=false\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
   });
 
   test('moving a source file into docs/ runs everything', () => {

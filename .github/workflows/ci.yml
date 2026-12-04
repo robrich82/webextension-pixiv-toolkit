@@ -78,7 +78,7 @@ jobs:
       - name: Lint
         run: mise run lint
 
-  # TypeScript 7 on the .ts files, and vue-tsc on TypeScript 6 on the .vue files (mise.toml).
+  # TypeScript 7 on every tsconfig project, then vue-tsc on TypeScript 6 on src (mise.toml).
   typecheck:
     needs: changes
     if: needs.changes.outputs.typecheck != 'false'

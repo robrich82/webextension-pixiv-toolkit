@@ -1,0 +1,15 @@
+{
+  // The Vitest specs and their doubles, helpers and fixtures. Vitest's globals and Node's
+  // types come with the batches that convert them (#531).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/test.tsbuildinfo",
+    // Mirrors the aliases in vite.config.mjs.
+    "paths": {
+      "@/*": ["./src/*"],
+      "@@/*": ["./src/options_page/*"]
+    }
+  },
+  "include": ["test/**/*"]
+}

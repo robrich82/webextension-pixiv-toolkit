@@ -30,7 +30,7 @@
             "enabled": false
         },
         {
-            "description": "scripts/vue-tsc.mjs runs vue-tsc on @typescript/typescript6 (docs/toolchain.md, \"TypeScript\"); bump them together.",
+            "description": "scripts/vue-tsc.mjs runs vue-tsc on @typescript/typescript6, a wrapper whose TypeScript 6 moves with the lockfile (docs/toolchain.md, \"TypeScript\"); bump them together.",
             "matchPackageNames": ["vue-tsc", "@typescript/typescript6"],
             "groupName": "vue-tsc"
         },

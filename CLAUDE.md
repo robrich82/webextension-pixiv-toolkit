@@ -21,7 +21,7 @@ mise run test --coverage.enabled=false --project components
 mise run test:e2e          # Playwright; builds dist/chrome first (`mise run --skip-deps test:e2e` tests the build already there)
 mise run test:e2e:firefox  # node --test in real Firefox; builds dist/firefox first, prerequisites in docs/testing.md "Firefox"
 mise run lint              # Oxlint and the Oxfmt check (`vp check`); a warning or an unformatted file fails it, as in CI
-mise run typecheck         # tsc (TypeScript 7) on the .ts files, vue-tsc (TypeScript 6) on the .vue files
+mise run typecheck         # tsc (TypeScript 7) on every tsconfig project, then vue-tsc (TypeScript 6) on src's .vue and .ts files
 mise run fmt               # Oxfmt: format the code
 ```
 

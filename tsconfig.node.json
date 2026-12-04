@@ -1,0 +1,14 @@
+{
+  // What Node runs directly: the scripts, both E2E suites and the tool configs. Node's types
+  // come with the batch that converts them (#531).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    // Node strips the types itself and imports the .ts file named.
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/node.tsbuildinfo"
+  },
+  "include": ["scripts/**/*", "e2e/**/*", "e2e-firefox/**/*", "*.config.*"]
+}

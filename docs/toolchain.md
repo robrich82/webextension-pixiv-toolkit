@@ -149,7 +149,8 @@ release on its own. The `0.x` pins are tighter still — caret on a `0.x`
 version locks the *minor*, so `fflate: ^0.8.3` resolves
 `>=0.8.3 <0.9.0`.
 
-`typescript` is exact-pinned; see "TypeScript" below.
+`typescript` is exact-pinned: a new release can report new errors from
+`mise run typecheck`, so each bump is its own Renovate PR ("TypeScript" below).
 
 The committed lockfile is the second layer, and `minimumReleaseAge` is the
 third: caret bounds *which* versions are admissible, the lockfile fixes which
@@ -182,16 +183,23 @@ syntax that stripping removes whole (no enums, namespaces or parameter
 properties). `allowJs` with `checkJs` off lets JavaScript that hasn't been
 converted yet (#531) import and be imported unchecked.
 
-`tsconfig.json` only lists the projects, one per runtime, and extends
-`tsconfig.base.json`:
+`tsconfig.json` only lists the projects, one per runtime; each extends
+`tsconfig.base.json`, and editors find the `@`/`@@` aliases through them:
 
 | Project | Covers | Globals |
 | --- | --- | --- |
 | `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
-| `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker |
+| `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines |
+| `tsconfig.test.json` | `test` | DOM |
+| `tsconfig.node.json` | `scripts`, `e2e`, `e2e-firefox`, the root `*.config.*` | none yet |
+
+Vitest's globals and Node's types join the test and node projects with the
+batches that convert those files.
 
 `src/types` declares what the build or the pages provide without an import:
 the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules.
+`JSZip` is declared by hand: jszip's own types reference Node's, which would
+give every page `Buffer` and `process`.
 
 TypeScript 7, the `typescript` devDependency, runs `tsc -b` and the editors'
 language server (`tsc --lsp`). It has no JavaScript compiler API, so vue-tsc
@@ -203,7 +211,9 @@ change that: vue-tsc takes `typescript` as a peer dependency. #532 moves the
 stable. A typescript-language-server setup needs a TypeScript 6 of its own,
 since TypeScript 7 ships no tsserver.
 
-`tsc -b` keeps its incremental state in `node_modules/.cache/tsc`.
+`tsc -b --force` rebuilds every project on each run. With `noEmit`, its
+up-to-date check looks only at a project's root files, so a change to a module
+a worker imports could pass unchecked.
 
 ## Vite+
 
