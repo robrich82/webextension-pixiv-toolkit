@@ -65,7 +65,10 @@ class FanboxService extends AbstractService {
    */
   ruleClearance = undefined;
 
-  /** Whether a failed lookup was logged; its usual causes are permanent, and the error message carries it anyway. */
+  /** The rule updates, chained so they apply, and set `ruleClearance`, in the order they were asked for. */
+  ruleUpdates = Promise.resolve();
+
+  /** Whether a failed lookup was warned about: it usually fails the same way every time, and a non-ok response's error repeats the reason. */
   lookupFailureLogged = false;
 
   /**
@@ -91,29 +94,34 @@ class FanboxService extends AbstractService {
   }
 
   /**
-   * Replace the clearance rule with one for `clearance`, or remove it. The update
-   * is atomic, so a failure leaves the previous rule, if any, in place; it's
-   * logged, not thrown.
+   * Replace the clearance rule with one for `clearance`, or remove it, after the
+   * updates already asked for. The update is atomic, so a failure leaves the
+   * previous rule, if any, in place, and `ruleClearance` as it was; it's logged, not thrown.
    * @param {string} [clearance]
+   * @returns {Promise<void>}
    */
-  async setClearanceRule(clearance) {
-    try {
-      await browser.declarativeNetRequest.updateSessionRules({
-        removeRuleIds: [CLEARANCE_RULE_ID],
-        addRules: clearance ? [clearanceRule(clearance)] : []
-      });
+  setClearanceRule(clearance) {
+    this.ruleUpdates = this.ruleUpdates.then(async () => {
+      try {
+        await browser.declarativeNetRequest.updateSessionRules({
+          removeRuleIds: [CLEARANCE_RULE_ID],
+          addRules: clearance ? [clearanceRule(clearance)] : []
+        });
 
-      this.ruleClearance = clearance || null;
-    } catch (error) {
-      console.warn(`Can't update the ${CLEARANCE_COOKIE} rule`, error);
-    }
+        this.ruleClearance = clearance || null;
+      } catch (error) {
+        console.warn(`Can't update the ${CLEARANCE_COOKIE} rule`, error);
+      }
+    });
+
+    return this.ruleUpdates;
   }
 
   /**
    * Run `request`, with the fanbox.cc clearance appended to the background's api
    * requests when there is one, so a user Cloudflare challenges isn't answered with 403.
    * @param {() => Promise<Response>} request
-   * @returns {Promise<{ response: Response, clearance: string }>} `clearance`: what was found and sent, for an error message
+   * @returns {Promise<{ response: Response, clearance: string }>} `clearance`: what the request carried, or why not, for an error message
    */
   async withClearance(request) {
     let clearance;
@@ -123,7 +131,7 @@ class FanboxService extends AbstractService {
       clearance = await this.partitionedClearance();
     } catch (error) {
       // Chrome before 119, Firefox with first-party isolation, or any other lookup failure: go without, as before #544.
-      lookup = `fanbox.cc-partitioned ${CLEARANCE_COOKIE} unreadable: ${error.message || error}`;
+      lookup = `fanbox.cc-partitioned ${CLEARANCE_COOKIE} unreadable: ${error?.message || error}`;
 
       if (!this.lookupFailureLogged) {
         this.lookupFailureLogged = true;
@@ -141,7 +149,9 @@ class FanboxService extends AbstractService {
     }
 
     try {
-      // Before the request: by the time it answers, another may have changed the rule.
+      // Once the updates asked for so far apply, that's the rule the request goes out with. By the time it answers,
+      // another request may have changed it.
+      await this.ruleUpdates;
       let state = this.clearanceState(clearance, lookup);
 
       return { response: await request(), clearance: state };
@@ -156,7 +166,7 @@ class FanboxService extends AbstractService {
    * What a request about to go out carries, from the rule in place now rather than
    * from what it asked for: a failed update leaves the previous rule.
    * @param {string} [clearance] The request's own clearance
-   * @param {string} lookup Why it has none
+   * @param {string} lookup Why it has none; unused when it has one
    * @returns {string}
    */
   clearanceState(clearance, lookup) {

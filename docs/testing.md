@@ -310,10 +310,9 @@ http(s) requests. The table serves mapped `/ajax/...` paths from
 `www.pixiv.net` page and a 1x1 PNG for unmapped `i.pximg.net` paths. For
 Fanbox, it serves mapped `api.fanbox.cc` paths and 404s the rest, and returns
 a blank document for every `www.fanbox.cc` page, setting the test's
-`fanboxCookies`. `mockPixiv()` refuses those: a test that needs them proxies
-through the Firefox suite's `fakePixiv.mjs` instead, as the `route` limit below
-describes. The
-fixtures also expose the extension's `serviceWorker`, for reading
+`fanboxCookies`, which only the Firefox suite's proxy, `fakePixiv.mjs`, serves:
+`mockPixiv()` refuses them, and a test that needs them overrides the `fakeSite`
+fixture, as the `route` limit below describes. The fixtures also expose the extension's `serviceWorker`, for reading
 `chrome.downloads` state, and its `extensionId`, for opening extension pages.
 
 Limits worth knowing before adding a test:

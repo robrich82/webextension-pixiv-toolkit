@@ -12,8 +12,8 @@ import SettingService from '@/background/services/SettingService';
 const POST_INFO = 'https://api.fanbox.cc/post.info?postId=60000001';
 const POST = { body: { id: '60000001' } };
 
-const postInfo = () =>
-  browser.runtime.sendMessage({ to: 'ws', action: 'fanbox:postInfo', args: { postId: '60000001' } });
+const postInfo = (postId = '60000001') =>
+  browser.runtime.sendMessage({ to: 'ws', action: 'fanbox:postInfo', args: { postId } });
 
 const clearance = (value, topLevelSite) => ({
   name: 'cf_clearance',
@@ -183,11 +183,54 @@ describe('FanboxService', () => {
         'Fanbox api responded with status 403 (no fanbox.cc-partitioned cf_clearance found; another cf_clearance sent)'
     });
     expect(appended).toEqual(['cf_clearance=clear-1']);
+    // Finishing didn't count it as the last user of the rule.
+    expect(appendedCookies()).toEqual(['cf_clearance=clear-1']);
 
     first.release(POST);
 
     expect(await firstResponse).toEqual(POST);
     expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
+  });
+
+  test('waits for another request’s rule to apply before saying what went', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    const { updateSessionRules } = browser.declarativeNetRequest;
+    const update = updateSessionRules.getMockImplementation();
+    let applyAdd;
+    updateSessionRules.mockImplementationOnce(
+      options => new Promise(resolve => (applyAdd = () => resolve(update(options))))
+    );
+    const first = pendingFetch();
+    // By post, not by call: the second request may fetch first once the add applies.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(url => (url.endsWith('=2') ? Promise.resolve(forbidden()) : first.fetch()))
+    );
+
+    const firstResponse = postInfo();
+    await vi.waitFor(() => expect(applyAdd).toBeDefined());
+    browser.cookies.items = [];
+    const secondResponse = postInfo('2');
+    // Let the second request get as far as it can while the first's add is pending.
+    await new Promise(resolve => setTimeout(resolve));
+    applyAdd();
+
+    expect(await secondResponse).toEqual({
+      error:
+        'Fanbox api responded with status 403 (no fanbox.cc-partitioned cf_clearance found; another cf_clearance sent)'
+    });
+
+    first.release(POST);
+    await firstResponse;
+  });
+
+  test('goes without the clearance when the lookup rejects with no error', async () => {
+    browser.cookies.getAll.mockRejectedValueOnce(undefined);
+    stubFetch(() => Promise.resolve(forbidden()));
+
+    expect(await postInfo()).toEqual({
+      error: 'Fanbox api responded with status 403 (fanbox.cc-partitioned cf_clearance unreadable: undefined)'
+    });
   });
 
   describe('a rule a restarted worker left behind', () => {
@@ -230,7 +273,7 @@ describe('FanboxService', () => {
       expect(appended).toEqual([]);
     });
 
-    test('may still send its clearance when it can’t be removed, and says so', async () => {
+    test('may still send a stopped worker’s clearance when its rule can’t be removed, and says so', async () => {
       await leaveRule();
       // A fresh worker doesn't know what rule is in place.
       FanboxService.instance = undefined;
