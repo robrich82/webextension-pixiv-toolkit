@@ -307,7 +307,10 @@ Pixiv is never contacted. `mockPixiv()` in `e2e/fixtures.js` answers
 `e2e/fakePixivRoutes.js`, which the Firefox suite shares, and aborts all other
 http(s) requests. The table serves mapped `/ajax/...` paths from
 `test/fixtures` and 404s the rest, returns a blank document for every other
-`www.pixiv.net` page and a 1x1 PNG for unmapped `i.pximg.net` paths. The
+`www.pixiv.net` page and a 1x1 PNG for unmapped `i.pximg.net` paths. For
+Fanbox, it serves mapped `api.fanbox.cc` paths and 404s the rest, and returns
+a blank document for every `www.fanbox.cc` page, setting the test's
+`fanboxCookies`, which only the proxy below can send. The
 fixtures also expose the extension's `serviceWorker`, for reading
 `chrome.downloads` state, and its `extensionId`, for opening extension pages.
 

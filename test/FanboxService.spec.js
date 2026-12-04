@@ -23,6 +23,8 @@ const clearance = (value, topLevelSite) => ({
 });
 
 const ok = body => new Response(JSON.stringify(body), { status: 200 });
+const forbidden = (headers = {}) => new Response('', { status: 403, headers });
+const challenged = () => forbidden({ 'cf-mitigated': 'challenge' });
 
 /** Answer every fetch with `response`, or with POST. */
 const stubFetch = (response = () => Promise.resolve(ok(POST))) => {
@@ -62,6 +64,9 @@ describe('FanboxService', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    // The fake's reset only clears calls, so an override would outlive the spec.
+    browser.cookies.getAll.mockReset();
+    browser.declarativeNetRequest.updateSessionRules.mockReset();
   });
 
   test('fetches post.info with credentials and adds no rule without a clearance', async () => {
@@ -116,11 +121,17 @@ describe('FanboxService', () => {
     );
   });
 
-  test('still fetches, and says why, when the browser has no partitionKey to look up (Chrome before 119)', async () => {
-    browser.cookies.getAll.mockImplementationOnce(() => Promise.reject(new Error('Unexpected property: partitionKey')));
-    stubFetch();
+  test('still fetches, and says why once, when the browser has no partitionKey to look up (Chrome before 119)', async () => {
+    browser.cookies.getAll.mockRejectedValue(new Error('Unexpected property: partitionKey'));
+    const fetch = stubFetch();
 
     expect(await postInfo()).toEqual(POST);
+    fetch.mockImplementation(() => Promise.resolve(challenged()));
+    expect(await postInfo()).toEqual({
+      error: 'Fanbox api responded with status 403 (Cloudflare challenge, fanbox.cc cf_clearance unreadable)'
+    });
+
+    expect(console.warn).toHaveBeenCalledOnce();
     expect(console.warn).toHaveBeenCalledWith("Can't read the fanbox.cc cf_clearance", expect.any(Error));
   });
 
@@ -146,6 +157,31 @@ describe('FanboxService', () => {
     second.release({ body: { id: '2' } });
     await secondResponse;
 
+    expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
+  });
+
+  test('leaves an in-flight request’s rule in place for a request without a clearance, and says so', async () => {
+    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+    const first = pendingFetch();
+    let appended;
+    const second = vi.fn(() => {
+      appended = appendedCookies();
+      return Promise.resolve(forbidden());
+    });
+    vi.stubGlobal('fetch', vi.fn().mockImplementationOnce(first.fetch).mockImplementationOnce(second));
+
+    const firstResponse = postInfo();
+    await vi.waitFor(() => expect(first.fetch).toHaveBeenCalled());
+    browser.cookies.items = [];
+
+    expect(await postInfo()).toEqual({
+      error: "Fanbox api responded with status 403 (no fanbox.cc cf_clearance found, another request's sent)"
+    });
+    expect(appended).toEqual(['cf_clearance=clear-1']);
+
+    first.release(POST);
+
+    expect(await firstResponse).toEqual(POST);
     expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
   });
 
@@ -190,16 +226,24 @@ describe('FanboxService', () => {
     });
   });
 
-  test('still fetches without the clearance when the rule can’t be added', async () => {
-    browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
-    browser.declarativeNetRequest.updateSessionRules.mockImplementationOnce(() =>
-      Promise.reject(new Error('Rule quota exceeded'))
-    );
-    stubFetch();
+  test.each([
+    ['answers', () => Promise.resolve(ok(POST)), POST],
+    [
+      'is challenged',
+      () => Promise.resolve(challenged()),
+      { error: 'Fanbox api responded with status 403 (Cloudflare challenge, cf_clearance rule failed)' }
+    ]
+  ])(
+    'still fetches without the clearance when the rule can’t be added, and says so when the api %s',
+    async (_, fetch, result) => {
+      browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
+      browser.declarativeNetRequest.updateSessionRules.mockRejectedValueOnce(new Error('Rule quota exceeded'));
+      stubFetch(fetch);
 
-    expect(await postInfo()).toEqual(POST);
-    expect(console.warn).toHaveBeenCalledWith("Can't update the cf_clearance rule", expect.any(Error));
-  });
+      expect(await postInfo()).toEqual(result);
+      expect(console.warn).toHaveBeenCalledWith("Can't update the cf_clearance rule", expect.any(Error));
+    }
+  );
 
   test('keeps a successful response when the rule can’t be removed', async () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
@@ -217,12 +261,12 @@ describe('FanboxService', () => {
     ['the request fails', () => Promise.reject(new TypeError('Failed to fetch')), 'Failed to fetch'],
     [
       'the api answers 403 without a challenge',
-      () => Promise.resolve(new Response('', { status: 403 })),
-      'Fanbox api responded with status 403'
+      () => Promise.resolve(forbidden()),
+      'Fanbox api responded with status 403 (cf_clearance sent)'
     ],
     [
       'Cloudflare still challenges',
-      () => Promise.resolve(new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } })),
+      () => Promise.resolve(challenged()),
       'Fanbox api responded with status 403 (Cloudflare challenge, cf_clearance sent)'
     ]
   ])('reports the error and removes the rule when %s', async (_, fetch, error) => {
@@ -233,11 +277,16 @@ describe('FanboxService', () => {
     expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
   });
 
-  test('says no clearance was sent when Cloudflare challenges a request without one', async () => {
-    stubFetch(() => Promise.resolve(new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } })));
+  test.each([
+    [
+      'Cloudflare challenges',
+      challenged,
+      'Fanbox api responded with status 403 (Cloudflare challenge, no fanbox.cc cf_clearance found)'
+    ],
+    ['the api refuses', forbidden, 'Fanbox api responded with status 403 (no fanbox.cc cf_clearance found)']
+  ])('says no clearance was found when %s a request without one', async (_, response, error) => {
+    stubFetch(() => Promise.resolve(response()));
 
-    expect(await postInfo()).toEqual({
-      error: 'Fanbox api responded with status 403 (Cloudflare challenge, no fanbox.cc cf_clearance sent)'
-    });
+    expect(await postInfo()).toEqual({ error });
   });
 });

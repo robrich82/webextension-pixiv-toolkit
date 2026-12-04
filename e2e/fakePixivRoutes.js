@@ -32,22 +32,36 @@ const fixture = name => ({
  * unmapped `/ajax/` path 404s, and any other www.pixiv.net page is a blank
  * document. `pximg` does the same for i.pximg.net paths, which otherwise get a
  * 1x1 PNG; a value can also be an inline `{ contentType, body }`. `fanbox` maps
- * an api.fanbox.cc path and query to a file; an unmapped one 404s. Every
- * www.fanbox.cc page is a blank document that sets the `fanboxCookies`.
+ * an api.fanbox.cc path and query to a file, or to an inline response; an
+ * unmapped one 404s. Every www.fanbox.cc page is a blank document that sets the
+ * `fanboxCookies`, which only the Firefox proxy can send: `route.fulfill` takes
+ * one value per header.
  *
+ * @typedef {{ status?: number, contentType: string, body: Buffer|string, headers?: Record<string, string> }} Inline
  * @param {URL} url
- * @param {{ ajax?: Record<string, string>, pximg?: Record<string, string|{ contentType: string, body: Buffer }>, fanbox?: Record<string, string>, fanboxCookies?: string[] }} routes
- * @returns {{ status: number, contentType: string, body: Buffer|string, headers?: Record<string, string[]> }|null} null for any other host, which the runner refuses
+ * @param {{ ajax?: Record<string, string>, pximg?: Record<string, string|Inline>, fanbox?: Record<string, string|Inline>, fanboxCookies?: string[] }} routes
+ * @returns {{ status: number, contentType: string, body: Buffer|string, headers?: Record<string, string|string[]> }|null} null for any other host, which the runner refuses
  */
 function pixivResponse(url, { ajax = {}, pximg = {}, fanbox = {}, fanboxCookies = [] }) {
   if (url.hostname === 'www.fanbox.cc') {
-    return { status: 200, contentType: 'text/html', body: BLANK_PAGE, headers: { 'set-cookie': fanboxCookies } };
+    return {
+      status: 200,
+      contentType: 'text/html',
+      body: BLANK_PAGE,
+      ...(fanboxCookies.length && { headers: { 'set-cookie': fanboxCookies } })
+    };
   }
 
   if (url.hostname === 'api.fanbox.cc') {
     const route = fanbox[url.pathname + url.search];
 
-    return route ? fixture(route) : { status: 404, contentType: 'application/json', body: '{"error":"general_error"}' };
+    if (typeof route === 'string') {
+      return fixture(route);
+    }
+
+    return route
+      ? { status: 200, ...route }
+      : { status: 404, contentType: 'application/json', body: '{"error":"general_error"}' };
   }
 
   if (url.hostname === 'i.pximg.net') {

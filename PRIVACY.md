@@ -21,8 +21,9 @@ locally in your browser.
   correctly. It does not inspect, log, or redirect your general browsing.
 - **Cookies** — used only to read the `cf_clearance` cookie that Cloudflare
   gives your browser on fanbox.cc, and to send it back with the extension's
-  own Fanbox API calls, which would otherwise be refused. It is not stored,
-  and goes nowhere but fanbox.cc.
+  own Fanbox API calls, which Cloudflare may otherwise refuse. It is never
+  saved: the extension holds it in memory only around those calls, and sends
+  it nowhere but api.fanbox.cc.
 
 ## Third parties
 

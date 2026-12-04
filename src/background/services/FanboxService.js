@@ -53,10 +53,13 @@ class FanboxService extends AbstractService {
   static instance;
 
   /**
-   * Requests in flight with the clearance rule in place; the last one out removes it.
+   * Requests in flight that asked for the clearance rule; the last one out removes it.
    * @type {number}
    */
   clearanceUsers = 0;
+
+  /** Whether a failed clearance lookup was logged: it fails the same way every time. */
+  lookupFailureLogged = false;
 
   /**
    * @returns {FanboxService}
@@ -72,25 +75,20 @@ class FanboxService extends AbstractService {
   /**
    * The `cf_clearance` Cloudflare gave the browser on fanbox.cc, if any.
    * @returns {Promise<string|undefined>}
+   * @throws When the browser can't look up partitioned cookies
    */
   async partitionedClearance() {
-    try {
-      let cookies = await browser.cookies.getAll({ url: API_ORIGIN, name: CLEARANCE_COOKIE, partitionKey: {} });
+    let cookies = await browser.cookies.getAll({ url: API_ORIGIN, name: CLEARANCE_COOKIE, partitionKey: {} });
 
-      return cookies.find(cookie => cookie.partitionKey?.topLevelSite === CLEARANCE_SITE)?.value;
-    } catch (error) {
-      // Chrome before 119 can't read partitioned cookies: the request goes without one, as it did before #544.
-      console.warn(`Can't read the fanbox.cc ${CLEARANCE_COOKIE}`, error);
-
-      return undefined;
-    }
+    return cookies.find(cookie => cookie.partitionKey?.topLevelSite === CLEARANCE_SITE)?.value;
   }
 
   /**
-   * Put the clearance rule in place for `clearance`, or remove it. A failure only
-   * costs the request its clearance, so it's logged, not thrown.
+   * Replace the clearance rule with one for `clearance`, or remove it. The update
+   * is atomic, so a failure leaves the previous rule, if any, in place; it's
+   * logged, not thrown.
    * @param {string} [clearance]
-   * @returns {Promise<boolean>} Whether the rule is in place
+   * @returns {Promise<boolean>} Whether the update was applied
    */
   async setClearanceRule(clearance) {
     try {
@@ -99,7 +97,7 @@ class FanboxService extends AbstractService {
         addRules: clearance ? [clearanceRule(clearance)] : []
       });
 
-      return Boolean(clearance);
+      return true;
     } catch (error) {
       console.warn(`Can't update the ${CLEARANCE_COOKIE} rule`, error);
 
@@ -108,28 +106,51 @@ class FanboxService extends AbstractService {
   }
 
   /**
-   * Run `request` with `clearance` appended to the background's api requests, so
-   * a user Cloudflare challenges isn't answered with 403.
-   * @param {string} [clearance]
+   * Run `request` with the fanbox.cc clearance appended to the background's api
+   * requests, so a user Cloudflare challenges isn't answered with 403.
    * @param {() => Promise<Response>} request
-   * @returns {Promise<{ response: Response, sent: boolean }>} `sent`: whether the rule was in place
+   * @returns {Promise<{ response: Response, clearance: string }>} `clearance`: what became of it, for an error message
    */
-  async withClearance(clearance, request) {
+  async withClearance(request) {
+    let clearance;
+    let unreadable = false;
+
+    try {
+      clearance = await this.partitionedClearance();
+    } catch (error) {
+      // Chrome before 119, Firefox with first-party isolation, or any other lookup failure: go without, as before #544.
+      unreadable = true;
+
+      if (!this.lookupFailureLogged) {
+        this.lookupFailureLogged = true;
+        console.warn(`Can't read the fanbox.cc ${CLEARANCE_COOKIE}`, error);
+      }
+    }
+
     if (!clearance) {
-      // A worker that stopped mid-request can leave the rule, with a clearance that has since gone.
-      if (this.clearanceUsers === 0) {
+      let borrowed = this.clearanceUsers > 0;
+
+      // An in-flight request's rule stays: removing it would cost that request its clearance. With none in
+      // flight, a rule here was left by a worker that stopped mid-request, with a clearance that may since have gone.
+      if (!borrowed) {
         await this.setClearanceRule(undefined);
       }
 
-      return { response: await request(), sent: false };
+      let state = unreadable
+        ? `fanbox.cc ${CLEARANCE_COOKIE} unreadable`
+        : `no fanbox.cc ${CLEARANCE_COOKIE} found${borrowed ? `, another request's sent` : ''}`;
+
+      return { response: await request(), clearance: state };
     }
 
     this.clearanceUsers++;
 
     try {
-      let sent = await this.setClearanceRule(clearance);
+      let state = (await this.setClearanceRule(clearance))
+        ? `${CLEARANCE_COOKIE} sent`
+        : `${CLEARANCE_COOKIE} rule failed`;
 
-      return { response: await request(), sent };
+      return { response: await request(), clearance: state };
     } finally {
       if (--this.clearanceUsers === 0) {
         await this.setClearanceRule(undefined);
@@ -144,8 +165,7 @@ class FanboxService extends AbstractService {
    */
   async postInfo({ postId }) {
     try {
-      let clearance = await this.partitionedClearance();
-      let { response, sent } = await this.withClearance(clearance, () =>
+      let { response, clearance } = await this.withClearance(() =>
         fetch(`${API_ORIGIN}/post.info?postId=${postId}`, {
           method: 'GET',
           credentials: 'include',
@@ -156,13 +176,11 @@ class FanboxService extends AbstractService {
       );
 
       if (!response.ok) {
-        // Cloudflare marks a challenge; say whether the clearance went along, for #544 reports.
+        // Cloudflare marks a challenge, which the clearance should have answered.
         let challenge = response.headers.get('cf-mitigated');
-        let detail = challenge
-          ? ` (Cloudflare ${challenge}, ${sent ? `${CLEARANCE_COOKIE} sent` : `no fanbox.cc ${CLEARANCE_COOKIE} sent`})`
-          : '';
+        let detail = challenge ? `Cloudflare ${challenge}, ${clearance}` : clearance;
 
-        return { error: `Fanbox api responded with status ${response.status}${detail}` };
+        return { error: `Fanbox api responded with status ${response.status} (${detail})` };
       }
 
       return await response.json();

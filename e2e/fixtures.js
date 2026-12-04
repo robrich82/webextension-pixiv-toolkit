@@ -15,6 +15,12 @@ const EXTENSION_PATH = path.join(__dirname, '..', 'dist', 'chrome');
  * @param {Parameters<typeof pixivResponse>[1]} routes
  */
 async function mockPixiv(context, routes) {
+  if (routes.fanboxCookies?.length) {
+    throw new Error(
+      "mockPixiv can't set several cookies: route.fulfill takes one value per header. Use the fakeSite fixture."
+    );
+  }
+
   await context.route(/^https?:\/\//, route => {
     const response = pixivResponse(new URL(route.request().url()), routes);
 
