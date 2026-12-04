@@ -255,7 +255,7 @@ importers:
         version: 1.65.2
       '@vitejs/plugin-vue':
         specifier: ^6.0.10
-        version: 6.0.11(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.2.0)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.2)(typescript@7.0.2))(vue@3.5.46(typescript@7.0.2))
+        version: 6.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.2.0)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.2)(typescript@7.0.2))(vue@3.5.46(typescript@7.0.2))
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1)
@@ -996,6 +996,9 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
+  '@rolldown/pluginutils@1.1.1':
+    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
     engines: {node: '>=18'}
@@ -1205,8 +1208,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vitejs/plugin-vue@6.0.11':
-    resolution: {integrity: sha512-m48lskIUJGlB6qUiYhDMI8nd2ngeidz2U4nKTjqI13cFMu5rH8JeEILPkDtK9Fk/TjBA2pkj8AlbenqDaKu+ww==}
+  '@vitejs/plugin-vue@6.1.1':
+    resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -3920,6 +3923,8 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
+  '@rolldown/pluginutils@1.1.1': {}
+
   '@testing-library/dom@10.4.2':
     dependencies:
       '@babel/code-frame': 7.29.7
@@ -4044,9 +4049,9 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-vue@6.0.11(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.2.0)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.2)(typescript@7.0.2))(vue@3.5.46(typescript@7.0.2))':
+  '@vitejs/plugin-vue@6.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.2.0)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.2)(typescript@7.0.2))(vue@3.5.46(typescript@7.0.2))':
     dependencies:
-      '@rolldown/pluginutils': 1.0.1
+      '@rolldown/pluginutils': 1.1.1
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.2.0)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.2)(typescript@7.0.2)'
       vue: 3.5.46(typescript@7.0.2)
 
