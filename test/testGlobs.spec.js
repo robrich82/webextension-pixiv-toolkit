@@ -53,12 +53,9 @@ const anyRunnerRuns = file =>
 
 // Catches a test named for the wrong runner (`test/x.test.ts`, `e2e/x.spec.ts`), which no runner picks up.
 describe('every test file', () => {
-  test.each(filesLike(/(^|\/)[^/]+\.(spec|test|e2e)\.[cm]?[jt]sx?$/).filter(file => !file.startsWith('node_modules/')))(
-    'runs %s',
-    file => {
-      expect(anyRunnerRuns(file)).toBe(true);
-    }
-  );
+  test.each(filesLike(/(^|\/)[^/]+\.(spec|test|e2e)\.[cm]?[jt]sx?$/))('runs %s', file => {
+    expect(anyRunnerRuns(file)).toBe(true);
+  });
 
   test.each(['test/x.test.ts', 'e2e/x.spec.ts', 'e2e/x.test.ts', 'e2e-firefox/x.spec.mjs'])('misses %s', file => {
     expect(anyRunnerRuns(file)).toBe(false);
