@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FIXTURES = path.join(__dirname, '..', 'test', 'fixtures');
-const PIXIV_HOSTS = ['www.pixiv.net', 'i.pximg.net'];
+const PIXIV_HOSTS = ['www.pixiv.net', 'i.pximg.net', 'www.fanbox.cc', 'api.fanbox.cc'];
 // 1x1 transparent PNG, served for every unmapped i.pximg.net path.
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -23,6 +23,8 @@ const fixture = name => ({
   body: fs.readFileSync(path.join(FIXTURES, name))
 });
 
+/** @typedef {{ status?: number, contentType: string, body: Buffer|string, headers?: Record<string, string> }} Inline */
+
 /**
  * The fake pixiv that both e2e suites run against. Each runner only adapts the
  * response: `route.fulfill` for Chromium (e2e/fixtures.js), the HTTPS proxy for
@@ -31,13 +33,37 @@ const fixture = name => ({
  * `ajax` maps an `/ajax/...` path on www.pixiv.net to a file in test/fixtures; an
  * unmapped `/ajax/` path 404s, and any other www.pixiv.net page is a blank
  * document. `pximg` does the same for i.pximg.net paths, which otherwise get a
- * 1x1 PNG; a value can also be an inline `{ contentType, body }`.
+ * 1x1 PNG; a value can also be an `Inline` response. `fanbox` maps an
+ * api.fanbox.cc path and query to a file or an `Inline` response; an unmapped
+ * one 404s. Every www.fanbox.cc page is a blank document that sets the
+ * `fanboxCookies`, which only the HTTPS proxy serves, so `mockPixiv` refuses them.
  *
  * @param {URL} url
- * @param {{ ajax: Record<string, string>, pximg?: Record<string, string|{ contentType: string, body: Buffer }> }} routes
- * @returns {{ status: number, contentType: string, body: Buffer|string }|null} null for any other host, which the runner refuses
+ * @param {{ ajax?: Record<string, string>, pximg?: Record<string, string|Inline>, fanbox?: Record<string, string|Inline>, fanboxCookies?: string[] }} routes
+ * @returns {{ status: number, contentType: string, body: Buffer|string, headers?: Record<string, string|string[]> }|null} null for any other host, which the runner refuses
  */
-function pixivResponse(url, { ajax, pximg = {} }) {
+function pixivResponse(url, { ajax = {}, pximg = {}, fanbox = {}, fanboxCookies = [] }) {
+  if (url.hostname === 'www.fanbox.cc') {
+    return {
+      status: 200,
+      contentType: 'text/html',
+      body: BLANK_PAGE,
+      ...(fanboxCookies.length && { headers: { 'set-cookie': fanboxCookies } })
+    };
+  }
+
+  if (url.hostname === 'api.fanbox.cc') {
+    const route = fanbox[url.pathname + url.search];
+
+    if (typeof route === 'string') {
+      return fixture(route);
+    }
+
+    return route
+      ? { status: 200, ...route }
+      : { status: 404, contentType: 'application/json', body: '{"error":"general_error"}' };
+  }
+
   if (url.hostname === 'i.pximg.net') {
     const route = pximg[url.pathname];
 

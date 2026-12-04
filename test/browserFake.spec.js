@@ -379,11 +379,56 @@ describe('permissions', () => {
   });
 });
 
+describe('cookies', () => {
+  const unpartitioned = { name: 'a', value: '1' };
+  const fanbox = { name: 'a', value: '2', partitionKey: { topLevelSite: 'https://fanbox.cc' } };
+  const other = { name: 'b', value: '3', partitionKey: { topLevelSite: 'https://example.com' } };
+
+  beforeEach(() => {
+    browser.cookies.items = [unpartitioned, fanbox, other];
+  });
+
+  test('getAll without a partitionKey returns only unpartitioned cookies, as Chrome does', async () => {
+    expect(await browser.cookies.getAll({ name: 'a' })).toEqual([unpartitioned]);
+  });
+
+  test('getAll with an empty partitionKey returns every partition', async () => {
+    expect(await browser.cookies.getAll({ partitionKey: {} })).toEqual([unpartitioned, fanbox, other]);
+    expect(await browser.cookies.getAll({ name: 'a', partitionKey: {} })).toEqual([unpartitioned, fanbox]);
+  });
+
+  test('getAll with a topLevelSite returns only that partition', async () => {
+    expect(await browser.cookies.getAll({ partitionKey: { topLevelSite: 'https://fanbox.cc' } })).toEqual([fanbox]);
+  });
+});
+
+describe('declarativeNetRequest session rules', () => {
+  const rule = (id, value) => ({ id, action: { type: 'block' }, value });
+
+  test('removes before it adds, so a rule can be replaced by id in one call', async () => {
+    await browser.declarativeNetRequest.updateSessionRules({ addRules: [rule(1, 'old'), rule(2, 'kept')] });
+    await browser.declarativeNetRequest.updateSessionRules({ removeRuleIds: [1], addRules: [rule(1, 'new')] });
+
+    expect(await browser.declarativeNetRequest.getSessionRules()).toEqual([rule(2, 'kept'), rule(1, 'new')]);
+  });
+
+  test('rejects a duplicate id and changes nothing', async () => {
+    await browser.declarativeNetRequest.updateSessionRules({ addRules: [rule(1, 'old')] });
+
+    await expect(
+      browser.declarativeNetRequest.updateSessionRules({ addRules: [rule(2, 'two'), rule(1, 'again')] })
+    ).rejects.toThrow('Rule with id 1 does not have a unique ID.');
+    expect(await browser.declarativeNetRequest.getSessionRules()).toEqual([rule(1, 'old')]);
+  });
+});
+
 describe('reset between tests', () => {
   test('leaves nothing behind', async () => {
     expect(await browser.storage.local.get(null)).toEqual({});
     expect(browser.downloads.items.size).toBe(0);
     expect(browser.tabs.items.size).toBe(0);
+    expect(browser.cookies.items).toEqual([]);
+    expect(browser.declarativeNetRequest.sessionRules).toEqual([]);
     expect(browser.storage.onChanged.hasListeners()).toBe(false);
     expect(browser.storage.local.set).not.toHaveBeenCalled();
   });

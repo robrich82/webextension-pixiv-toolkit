@@ -19,6 +19,12 @@ locally in your browser.
 - **declarativeNetRequest** — used only to correct request headers for
   Fanbox API calls made on your behalf, so downloads from Fanbox work
   correctly. It does not inspect, log, or redirect your general browsing.
+- **Cookies** — used only to read the `cf_clearance` cookie that Cloudflare
+  gives your browser on fanbox.cc, and to send it back with the extension's
+  own Fanbox API calls, which Cloudflare may otherwise refuse. It is never
+  saved to disk: it is held in a browser rule while those calls run (or, if the
+  browser stops the extension mid-call, until its next call), which the browser
+  discards when it closes, and is sent nowhere but api.fanbox.cc.
 
 ## Third parties
 

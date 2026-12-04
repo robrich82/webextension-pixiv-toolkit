@@ -28,6 +28,7 @@
         }]
     },
     "permissions": [
+        "cookies",
         "declarativeNetRequestWithHostAccess",
         "declarativeNetRequestFeedback",
         "downloads",

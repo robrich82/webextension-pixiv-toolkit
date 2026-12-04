@@ -47,6 +47,7 @@ describe('jobsFor', () => {
     ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint']],
     ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint']],
     ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], JOBS],
+    ['the fake pixiv proxy both suites use', ['e2e-firefox/fakePixiv.mjs'], JOBS],
     ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint']],
     [
       'docs plus a Firefox E2E test',
@@ -119,7 +120,7 @@ describe.each([
     'the Chromium E2E suite',
     'e2e_chrome',
     ['e2e/', 'playwright.config.js'],
-    ['test/helpers/probeGif.mjs', 'test/fixtures/']
+    ['test/helpers/probeGif.mjs', 'test/fixtures/', 'e2e-firefox/fakePixiv.mjs']
   ],
   [
     'the Firefox E2E suite',

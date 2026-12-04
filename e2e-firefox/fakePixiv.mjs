@@ -11,6 +11,12 @@ const { PIXIV_HOSTS: HOSTS, PIXEL, pixivResponse } = fakePixivRoutes;
 // Re-exported for the tests' page bodies.
 export { PIXEL };
 
+/** A session cookie, and the clearance Cloudflare sets `Partitioned` after a challenge (#544). */
+export const FANBOX_COOKIES = [
+  'FANBOXSESSID=session; Domain=fanbox.cc; Path=/; Secure; HttpOnly; SameSite=None',
+  'cf_clearance=clearance; Domain=fanbox.cc; Path=/; Secure; HttpOnly; SameSite=None; Partitioned'
+];
+
 /**
  * A throwaway self-signed certificate. Firefox runs with acceptInsecureCerts,
  * so nothing has to trust it; it only has to exist.
@@ -52,28 +58,33 @@ function makeCertificate() {
 
 /**
  * An HTTPS proxy standing in for pixiv. Firefox sends every request through it:
- * www.pixiv.net and i.pximg.net are answered by e2e/fakePixivRoutes.js, the
- * routing the Chromium suite uses too, and any other host is refused, so a run
- * never reaches the network.
+ * www.pixiv.net, i.pximg.net, www.fanbox.cc and api.fanbox.cc are answered by
+ * e2e/fakePixivRoutes.js, the routing the Chromium suite uses too, and any other
+ * host is refused, so a run never reaches the network. The Chromium suite
+ * proxies through it too where it has to see the request the browser sent,
+ * which `route` doesn't (e2e/fanbox.e2e.js).
  *
  * @param {Parameters<typeof pixivResponse>[1]} routes
  */
 export async function startFakePixiv(routes) {
   const { key, cert } = makeCertificate();
   const requests = [];
+  /** Each request's Cookie header, by url. */
+  const cookies = new Map();
   const refused = [];
   // CONNECT sockets leave the proxy's own connection tracking, so close() ends them here.
   const tunnels = new Set();
 
-  const respond = (res, status, contentType, body) => {
+  const respond = (res, status, contentType, body, headers = {}) => {
     body = Buffer.from(body);
-    res.writeHead(status, { 'content-type': contentType, 'content-length': body.length });
+    res.writeHead(status, { ...headers, 'content-type': contentType, 'content-length': body.length });
     res.end(body);
   };
 
   const site = http.createServer((req, res) => {
     const url = new URL(req.url, `https://${req.headers.host}`);
     requests.push(url.href);
+    cookies.set(url.href, req.headers.cookie);
 
     const response = pixivResponse(url, routes);
 
@@ -82,7 +93,7 @@ export async function startFakePixiv(routes) {
       return respond(res, 403, 'text/plain', 'refused');
     }
 
-    respond(res, response.status, response.contentType, response.body);
+    respond(res, response.status, response.contentType, response.body, response.headers);
   });
 
   const proxy = http.createServer((req, res) => {
@@ -120,6 +131,7 @@ export async function startFakePixiv(routes) {
   return {
     port: proxy.address().port,
     requests,
+    cookies,
     refused,
     close: () =>
       new Promise(resolve => {

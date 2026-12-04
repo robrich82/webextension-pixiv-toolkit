@@ -62,7 +62,8 @@ What it covers: `storage.local` with working `onChanged` events, `runtime`
 messaging (`sendMessage`/`onMessage`) and ports (`connect`/`onConnect`),
 `downloads` including `onDeterminingFilename`, `onChanged`, `onErased`,
 `search` and `erase`, `tabs`, `i18n`, `action`,
-`permissions`, `notifications` and `windows.update`. `webRequest` is absent
+`permissions`, `notifications`, `windows.update`, `cookies.getAll` and
+`declarativeNetRequest`'s session rules. `webRequest` is absent
 because nothing in `src` uses it.
 
 Two behaviours of the real APIs are reproduced on purpose, because the codebase
@@ -79,7 +80,8 @@ depends on both:
 
 Every API is a `vi.fn`, so calls can be asserted with the usual matchers, and
 the stored state — `storage.local.items`, `downloads.items`, `tabs.items`,
-`runtime.ports` — is readable directly.
+`runtime.ports`, `cookies.items`, `declarativeNetRequest.sessionRules` — is
+readable directly.
 
 ### Setting up and driving the fake
 
@@ -301,15 +303,19 @@ it Playwright runs its headless shell, which can't load extensions, and
 branded Chrome ignores `--load-extension`.
 
 Pixiv is never contacted. `mockPixiv()` in `e2e/fixtures.js` answers
-`www.pixiv.net` and `i.pximg.net` from the route table in
+`www.pixiv.net`, `i.pximg.net` and the two Fanbox hosts from the route table in
 `e2e/fakePixivRoutes.js`, which the Firefox suite shares, and aborts all other
 http(s) requests. The table serves mapped `/ajax/...` paths from
 `test/fixtures` and 404s the rest, returns a blank document for every other
-`www.pixiv.net` page and a 1x1 PNG for unmapped `i.pximg.net` paths. The
-fixtures also expose the extension's `serviceWorker`, for reading
+`www.pixiv.net` page and a 1x1 PNG for unmapped `i.pximg.net` paths. For
+Fanbox, it serves mapped `api.fanbox.cc` paths and 404s the rest, and returns
+a blank document for every `www.fanbox.cc` page, setting the test's
+`fanboxCookies`, which only the Firefox suite's proxy, `fakePixiv.mjs`, serves:
+`mockPixiv()` refuses them, and a test that needs them overrides the `fakeSite`
+fixture, as the `route` limit below describes. The fixtures also expose the extension's `serviceWorker`, for reading
 `chrome.downloads` state, and its `extensionId`, for opening extension pages.
 
-Two limits worth knowing before adding a test:
+Limits worth knowing before adding a test:
 
 - Downloads made through `chrome.downloads` fire no Playwright `download`
   event and are saved under Playwright's artifact ids, so the filename on
@@ -317,6 +323,11 @@ Two limits worth knowing before adding a test:
   `chrome.downloads.download` in the service worker to record the requested
   names, and `savedFiles()` pairs them with the files on disk.
   `decodeMedia()` loads a saved image or video in a page to prove it decodes.
+- `route` sees a request before `declarativeNetRequest` changes it, so it
+  can't check a header a rule adds. A test that must, overrides the `fakeSite`
+  fixture to send every request through the Firefox suite's proxy, which
+  records each request's Cookie header and needs `openssl`, as
+  `e2e/fanbox.e2e.js` does.
 - Firefox is not covered here: Playwright cannot load an extension into
   Firefox. See the next section.
 
@@ -338,7 +349,7 @@ profile, so use the deb or a tarball. Set `HEADED=1` to watch, or
   (#365) or hangs before answering BiDi (#374), both of which happen now and
   then on Windows, is replaced once.
 - `fakePixiv.mjs` is an HTTPS proxy that Firefox sends every request through.
-  It answers `www.pixiv.net` and `i.pximg.net` from `e2e/fakePixivRoutes.js`,
+  It answers the hosts in `e2e/fakePixivRoutes.js` from its route table,
   with a throwaway self-signed certificate that `acceptInsecureCerts` lets
   Firefox accept, and refuses every other host. A proxy, because the download manager
   page fetches the images, not the tab BiDi navigates.

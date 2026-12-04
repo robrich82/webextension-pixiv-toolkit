@@ -500,6 +500,46 @@ function createBrowserFake() {
       })
     },
 
+    cookies: {
+      /** Every cookie, unfiltered; seed it directly. `url` isn't matched: specs set only the cookies they mean. */
+      items: [],
+
+      /** Without `partitionKey`, only unpartitioned cookies, as in Chrome; `{}` means every partition. */
+      getAll: api(({ name, partitionKey } = {}) =>
+        clone(
+          browser.cookies.items.filter(
+            cookie =>
+              (name === undefined || cookie.name === name) &&
+              (partitionKey
+                ? !partitionKey.topLevelSite || cookie.partitionKey?.topLevelSite === partitionKey.topLevelSite
+                : !cookie.partitionKey)
+          )
+        )
+      )
+    },
+
+    declarativeNetRequest: {
+      /** The session rules in place. */
+      sessionRules: [],
+
+      getSessionRules: api(() => clone(browser.declarativeNetRequest.sessionRules)),
+
+      /** Removes, then adds, rejecting a duplicate id as the browser does. */
+      updateSessionRules: api(({ removeRuleIds = [], addRules = [] } = {}) => {
+        const rules = browser.declarativeNetRequest.sessionRules.filter(rule => !removeRuleIds.includes(rule.id));
+
+        addRules.forEach(rule => {
+          if (rules.some(existing => existing.id === rule.id)) {
+            throw new Error(`Rule with id ${rule.id} does not have a unique ID.`);
+          }
+
+          rules.push(clone(rule));
+        });
+
+        browser.declarativeNetRequest.sessionRules = rules;
+      })
+    },
+
     permissions: {
       getAll: api(() => clone(state.grantedPermissions)),
 
@@ -587,6 +627,8 @@ function createBrowserFake() {
       browser.runtime.ports = [];
       browser.downloads.items.clear();
       browser.tabs.items.clear();
+      browser.cookies.items = [];
+      browser.declarativeNetRequest.sessionRules = [];
       browser.notifications.items.clear();
       browser.action.badge = { text: '', backgroundColor: '', icon: undefined };
 
