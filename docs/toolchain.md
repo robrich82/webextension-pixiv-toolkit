@@ -149,9 +149,8 @@ release on its own. The `0.x` pins are tighter still — caret on a `0.x`
 version locks the *minor*, so `fflate: ^0.8.3` resolves
 `>=0.8.3 <0.9.0`.
 
-`typescript` is exact-pinned. It is there only for the editor's language
-server, which TypeScript 7 serves itself (`tsc --lsp`); TypeScript 7 ships no
-tsserver, so a typescript-language-server setup needs a 6.x of its own.
+`typescript` is exact-pinned: a new release can report new errors from
+`mise run typecheck`, so each bump is its own Renovate PR ("TypeScript" below).
 
 The committed lockfile is the second layer, and `minimumReleaseAge` is the
 third: caret bounds *which* versions are admissible, the lockfile fixes which
@@ -175,6 +174,66 @@ decision.
 
 The commands are `[tasks]` in `mise.toml`, and `mise tasks` lists them.
 `test/miseTasks.spec.js` checks them through the real mise.
+
+## TypeScript
+
+`mise run typecheck` checks without emitting anything: Vite strips the types
+when it builds. Every project is `strict`, and `erasableSyntaxOnly` keeps to
+syntax that stripping removes whole (no enums, namespaces or parameter
+properties). `allowJs` with `checkJs` off lets JavaScript that hasn't been
+converted yet (#531) import and be imported unchecked.
+
+`tsconfig.json` only lists the projects, one per runtime; each extends
+`tsconfig.base.json`, and editors find the `@`/`@@` aliases through them:
+
+| Project | Covers | Globals |
+| --- | --- | --- |
+| `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
+| `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines |
+| `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, `src/types` |
+| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, the build defines |
+| `tsconfig.node.json` | `scripts`, `e2e-firefox` | Node |
+| `tsconfig.e2e.json` | `e2e`, the root `*.config.*` | DOM (for `page.evaluate`), Node |
+
+No `@types` package loads unless a project's `types` names it. `@types/node`
+stays on the major of the Node in `mise.toml`, which `test/toolchainPins.spec.js`
+checks; Renovate leaves its majors to the PR that bumps Node. Vitest's globals
+join the test projects with the batch that converts the specs.
+
+tsc checks each file a spec imports under the spec's project as well as its
+own, so the test projects carry the globals of the projects they import from,
+plus Node's. Node's `setTimeout` and `setInterval` overloads then win, and
+return a `Timeout`: type a timer id in `src` as `ReturnType<typeof setTimeout>`,
+not `number`. A spec that imports a worker goes in `tsconfig.test-worker.json`,
+by its `*Worker.spec.*` name, so its helpers can't use the DOM's globals.
+
+`tsconfig.node.json` is `nodenext`, and with no `"type"` in `package.json` a
+`.ts` there is CommonJS, which `verbatimModuleSyntax` won't let use
+`import`/`export`. Convert the scripts and the Firefox suite to `.mts`.
+`tsconfig.e2e.json` is `module: preserve`, since Playwright and Vite load those
+files through their own transforms, so `.ts` works there, except in a file the
+Firefox suite imports too (`e2e/fakePixivRoutes`, the `test/helpers/probe*`
+files): Node loads those, so they are `.mts` and do without the DOM's globals.
+
+`src/types` declares what the build or the pages provide without an import:
+the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules.
+`JSZip` is declared by hand: jszip's own types reference Node's, which would
+give every page `Buffer` and `process`; `src/types/noNodeGlobals.ts` fails
+the check if anything does.
+
+TypeScript 7, the `typescript` devDependency, runs `tsc -b` and the editors'
+language server (`tsc --lsp`). It has no JavaScript compiler API, so vue-tsc
+can't run on it: the `.vue` files go through vue-tsc on TypeScript 6
+(`@typescript/typescript6`), started by `scripts/vue-tsc.mjs` because
+vue-tsc otherwise loads the project's own `typescript`. A pnpm override can't
+change that: vue-tsc takes `typescript` as a peer dependency. #532 moves the
+`.vue` files to TypeScript 7 once Vue Language Tools' content mappers are
+stable. A typescript-language-server setup needs a TypeScript 6 of its own,
+since TypeScript 7 ships no tsserver.
+
+`tsc -b --force` rebuilds every project on each run. With `noEmit`, its
+up-to-date check looks only at a project's root files, so a change to a module
+a worker imports could pass unchecked.
 
 ## Vite+
 

@@ -42,6 +42,14 @@ test('the pnpm in mise.toml is the one `packageManager` names, hash included', (
   expect(packageManager.slice('pnpm@'.length).split('+')[0]).toBe(pnpm);
 });
 
+// The type check's Node globals come from @types/node, so they describe the Node that runs the code.
+test('@types/node is on the major of the Node mise.toml pins', () => {
+  const { devDependencies } = JSON.parse(read('package.json'));
+  const node = tools.find(match => match?.[1] === 'node')?.[2];
+
+  expect(devDependencies['@types/node']).toMatch(new RegExp(`^\\^${node?.split('.')[0]}\\.`));
+});
+
 test('mise.lock locks exactly the versions mise.toml pins, once each', () => {
   expect(locked.sort()).toEqual(tools.map(match => `${match?.[1]}@${match?.[2]}`).sort());
 });

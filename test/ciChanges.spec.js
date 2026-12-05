@@ -25,7 +25,6 @@ describe('jobsFor', () => {
     ['docs', ['docs/testing.md', 'docs/img/shot.png'], []],
     ['markdown outside src/', ['README.md', '.github/pull_request_template.md'], []],
     ['agent config', ['.claude/settings.local.json', '.cursor/rules/x.mdc', '.agents', '.mcp.json'], []],
-    ['editor config', ['jsconfig.json'], []],
     ['the blame ignore list', ['.git-blame-ignore-revs'], []],
     ['.gitignore, which Oxlint follows', ['.gitignore'], ['lint']],
     ['.editorconfig, which Oxfmt follows', ['.editorconfig'], ['lint']],
@@ -34,33 +33,47 @@ describe('jobsFor', () => {
     ['a nested .gitignore, which Oxlint also follows', ['.claude/skills/.gitignore', 'docs/.gitignore'], ['lint']],
     ['Renovate config', ['renovate.json', '.github/workflows/renovate-config.yml'], []],
     ['nothing', [], []],
-    ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint']],
-    ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint']],
-    ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint']],
-    ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint']],
-    ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint']],
-    ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint']],
-    ['another hook', ['.claude/hooks/other.js'], ['test', 'lint']],
+    ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint', 'typecheck']],
+    ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint', 'typecheck']],
+    ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint', 'typecheck']],
+    ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint', 'typecheck']],
+    ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint', 'typecheck']],
+    ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint', 'typecheck']],
+    ['another hook', ['.claude/hooks/other.js'], ['test', 'lint', 'typecheck']],
     ['the Claude settings', ['.claude/settings.json'], ['test', 'lint']],
     ['a test fixture', ['test/fixtures/pixiv/illust.json'], JOBS],
     ['the fixtures README', ['test/fixtures/README.md'], JOBS],
     ['a probe helper', ['test/helpers/probeGif.mjs'], JOBS],
-    ['a Chromium E2E test', ['e2e/illust.e2e.js'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint']],
-    ['the Playwright config in TypeScript', ['playwright.config.ts'], ['test', 'build', 'e2e_chrome', 'lint']],
+    ['a Chromium E2E test', ['e2e/illust.e2e.js'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
+    ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
+    ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
+    [
+      'the Playwright config in TypeScript',
+      ['playwright.config.ts'],
+      ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']
+    ],
     ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], JOBS],
     ['the fake pixiv proxy both suites use', ['e2e-firefox/fakePixiv.mjs'], JOBS],
     ['the shared pixiv routes in TypeScript', ['e2e/fakePixivRoutes.ts'], JOBS],
     ['the fake pixiv proxy in TypeScript', ['e2e-firefox/fakePixiv.ts'], JOBS],
-    ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint']],
+    ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint', 'typecheck']],
     [
       'docs plus a Firefox E2E test',
       ['docs/testing.md', 'e2e-firefox/bidi.mjs'],
-      ['test', 'build', 'e2e_firefox', 'lint']
+      ['test', 'build', 'e2e_firefox', 'lint', 'typecheck']
     ],
     ['source', ['src/modules/Util/index.js'], JOBS],
     ['TypeScript source', ['src/modules/Util/index.ts'], JOBS],
+    ['a declaration file', ['src/types/build.d.ts'], JOBS],
+    ['the TypeScript project tsconfig.json', ['tsconfig.json'], JOBS],
+    ['the TypeScript project tsconfig.base.json', ['tsconfig.base.json'], JOBS],
+    ['the TypeScript project tsconfig.app.json', ['tsconfig.app.json'], JOBS],
+    ['the TypeScript project tsconfig.worker.json', ['tsconfig.worker.json'], JOBS],
+    ['the TypeScript project tsconfig.test.json', ['tsconfig.test.json'], JOBS],
+    ['the TypeScript project tsconfig.test-worker.json', ['tsconfig.test-worker.json'], JOBS],
+    ['the TypeScript project tsconfig.e2e.json', ['tsconfig.e2e.json'], JOBS],
+    ['the TypeScript project tsconfig.node.json', ['tsconfig.node.json'], JOBS],
+    ['the vue-tsc wrapper', ['scripts/vue-tsc.mjs'], JOBS],
     ['shipped markdown', ['src/statics/help.md'], JOBS],
     ['a name that only starts like docs', ['docs-gen/build.js', '.claude-plugin/x.js'], JOBS],
     ['the rules themselves', ['scripts/ciChanges.mjs'], JOBS],
@@ -185,6 +198,75 @@ test('a change to any file Oxlint or Oxfmt checks runs lint', () => {
   expect(linted.filter(file => !jobsFor([file]).lint)).toEqual([]);
 });
 
+/** A tsconfig file, without the line comments JSON doesn't allow. */
+const tsconfig = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+
+describe('the type check', () => {
+  const projects = tsconfig('tsconfig.json').references.map(({ path: file }) => ({ file, ...tsconfig(file) }));
+  const projectsOf = file =>
+    projects.filter(
+      ({ include = [], exclude = [] }) =>
+        include.some(glob => path.posix.matchesGlob(file, glob)) &&
+        !exclude.some(glob => path.posix.matchesGlob(file, glob))
+    );
+  const inProject = file => projectsOf(file).length > 0;
+
+  // inProject reads each project's own include, so one inherited through extends, or a `./`-prefixed or
+  // bare-directory entry that tsc reads differently, would leave it matching nothing.
+  test.each(projects.map(project => [project.file, project]))('%s names its own include globs', (_, project) => {
+    expect(project.files).toBeUndefined();
+    expect(project.include?.length).toBeGreaterThan(0);
+    expect(project.include.filter(glob => !TRACKED.some(file => path.posix.matchesGlob(file, glob)))).toEqual([]);
+  });
+
+  // Minified files aside: tsc's wildcards skip them, and matchesGlob doesn't know to.
+  const code = TRACKED.filter(
+    file => /\.[cm]?[jt]sx?$/.test(file) && !file.endsWith('.min.js') && !/^(\.claude|src\/statics)\//.test(file)
+  );
+
+  test('covers every tracked script outside .claude and src/statics', () => {
+    expect(code.length).toBeGreaterThan(0);
+    expect(code.filter(file => !inProject(file))).toEqual([]);
+  });
+
+  // Each runtime's globals hold only if a file has one project; src/types declares them for several.
+  test('puts each tracked script outside src/types in one project', () => {
+    expect(code.filter(file => !file.startsWith('src/types/') && projectsOf(file).length > 1)).toEqual([]);
+  });
+
+  test('gives every project that has aliases the same ones', () => {
+    const aliased = projects.filter(({ compilerOptions }) => compilerOptions?.paths);
+
+    expect(aliased.map(({ file }) => file)).toEqual(
+      expect.arrayContaining(['./tsconfig.app.json', './tsconfig.test.json'])
+    );
+    for (const { compilerOptions } of aliased) expect(compilerOptions.paths).toEqual(aliased[0].compilerOptions.paths);
+  });
+
+  test('a change to any file it reads runs typecheck', () => {
+    const tooling = /^(tsconfig[^/]*\.json|scripts\/vue-tsc\.mjs|package\.json|pnpm-lock\.yaml|mise\.(toml|lock))$/;
+    // Through imports, a project also reads files outside it, such as the hook a spec imports.
+    const read = reachableFrom(TRACKED.filter(inProject)).filter(
+      file => tooling.test(file) || /\.([cm]?[jt]sx?|vue|json)$/.test(file)
+    );
+
+    expect(read).toEqual(
+      expect.arrayContaining([
+        'src/types/globals.d.ts',
+        'test/ciChanges.spec.js',
+        'test/ugoiraGifWorker.spec.js',
+        'scripts/ciChanges.mjs',
+        'e2e/fixtures.js',
+        'vite.config.mjs',
+        '.claude/hooks/related-tests.js'
+      ])
+    );
+    expect([...read, ...TRACKED.filter(file => tooling.test(file))].filter(file => !jobsFor([file]).typecheck)).toEqual(
+      []
+    );
+  });
+});
+
 describe('ci.yml', () => {
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n');
   // A job's key line: `  name:`, maybe quoted, maybe with a trailing comment.
@@ -216,6 +298,10 @@ describe('ci.yml', () => {
     const id = job.replace('_', '-');
     expect(needs(id)).toContain('changes');
     expect(jobs[id]).toMatch(new RegExp(`^ {4}if: needs\\.changes\\.outputs\\.${job} != 'false'$`, 'm'));
+  });
+
+  test('the typecheck job runs the typecheck task', () => {
+    expect(jobs.typecheck).toMatch(/^ {8}run: mise run typecheck$/m);
   });
 
   test('the E2E jobs need build, whose artifacts they test', () => {
@@ -306,7 +392,9 @@ describe('the CLI', () => {
 
   test('a docs-only pull request runs nothing, whatever the base branch changed', () => {
     mergePullRequest(() => write('docs/a.md', '2'));
-    expect(run().stdout).toBe('test=false\nbuild=false\ne2e_chrome=false\ne2e_firefox=false\nlint=false\n');
+    expect(run().stdout).toBe(
+      'test=false\nbuild=false\ne2e_chrome=false\ne2e_firefox=false\nlint=false\ntypecheck=false\n'
+    );
   });
 
   test('several files, one with spaces and accents in its name, combine their jobs', () => {
@@ -314,16 +402,18 @@ describe('the CLI', () => {
       write('docs/a b é.md', '1');
       write('e2e-firefox/x.mjs', '1');
     });
-    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=false\ne2e_firefox=true\nlint=true\n');
+    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=false\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
   });
 
   test('moving a source file into docs/ runs everything', () => {
     mergePullRequest(() => git('mv', 'src/index.js', 'docs/index.js'));
-    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\n');
+    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
   });
 
   test('--all runs everything without looking at git', () => {
-    expect(run('--all').stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\n');
+    expect(run('--all').stdout).toBe(
+      'test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\n'
+    );
   });
 
   test('runs everything when HEAD is not a merge commit', () => {
@@ -334,7 +424,7 @@ describe('the CLI', () => {
     git('commit', '-am', 'docs only, but not a merge');
     const result = run();
     expect(result.status).toBe(0);
-    expect(result.stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\n');
+    expect(result.stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
     expect(result.stderr).toMatch(/not a merge commit/);
   });
 });

@@ -1,0 +1,23 @@
+{
+  // Shared by the projects tsconfig.json references. Nothing is emitted: Vite
+  // builds and strips the types, and `mise run typecheck` only checks them.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    // Type syntax only, no enums or parameter properties, so stripping the types is the whole transform.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    // No @types package loads unless a project names it, as Node's would otherwise load everywhere.
+    "types": [],
+    // JavaScript files stay unchecked until each is converted (#531).
+    "allowJs": true,
+    "checkJs": false
+  }
+}

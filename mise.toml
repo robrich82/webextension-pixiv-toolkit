@@ -57,6 +57,10 @@ run = 'node --test --test-reporter=spec "e2e-firefox/*.test.{mjs,mts,ts}"'
 description = "Oxlint and the Oxfmt check through Vite+; warnings and unformatted files fail it, as in CI"
 run = "pnpm exec vp check --deny-warnings"
 
+[tasks.typecheck]
+description = "TypeScript 7 on every tsconfig project, then vue-tsc, on TypeScript 6, on src's .vue and .ts files; emits nothing"
+run = ["pnpm exec tsc -b --force", "node scripts/vue-tsc.mjs --noEmit -p tsconfig.app.json"]
+
 [tasks.fmt]
 description = "Format the code with Oxfmt through Vite+"
 run = "pnpm exec vp fmt"

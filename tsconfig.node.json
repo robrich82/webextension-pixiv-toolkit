@@ -1,0 +1,15 @@
+{
+  // What Node runs itself: the scripts and the Firefox E2E suite. Without a package.json "type",
+  // nodenext reads a .ts as CommonJS, so their TypeScript is .mts.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023"],
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    // Node strips the types itself and imports the .mts file named.
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/node.tsbuildinfo"
+  },
+  "include": ["scripts/**/*", "e2e-firefox/**/*"]
+}

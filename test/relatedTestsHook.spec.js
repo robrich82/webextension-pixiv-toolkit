@@ -66,6 +66,7 @@ describe('relatedArgs', () => {
       ['src/statics/_locales/zh_CN/messages.json', 'test/i18nKeys.spec.js']
     ],
     ['a change history', 'src/statics/HISTORY_en-US', ['test/components/ChangeLog.spec.js']],
+    ['a tsconfig project', 'tsconfig.test-worker.json', ['test/ciChanges.spec.js']],
     [
       'the manifest',
       'src/statics/manifest.json',

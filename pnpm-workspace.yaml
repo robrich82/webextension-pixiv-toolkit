@@ -68,7 +68,8 @@ trustPolicyExclude:
 # GHSA-fc5q-39xc-vjpf (high): picomatch <=4.0.7 has a ReDoS through repeated
 # extglobs. There is no patched release. It is build-time only: tinyglobby pulls
 # it in for vite and for vue-router's file-based routing unplugin, which this
-# repo doesn't use, and nothing in dist/ ships it.
+# repo doesn't use, and @vue/language-core for vue-tsc, on vue-tsc's default
+# compiler-option globs. Nothing in dist/ ships it.
 auditConfig:
   ignoreGhsas:
     - GHSA-gcqx-w48m-w2h4

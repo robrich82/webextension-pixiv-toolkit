@@ -26,6 +26,7 @@ jobs:
       e2e_chrome: ${{ steps.changes.outputs.e2e_chrome }}
       e2e_firefox: ${{ steps.changes.outputs.e2e_firefox }}
       lint: ${{ steps.changes.outputs.lint }}
+      typecheck: ${{ steps.changes.outputs.typecheck }}
     steps:
       # Depth 2 reaches the pull request merge commit's base-branch parent.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +77,18 @@ jobs:
 
       - name: Lint
         run: mise run lint
+
+  # TypeScript 7 on every tsconfig project, then vue-tsc on TypeScript 6 on src (mise.toml).
+  typecheck:
+    needs: changes
+    if: needs.changes.outputs.typecheck != 'false'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - name: Type check
+        run: mise run typecheck
 
   build:
     needs: changes
@@ -171,7 +184,7 @@ jobs:
   # check counts as passing.
   ci:
     if: always()
-    needs: [changes, test, lint, build, e2e-chrome, e2e-firefox]
+    needs: [changes, test, lint, typecheck, build, e2e-chrome, e2e-firefox]
     runs-on: ubuntu-26.04
     steps:
       - name: Check no job failed
