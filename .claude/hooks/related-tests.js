@@ -41,6 +41,7 @@ const READ_BY = [
   [/^mise\.toml$/, ['test/miseTasks.spec.js', 'test/testGlobs.spec.js', 'test/toolchainPins.spec.js']],
   [/^mise\.lock$/, ['test/toolchainPins.spec.js']],
   [/^(\.github\/workflows\/ci\.yml|e2e\/|e2e-firefox\/)/, ['test/ciChanges.spec.js']],
+  [/^tsconfig[^/]*\.json$/, ['test/ciChanges.spec.js']],
   [
     /^(src\/(?!statics\/).*|(test|e2e|e2e-firefox)\/.*\.(spec|e2e|test)|(vite|playwright)\.config)\.([cm]?[jt]s|vue)$/,
     ['test/testGlobs.spec.js']

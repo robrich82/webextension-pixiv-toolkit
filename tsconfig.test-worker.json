@@ -1,0 +1,15 @@
+{
+  // The specs that import a worker, which the DOM's globals would fail.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "webworker"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/test-worker.tsbuildinfo",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@@/*": ["./src/options_page/*"]
+    }
+  },
+  "include": ["test/**/*Worker.spec.*", "src/types/build.d.ts"]
+}

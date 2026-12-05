@@ -35,6 +35,12 @@
             "groupName": "vue-tsc"
         },
         {
+            "description": "@types/node follows the Node major in mise.toml (test/toolchainPins.spec.js); bump its major in the PR that bumps Node's.",
+            "matchPackageNames": ["@types/node"],
+            "matchUpdateTypes": ["major"],
+            "enabled": false
+        },
+        {
             "description": "Renovate publishes several times a day; bump the validator image weekly.",
             "matchPackageNames": ["ghcr.io/renovatebot/renovate"],
             "schedule": ["* 0-5 * * 1"]

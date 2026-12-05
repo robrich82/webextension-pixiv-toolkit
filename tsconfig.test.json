@@ -1,9 +1,13 @@
 {
-  // The Vitest specs and their doubles, helpers and fixtures. Vitest's globals and Node's
-  // types come with the batches that convert them (#531).
+  // The Vitest specs and their doubles, helpers and fixtures, in one DOM + Node program for both
+  // Vitest projects. tsc also checks every src and scripts file a spec imports, so this sees them
+  // as their own projects do: the same globals and the .ts extensions the scripts import with.
+  // Vitest's globals come with the batch that converts the specs (#531).
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["chrome", "node"],
+    "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsc/test.tsbuildinfo",
     // Mirrors the aliases in vite.config.mjs.
     "paths": {
@@ -11,5 +15,7 @@
       "@@/*": ["./src/options_page/*"]
     }
   },
-  "include": ["test/**/*"]
+  "include": ["test/**/*", "src/types/**/*.d.ts"],
+  // They import a worker, which needs the worker globals: tsconfig.test-worker.json.
+  "exclude": ["test/**/*Worker.spec.*"]
 }

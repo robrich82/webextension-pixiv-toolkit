@@ -38,8 +38,8 @@ describe('jobsFor', () => {
     ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint', 'typecheck']],
     ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint', 'typecheck']],
     ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint', 'typecheck']],
-    ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint']],
-    ['another hook', ['.claude/hooks/other.js'], ['test', 'lint']],
+    ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint', 'typecheck']],
+    ['another hook', ['.claude/hooks/other.js'], ['test', 'lint', 'typecheck']],
     ['the Claude settings', ['.claude/settings.json'], ['test', 'lint']],
     ['a test fixture', ['test/fixtures/pixiv/illust.json'], JOBS],
     ['the fixtures README', ['test/fixtures/README.md'], JOBS],
@@ -70,6 +70,8 @@ describe('jobsFor', () => {
     ['the TypeScript project tsconfig.app.json', ['tsconfig.app.json'], JOBS],
     ['the TypeScript project tsconfig.worker.json', ['tsconfig.worker.json'], JOBS],
     ['the TypeScript project tsconfig.test.json', ['tsconfig.test.json'], JOBS],
+    ['the TypeScript project tsconfig.test-worker.json', ['tsconfig.test-worker.json'], JOBS],
+    ['the TypeScript project tsconfig.e2e.json', ['tsconfig.e2e.json'], JOBS],
     ['the TypeScript project tsconfig.node.json', ['tsconfig.node.json'], JOBS],
     ['the vue-tsc wrapper', ['scripts/vue-tsc.mjs'], JOBS],
     ['shipped markdown', ['src/statics/help.md'], JOBS],
@@ -199,19 +201,52 @@ test('a change to any file Oxlint or Oxfmt checks runs lint', () => {
 /** A tsconfig file, without the line comments JSON doesn't allow. */
 const tsconfig = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 
-test('a change to any file the type check reads runs typecheck', () => {
-  const projects = tsconfig('tsconfig.json').references.map(({ path: project }) => tsconfig(project));
+describe('the type check', () => {
+  const projects = tsconfig('tsconfig.json').references.map(({ path: file }) => ({ file, ...tsconfig(file) }));
   const inProject = file =>
     projects.some(
       ({ include = [], exclude = [] }) =>
         include.some(glob => path.posix.matchesGlob(file, glob)) &&
         !exclude.some(glob => path.posix.matchesGlob(file, glob))
     );
-  const tooling = /^(tsconfig[^/]*\.json|scripts\/vue-tsc\.mjs|package\.json|pnpm-lock\.yaml|mise\.(toml|lock))$/;
-  const read = TRACKED.filter(file => inProject(file) || tooling.test(file));
 
-  expect(read).toEqual(expect.arrayContaining(['tsconfig.json', 'src/types/globals.d.ts', 'test/ciChanges.spec.js']));
-  expect(read.filter(file => !jobsFor([file]).typecheck)).toEqual([]);
+  // inProject reads each project's own include, so one inherited through extends, or a `./`-prefixed or
+  // bare-directory entry that tsc reads differently, would leave it matching nothing.
+  test.each(projects.map(project => [project.file, project]))('%s names its own include globs', (_, project) => {
+    expect(project.files).toBeUndefined();
+    expect(project.include?.length).toBeGreaterThan(0);
+    expect(project.include.filter(glob => !TRACKED.some(file => path.posix.matchesGlob(file, glob)))).toEqual([]);
+  });
+
+  test('covers every tracked script outside .claude and src/statics', () => {
+    const code = TRACKED.filter(file => /\.[cm]?[jt]sx?$/.test(file) && !/^(\.claude|src\/statics)\//.test(file));
+
+    expect(code.length).toBeGreaterThan(0);
+    expect(code.filter(file => !inProject(file))).toEqual([]);
+  });
+
+  test('a change to any file it reads runs typecheck', () => {
+    const tooling = /^(tsconfig[^/]*\.json|scripts\/vue-tsc\.mjs|package\.json|pnpm-lock\.yaml|mise\.(toml|lock))$/;
+    // Through imports, a project also reads files outside it, such as the hook a spec imports.
+    const read = reachableFrom(TRACKED.filter(inProject)).filter(
+      file => tooling.test(file) || /\.([cm]?[jt]sx?|vue|json)$/.test(file)
+    );
+
+    expect(read).toEqual(
+      expect.arrayContaining([
+        'src/types/globals.d.ts',
+        'test/ciChanges.spec.js',
+        'test/ugoiraGifWorker.spec.js',
+        'scripts/ciChanges.mjs',
+        'e2e/fixtures.js',
+        'vite.config.mjs',
+        '.claude/hooks/related-tests.js'
+      ])
+    );
+    expect([...read, ...TRACKED.filter(file => tooling.test(file))].filter(file => !jobsFor([file]).typecheck)).toEqual(
+      []
+    );
+  });
 });
 
 describe('ci.yml', () => {

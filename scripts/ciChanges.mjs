@@ -19,7 +19,8 @@ const E2E = ['e2e_chrome', 'e2e_firefox'];
 // every JS, TS and Vue file that a .gitignore and the Vite+ config don't
 // exclude, and Oxfmt those and its other code types (CSS, HTML and so on),
 // so each rule matching one includes lint. Likewise typecheck for every file a
-// tsconfig project includes: src, test, e2e, e2e-firefox, scripts and the configs.
+// tsconfig project includes or imports: src, test, e2e, e2e-firefox, scripts,
+// the configs and the hooks the specs import.
 const RULES = [
   // Shared by the unit specs and the E2E suites. Some helpers are unit-only,
   // which over-runs E2E rather than risk skipping it.
@@ -31,9 +32,10 @@ const RULES = [
   [/^(e2e\/|playwright\.config\.[cm]?[jt]s$)/, ['test', 'e2e_chrome', 'lint', 'typecheck']],
   [/^e2e-firefox\//, ['test', 'e2e_firefox', 'lint', 'typecheck']],
   [/^(test\/|vite\.config\.[cm]?[jt]s$)/, ['test', 'lint', 'typecheck']],
-  // Hooks, which specs such as test/relatedTestsHook.spec.js import and run,
-  // and the settings that register them (test/noMcpRelease.spec.js).
-  [/^\.claude\/(hooks\/|settings\.json$)/, ['test', 'lint']],
+  // Hooks, which specs such as test/relatedTestsHook.spec.js import and run (so
+  // tsc reads them too), and the settings that register them (test/noMcpRelease.spec.js).
+  [/^\.claude\/hooks\//, ['test', 'lint', 'typecheck']],
+  [/^\.claude\/settings\.json$/, ['test', 'lint']],
   // Skill templates and any code under docs, and the .gitignore files both
   // follow. .cursor and .agents link to .claude, and aren't checked again.
   [/^(docs|\.claude)\/.*\.([cm]?[jt]sx?|vue|s?css|less|x?html?|graphql|gql|hbs|handlebars)$/, ['lint']],
