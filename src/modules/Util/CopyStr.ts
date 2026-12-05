@@ -3,8 +3,8 @@ class CopyStr {
     window.getSelection().removeAllRanges();
 
     let rangeNode = document.createElement('div');
-    rangeNode.style.width = 0;
-    rangeNode.style.height = 0;
+    rangeNode.style.width = '0';
+    rangeNode.style.height = '0';
     rangeNode.innerText = str;
     document.body.appendChild(rangeNode);
 
