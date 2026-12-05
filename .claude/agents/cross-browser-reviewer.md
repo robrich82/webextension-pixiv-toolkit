@@ -24,7 +24,7 @@ Get the diff you were pointed at (for example `git diff origin/main...HEAD`). Re
    - `version_name` is dropped;
    - a gecko id and `update_url` are added.
    New permissions, `declarative_net_request` rules or `web_accessible_resources` need checking against what Firefox supports.
-7. **API differences.** Look for Chrome-only APIs or options used without a guard: `downloads.setShelfEnabled`/`setUiOptions`, `downloads.onDeterminingFilename` (Firefox has neither), `chrome.*` callback-only signatures, and `browser.action` vs `browserAction`. Access to the `browser`/`chrome` global should go through `src/modules/Extension/browser.js`.
+7. **API differences.** Look for Chrome-only APIs or options used without a guard: `downloads.setShelfEnabled`/`setUiOptions`, `downloads.onDeterminingFilename` (Firefox has neither), `chrome.*` callback-only signatures, and `browser.action` vs `browserAction`. Access to the `browser`/`chrome` global should go through `src/modules/Extension/browser.ts`.
 
 ## Verify where you can
 

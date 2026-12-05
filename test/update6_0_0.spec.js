@@ -9,7 +9,7 @@
  * mangles them, which is what makes it worth pinning down.
  *
  * The v5 shapes seeded below are the deprecated keys still carried in
- * `src/config/default.js` under `@deprecated since version 6.0.0`.
+ * `src/config/default.ts` under `@deprecated since version 6.0.0`.
  */
 import browser from './doubles/browser';
 import Application from '../src/background/Application';

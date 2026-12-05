@@ -38,7 +38,7 @@ tested yet, lower the floor in the same PR and say why.
 
 ## The extension API double
 
-`src/modules/Extension/browser.js` hands back whichever `chrome`/`browser`
+`src/modules/Extension/browser.ts` hands back whichever `chrome`/`browser`
 global the extension is running against. Under test there is no such global, so
 anything touching `browser.storage`, `browser.runtime`, `browser.downloads` or
 `browser.tabs` was untestable.
@@ -101,7 +101,7 @@ starts with empty stores, no listeners and no recorded calls. That file also
 assigns the same fake to the `chrome`, `browser`, `self` and `window` globals,
 for the code that reaches for them directly — `chrome.i18n.getUILanguage()` in
 `UIApplication.js` and `downloads.js`, `window.chrome` in
-`modules/Browser/Browser.js`.
+`modules/Browser/Browser.ts`.
 
 ### Singletons
 

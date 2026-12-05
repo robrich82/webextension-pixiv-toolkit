@@ -1,6 +1,6 @@
 /**
  * .claude/hooks/settings-migration-reminder.js tells Claude to consider a
- * settings migration after it edits src/config/default.js.
+ * settings migration after it edits src/config/default.ts.
  */
 import { spawnSync } from 'child_process';
 import fs from 'fs';

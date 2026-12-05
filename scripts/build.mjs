@@ -131,7 +131,7 @@ function targets(out) {
       // Library mode, so the entry's default export becomes the `locales` global.
       build: {
         lib: {
-          entry: fromRoot('src/modules/Locales.js'),
+          entry: fromRoot('src/modules/Locales.ts'),
           formats: ['iife'],
           name: 'locales',
           fileName: () => 'locales.js'
