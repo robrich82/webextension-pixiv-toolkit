@@ -7,6 +7,8 @@
     "types": ["node"],
     "module": "preserve",
     "moduleResolution": "bundler",
+    // For the scripts and the Firefox suite's .mts files, which these import by name.
+    "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsc/e2e.tsbuildinfo"
   },
   "include": ["e2e/**/*", "*.config.*"]

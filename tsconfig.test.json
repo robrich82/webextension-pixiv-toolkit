@@ -1,7 +1,8 @@
 {
   // The Vitest specs and their doubles, helpers and fixtures, in one DOM + Node program for both
-  // Vitest projects. tsc also checks every src and scripts file a spec imports, so this sees them
-  // as their own projects do: the same globals and the .ts extensions the scripts import with.
+  // Vitest projects. tsc also checks every src and scripts file a spec imports, so this has their
+  // projects' globals and the .ts extensions the scripts import with, plus Node's
+  // (docs/toolchain.md, "TypeScript", on timers).
   // Vitest's globals come with the batch that converts the specs (#531).
   "extends": "./tsconfig.base.json",
   "compilerOptions": {

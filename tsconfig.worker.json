@@ -9,5 +9,5 @@
       "@@/*": ["./src/options_page/*"]
     }
   },
-  "include": ["src/**/*.worker.*", "src/types/build.d.ts"]
+  "include": ["src/**/*.worker.*", "src/types/build.d.ts", "src/types/noNodeGlobals.ts"]
 }

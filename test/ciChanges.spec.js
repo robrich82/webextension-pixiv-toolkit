@@ -203,12 +203,13 @@ const tsconfig = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8
 
 describe('the type check', () => {
   const projects = tsconfig('tsconfig.json').references.map(({ path: file }) => ({ file, ...tsconfig(file) }));
-  const inProject = file =>
-    projects.some(
+  const projectsOf = file =>
+    projects.filter(
       ({ include = [], exclude = [] }) =>
         include.some(glob => path.posix.matchesGlob(file, glob)) &&
         !exclude.some(glob => path.posix.matchesGlob(file, glob))
     );
+  const inProject = file => projectsOf(file).length > 0;
 
   // inProject reads each project's own include, so one inherited through extends, or a `./`-prefixed or
   // bare-directory entry that tsc reads differently, would leave it matching nothing.
@@ -218,11 +219,28 @@ describe('the type check', () => {
     expect(project.include.filter(glob => !TRACKED.some(file => path.posix.matchesGlob(file, glob)))).toEqual([]);
   });
 
-  test('covers every tracked script outside .claude and src/statics', () => {
-    const code = TRACKED.filter(file => /\.[cm]?[jt]sx?$/.test(file) && !/^(\.claude|src\/statics)\//.test(file));
+  // Minified files aside: tsc's wildcards skip them, and matchesGlob doesn't know to.
+  const code = TRACKED.filter(
+    file => /\.[cm]?[jt]sx?$/.test(file) && !file.endsWith('.min.js') && !/^(\.claude|src\/statics)\//.test(file)
+  );
 
+  test('covers every tracked script outside .claude and src/statics', () => {
     expect(code.length).toBeGreaterThan(0);
     expect(code.filter(file => !inProject(file))).toEqual([]);
+  });
+
+  // Each runtime's globals hold only if a file has one project; src/types declares them for several.
+  test('puts each tracked script outside src/types in one project', () => {
+    expect(code.filter(file => !file.startsWith('src/types/') && projectsOf(file).length > 1)).toEqual([]);
+  });
+
+  test('gives every project that has aliases the same ones', () => {
+    const aliased = projects.filter(({ compilerOptions }) => compilerOptions?.paths);
+
+    expect(aliased.map(({ file }) => file)).toEqual(
+      expect.arrayContaining(['./tsconfig.app.json', './tsconfig.test.json'])
+    );
+    for (const { compilerOptions } of aliased) expect(compilerOptions.paths).toEqual(aliased[0].compilerOptions.paths);
   });
 
   test('a change to any file it reads runs typecheck', () => {

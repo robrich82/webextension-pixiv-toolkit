@@ -201,15 +201,19 @@ checks; Renovate leaves its majors to the PR that bumps Node. Vitest's globals
 join the test projects with the batch that converts the specs.
 
 tsc checks each file a spec imports under the spec's project as well as its
-own, so the test projects carry the same globals as the projects they import
-from. A spec that imports a worker goes in `tsconfig.test-worker.json`, by
-its `*Worker.spec.*` name.
+own, so the test projects carry the globals of the projects they import from,
+plus Node's. Node's `setTimeout` and `setInterval` overloads then win, and
+return a `Timeout`: type a timer id in `src` as `ReturnType<typeof setTimeout>`,
+not `number`. A spec that imports a worker goes in `tsconfig.test-worker.json`,
+by its `*Worker.spec.*` name, so its helpers can't use the DOM's globals.
 
 `tsconfig.node.json` is `nodenext`, and with no `"type"` in `package.json` a
 `.ts` there is CommonJS, which `verbatimModuleSyntax` won't let use
 `import`/`export`. Convert the scripts and the Firefox suite to `.mts`.
 `tsconfig.e2e.json` is `module: preserve`, since Playwright and Vite load those
-files through their own transforms, so `.ts` works there.
+files through their own transforms, so `.ts` works there, except in a file the
+Firefox suite imports too (`e2e/fakePixivRoutes`, the `test/helpers/probe*`
+files): Node loads those, so they are `.mts` and do without the DOM's globals.
 
 `src/types` declares what the build or the pages provide without an import:
 the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules.
