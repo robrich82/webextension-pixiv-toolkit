@@ -1,3 +1,6 @@
+/** What a rename rule's `{placeholder}`s are filled from. */
+export type NameContext = object;
+
 /**
  * @class NameFormatter formate string from rule
  */
@@ -7,30 +10,21 @@ class NameFormatter {
    */
   illegalChars = ['<', '>', ':', '"', '/', '\\', '|', '?', '*', '/', /** not suggest to use */ '@', '#', '$', '&', "'"];
 
-  context = {};
+  context: Record<string, unknown> = {};
 
-  /**
-   *
-   * @param {*} param0
-   * @returns {NameFormatter}
-   */
-  static getFormatter({ context }) {
+  static getFormatter({ context }: { context: NameContext }): NameFormatter {
     let instance = new NameFormatter();
     return instance.setContext(context);
   }
 
-  /**
-   * Set context
-   * @param {object} context
-   * @return {this}
-   */
-  setContext(context) {
-    this.context = context;
+  setContext(context: NameContext): this {
+    this.context = context as Record<string, unknown>;
     return this;
   }
 
-  getContextMetaValue(key) {
-    let metas = {
+  getContextMetaValue(key: string): string | undefined {
+    // A lookup can miss; one named after an Object.prototype member, such as `constructor`, hits it (#565).
+    let metas: Partial<Record<string, { possibleKeys: string[] }>> = {
       id: {
         possibleKeys: ['illustId', 'id', 'novelId', 'postId']
       },
@@ -91,7 +85,7 @@ class NameFormatter {
     return;
   }
 
-  filterIllegalChars(name) {
+  filterIllegalChars(name: string): string {
     this.illegalChars.forEach(char => {
       while (name.indexOf(char) > -1) {
         name = name.replace(char, '_');
@@ -124,20 +118,16 @@ class NameFormatter {
   /**
    * Make one path segment safe to save: illegal characters replaced, and cut
    * to 200 characters, the lowest filename limit across Windows, Linux and macOS.
-   * @param {string} name
-   * @returns {string}
    */
-  sanitizeSegment(name) {
+  sanitizeSegment(name: string): string {
     return this.filterIllegalChars(name).substr(0, 200);
   }
 
   /**
    * Format name from rule
-   * @param {string} rule
-   * @param {string} fallbackName A single name, sanitised like a segment: a `/` in it doesn't make a folder.
-   * @returns {string}
+   * @param fallbackName A single name, sanitised like a segment: a `/` in it doesn't make a folder.
    */
-  format(rule, fallbackName = '') {
+  format(rule: string | null | undefined, fallbackName: string | number = ''): string {
     if (!rule) {
       // A Pixiv Comic episode id is a number.
       return fallbackName ? this.sanitizeSegment(String(fallbackName)) || `file_${Date.now()}` : '';
@@ -147,7 +137,7 @@ class NameFormatter {
      * Split rule into pieces because the rule might include directories rule.
      */
     let subRules = rule.split(/[/|\\]/).filter(sub => sub.length > 0);
-    let subNames = [];
+    let subNames: string[] = [];
 
     subRules.forEach(subRule => {
       /**

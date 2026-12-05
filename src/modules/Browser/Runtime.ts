@@ -1,13 +1,15 @@
 import Browser from './Browser';
 
 class Runtime {
-  static instance;
+  static instance: Runtime | undefined;
+
+  declare runtime: typeof chrome.runtime;
 
   constructor() {
     this.runtime = Browser.getBrowser().runtime;
   }
 
-  static getInstance() {
+  static getInstance(): Runtime {
     if (Runtime.instance !== undefined) {
       return Runtime.instance;
     }
@@ -15,7 +17,7 @@ class Runtime {
     return (Runtime.instance = new Runtime());
   }
 
-  static getRuntime() {
+  static getRuntime(): typeof chrome.runtime {
     let instance = Runtime.getInstance();
 
     return instance.runtime;

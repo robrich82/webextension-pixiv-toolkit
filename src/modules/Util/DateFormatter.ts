@@ -1,25 +1,11 @@
-/**
- * @class
- * @property {Date} date
- */
 class DateFormatter {
-  /**
-   * @constructor
-   * @param {String} date
-   */
-  constructor(date) {
-    /**
-     * @type {Date}
-     */
+  declare date: Date;
+
+  constructor(date: string | number | Date) {
     this.date = new Date(date);
   }
 
-  /**
-   *
-   * @param {string} date
-   * @returns {DateFormatter}
-   */
-  static getDefault(date) {
+  static getDefault(date: string): DateFormatter {
     if (Number.isNaN(Date.parse(date))) {
       throw Error('Invalid date time');
     }
@@ -27,32 +13,19 @@ class DateFormatter {
     return new DateFormatter(date);
   }
 
-  /**
-   * @param {Number} num
-   * @returns {String}
-   */
-  paddingZero(num) {
+  paddingZero(num: number): string {
     return (num < 10 ? '0' : '') + num;
   }
 
-  /**
-   * @returns {String}
-   */
-  getYear() {
+  getYear(): string {
     return this.date.getFullYear() + '';
   }
 
-  /**
-   * @returns {Number}
-   */
-  getMonth() {
+  getMonth(): string {
     return this.paddingZero(this.date.getMonth() + 1);
   }
 
-  /**
-   * @returns {Number}
-   */
-  getDay() {
+  getDay(): string {
     return this.paddingZero(this.date.getDate());
   }
 }

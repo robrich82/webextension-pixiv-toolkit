@@ -1,5 +1,5 @@
 class MimeType {
-  static types = {
+  static types: Record<string, string> = {
     'image/png': 'png',
     'image/apng': 'apng',
     'image/gif': 'gif',
@@ -16,17 +16,16 @@ class MimeType {
   /**
    * Some responses (e.g. Fanbox's zip attachment downloads) come back with
    * no `Content-Type` header at all, so `mimeType` can be `null`/`undefined`
-   * here rather than a string - return "unknown" instead of throwing.
-   * @param {string} mimeType
+   * here rather than a string - return null instead of throwing.
    */
-  static getExtenstion(mimeType) {
+  static getExtenstion(mimeType: string | null | undefined): string | null {
     if (typeof mimeType !== 'string') {
       return null;
     }
 
     mimeType = mimeType.toLowerCase();
 
-    let parts = [];
+    let parts: string[] = [];
 
     if (mimeType.indexOf('; ') > -1) {
       parts = mimeType.split('; ');
@@ -43,7 +42,7 @@ class MimeType {
     return null;
   }
 
-  static getMimeType(ext) {
+  static getMimeType(ext: string): string {
     let targetType = '';
 
     Object.keys(MimeType.types).forEach(type => {
@@ -55,21 +54,11 @@ class MimeType {
     return targetType;
   }
 
-  /**
-   *
-   * @param {string} file
-   * @returns {string}
-   */
-  static getFileMimeType(file) {
+  static getFileMimeType(file: string): string {
     return MimeType.getMimeType(MimeType.getFileExtension(file));
   }
 
-  /**
-   *
-   * @param {string} file
-   * @returns {string}
-   */
-  static getFileExtension(file) {
+  static getFileExtension(file: string): string {
     return file.substr(file.lastIndexOf('.') + 1);
   }
 }

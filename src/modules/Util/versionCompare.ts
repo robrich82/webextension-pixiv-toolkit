@@ -1,11 +1,19 @@
-var versionCompare = function (v1, v2, options) {
+interface VersionCompareOptions {
+  /** Compare parts as strings, allowing a letter suffix such as `1a`. String order, so `10` sorts before `9`. */
+  lexicographical?: boolean;
+  /** Pad the shorter version with zeros, so `1.0` equals `1.0.0`. */
+  zeroExtend?: boolean;
+}
+
+/** 1 when `v1` is newer, -1 when older, 0 when equal, NaN when either isn't a version. */
+var versionCompare = function (v1: string, v2: string, options?: VersionCompareOptions): number {
   var lexicographical = options && options.lexicographical,
     zeroExtend = options && options.zeroExtend,
-    v1parts = v1.split('.'),
-    v2parts = v2.split('.');
+    v1parts: (string | number)[] = v1.split('.'),
+    v2parts: (string | number)[] = v2.split('.');
 
-  function isValidPart(x) {
-    return (lexicographical ? /^\d+[A-Za-z]*$/ : /^\d+$/).test(x);
+  function isValidPart(x: string | number): boolean {
+    return (lexicographical ? /^\d+[A-Za-z]*$/ : /^\d+$/).test(x as string);
   }
 
   if (!v1parts.every(isValidPart) || !v2parts.every(isValidPart)) {

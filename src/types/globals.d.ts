@@ -24,3 +24,34 @@ declare module '*.vue' {
   const component: DefineComponent;
   export default component;
 }
+
+/**
+ * Firefox's extension API, beside the `chrome` it also provides. On Chrome only the extension pages
+ * set it (from `chrome`), so the background and the content scripts must not rely on it. Converted
+ * code imports `@/modules/Extension/browser` instead of reaching for this.
+ */
+declare var browser: typeof chrome | undefined;
+
+/**
+ * Set by src/core/global.ts from the build's PRESET_BROWSER, in the bundles that import it (the pages
+ * and the content scripts). Unset in the background and workers, where reading it throws: use
+ * PRESET_BROWSER there.
+ */
+declare var $_browser: 'firefox' | 'default' | undefined;
+
+interface Window {
+  /**
+   * The running Application in the content scripts and the download manager. Only what this batch's
+   * code reads; the content-script and options batches of #531 widen it (`resource`, say).
+   */
+  $app?: {
+    /** Unset in the content scripts until storage has loaded. */
+    settings?: import('@/modules/GlobalSettings').StoredSettings;
+  };
+}
+
+/** lib/locales.js, built from src/modules/Locales.ts, which the pages load as a classic <script>. */
+declare module 'locales' {
+  const locales: typeof import('@/modules/Locales').default;
+  export default locales;
+}
