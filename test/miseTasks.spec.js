@@ -96,7 +96,7 @@ describe('mise tasks', { timeout: 30000 }, () => {
       'test:e2e:firefox',
       [
         'build:firefox: node scripts/build.mjs --platform=firefox',
-        'test:e2e:firefox: node --test --test-reporter=spec "e2e-firefox/*.test.mjs"'
+        'test:e2e:firefox: node --test --test-reporter=spec "e2e-firefox/*.test.{mjs,mts,ts}"'
       ]
     ],
     ['lint', ['lint: pnpm exec vp check --deny-warnings']],

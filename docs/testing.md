@@ -1,9 +1,9 @@
 # Tests
 
-`mise run test` runs Vitest over every `*.spec.js` under `test/`, with coverage
-collected from `src/**/*.{js,vue}`. `vite.config.mjs` defines two projects:
+`mise run test` runs Vitest over every `*.spec.{js,ts}` under `test/`, with coverage
+collected from `src/**/*.{js,mjs,ts,mts,vue}` (declaration files aside). `vite.config.mjs` defines two projects:
 `unit` (everything under `test/` except `test/components/`, in the `node`
-environment, see below for why; one spec opts into jsdom, see "Downloads") and `components` (`test/components/**/*.spec.js`,
+environment, see below for why; one spec opts into jsdom, see "Downloads") and `components` (`test/components/**/*.spec.{js,ts}`,
 under `jsdom`, covered in its own section further down). Vite transforms both
 specs and sources, so everything is ESM.
 
@@ -228,7 +228,7 @@ codebase could suffer, and it needs no browser to catch.
 
 ## Component tests
 
-`test/components/*.spec.js` covers the `.vue` components of the options page,
+`test/components/**/*.spec.{js,ts}` covers the `.vue` components of the options page,
 the download manager and the content scripts' in-page UI. It's the `components`
 project (see above): the `jsdom` environment,
 `.vue` files compiled by `@vitejs/plugin-vue`, and `@vue/test-utils@2` (the
@@ -295,7 +295,7 @@ every spec here. Check options-page styling by loading the built extension.
 ## End-to-end tests
 
 `mise run test:e2e` builds `dist/chrome`, then runs Playwright over
-`e2e/*.e2e.js` (not `.spec.js`, which Vitest would claim). Each test launches
+`e2e/*.e2e.{js,ts}` (not `.spec.*`, which Vitest would claim). Each test launches
 Playwright's full Chromium with `dist/chrome` loaded. `mise run --skip-deps
 test:e2e` skips the build and tests whatever is in `dist/chrome`, stale or
 not. The `channel: 'chromium'` in `e2e/fixtures.js` is load-bearing: without
@@ -334,7 +334,7 @@ Limits worth knowing before adding a test:
 ### Firefox
 
 `mise run test:e2e:firefox` builds `dist/firefox`, then runs
-`e2e-firefox/*.test.mjs` against it with `node --test`. It needs
+`e2e-firefox/*.test.{mjs,mts,ts}` against it with `node --test`. It needs
 Firefox 148 or later and `openssl` 1.1.1 or later on the PATH; on Linux, the
 MP4 decode checks also need the system libavcodec (`libavcodec-extra`). Firefox is
 looked up at its default install location on Windows and macOS and on the PATH

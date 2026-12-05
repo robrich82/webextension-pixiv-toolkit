@@ -17,17 +17,49 @@ describe('relatedArgs', () => {
     [
       'source',
       'src/modules/Util/index.js',
-      ['src/modules/Util/index.js', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+      [
+        'src/modules/Util/index.js',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
+    ],
+    [
+      'TypeScript source',
+      'src/modules/Util/index.ts',
+      [
+        'src/modules/Util/index.ts',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
+    ],
+    [
+      'a declaration file',
+      'src/types/globals.d.ts',
+      [
+        'src/types/globals.d.ts',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
     ],
     [
       'a component',
       'src/popup_page/App.vue',
-      ['src/popup_page/App.vue', 'test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+      [
+        'src/popup_page/App.vue',
+        'test/i18nKeys.spec.js',
+        'test/components/vuetifyRegistration.spec.js',
+        'test/testGlobs.spec.js'
+      ]
     ],
     ['an imported JSON file', 'src/statics/histories.json', ['src/statics/histories.json']],
-    ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js']],
+    ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js', 'test/testGlobs.spec.js']],
+    ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts', 'test/testGlobs.spec.js']],
     ['a fixture', 'test/fixtures/pixiv/illust.json', ['test/fixtures/pixiv/illust.json']],
     ['a script', 'scripts/ciChanges.mjs', ['scripts/ciChanges.mjs']],
+    ['a TypeScript script', 'scripts/build.ts', ['scripts/build.ts']],
     [
       'a locale',
       'src/statics/_locales/zh_CN/messages.json',
@@ -53,10 +85,19 @@ describe('relatedArgs', () => {
     ['the script onlyPnpm spawns', 'scripts/only-pnpm.js', ['scripts/only-pnpm.js', 'test/onlyPnpm.spec.js']],
     ['the pnpm lockfile', 'pnpm-lock.yaml', ['test/engines.spec.js', 'test/toolchainPins.spec.js']],
     ['the pnpm workspace', 'pnpm-workspace.yaml', ['test/toolchainPins.spec.js']],
-    ['the mise config', 'mise.toml', ['test/miseTasks.spec.js', 'test/toolchainPins.spec.js']],
+    [
+      'the mise config',
+      'mise.toml',
+      ['test/miseTasks.spec.js', 'test/testGlobs.spec.js', 'test/toolchainPins.spec.js']
+    ],
+    ['the Vite+ config', 'vite.config.mjs', ['test/testGlobs.spec.js']],
+    ['the Playwright config', 'playwright.config.js', ['test/testGlobs.spec.js']],
     ['the mise lockfile', 'mise.lock', ['test/toolchainPins.spec.js']],
     ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.js']],
-    ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js']],
+    ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
+    ['an E2E helper', 'e2e/fakePixivRoutes.js', ['test/ciChanges.spec.js']],
+    ['a Firefox E2E test', 'e2e-firefox/downloads.test.mjs', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
+    ['the Vite+ config in TypeScript', 'vite.config.ts', ['test/testGlobs.spec.js']],
     ['this hook', '.claude/hooks/related-tests.js', ['test/relatedTestsHook.spec.js']],
     [
       'the settings reminder hook',
@@ -97,6 +138,12 @@ describe('the hook', () => {
   });
 });
 
+/** Marks `root` as a checkout of this repo, which the hook requires before it runs anything. */
+function withHook(root) {
+  fs.mkdirSync(path.join(root, '.claude/hooks'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.claude/hooks/related-tests.js'), '');
+}
+
 /** Writes a stub Vitest package into `dir` under `root`. */
 function stubVitest(root, dir, script) {
   fs.mkdirSync(path.join(root, dir), { recursive: true });
@@ -121,6 +168,10 @@ function vitePlusCheckout(root, script) {
 // A Vite+ checkout runs the Vitest that vite-plus depends on; an older one, its own.
 describe.each([
   ['a Vite+ checkout', 'vite.config.mjs', vitePlusCheckout],
+  ['a Vite+ checkout with a TypeScript config', 'vite.config.ts', vitePlusCheckout],
+  ['a Vite+ checkout with an .mts config', 'vite.config.mts', vitePlusCheckout],
+  ['a Vite+ checkout with a .js config', 'vite.config.js', vitePlusCheckout],
+  ['a Vite+ checkout with a .cts config', 'vite.config.cts', vitePlusCheckout],
   [
     'a checkout from before Vite+',
     'vitest.config.mjs',
@@ -132,6 +183,7 @@ describe.each([
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-related-tests-'));
     fs.writeFileSync(path.join(root, config), '');
+    withHook(root);
     install(
       root,
       `
@@ -204,6 +256,7 @@ test('the hook skips a Vite+ checkout whose node_modules predates Vite+', () => 
 
   try {
     fs.writeFileSync(path.join(root, 'vite.config.mjs'), '');
+    withHook(root);
     stubVitest(root, 'node_modules/vitest', `require('fs').writeFileSync('ran', ''); process.exit(1);`);
     const result = spawnSync(process.execPath, [HOOK], {
       input: JSON.stringify({ tool_input: { file_path: path.join(root, 'src/statics/HISTORY_en-US') } }),
@@ -215,6 +268,27 @@ test('the hook skips a Vite+ checkout whose node_modules predates Vite+', () => 
     expect(JSON.parse(result.stdout).systemMessage).toMatch(
       /^related-tests: skipped, no node_modules in .* \(run pnpm install\)$/
     );
+    expect(fs.existsSync(path.join(root, 'ran'))).toBe(false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Project hooks fire for every edit in the session, including files in other repos.
+test('the hook leaves alone a repo with a vite.config but without this hook', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-related-tests-'));
+
+  try {
+    fs.writeFileSync(path.join(root, 'vite.config.ts'), '');
+    vitePlusCheckout(root, `import fs from 'node:fs'; fs.writeFileSync('ran', ''); process.exit(1);`);
+    const result = spawnSync(process.execPath, [HOOK], {
+      input: JSON.stringify({ tool_input: { file_path: path.join(root, 'src/index.ts') } }),
+      encoding: 'utf8',
+      timeout: 30000
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout + result.stderr).toBe('');
     expect(fs.existsSync(path.join(root, 'ran'))).toBe(false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

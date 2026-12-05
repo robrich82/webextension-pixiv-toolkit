@@ -79,10 +79,10 @@ UI strings are in `src/statics/_locales`. `src/statics/HISTORY_<locale>` (one pe
 
 `docs/testing.md` is the reference. Key points:
 
-- Vitest has two projects: `unit` (node environment, `test/**/*.spec.js`) and `components` (jsdom, `test/components/**`). Playwright files are named `*.e2e.js` so Vitest doesn't pick them up.
+- Vitest has two projects: `unit` (node environment, `test/**/*.spec.{js,ts}`) and `components` (jsdom, `test/components/**`). Playwright files are named `*.e2e.{js,ts}` so Vitest doesn't pick them up.
 - `@/modules/Extension/browser` is mapped to the in-memory fake in `test/doubles/browser.js`. Its test controls are under `browser._fake` (`reset`, `flush`, `addTab`, …), and it's reset before every test. Specs that open a port need `await browser._fake.flush()`.
 - Services are singletons that register listeners in their constructor. Clear `Service.instance = undefined` in `beforeEach` when a spec needs live listeners.
 - `coverage.thresholds` in `vite.config.mjs` is a ratchet with per-directory floors. A new untested file can fail `mise run test`, so either cover it or lower the floor in the same PR and say why.
-- A PostToolUse hook (`.claude/hooks/related-tests.js`) runs the related Vitest specs after each Edit or Write of a `.js`/`.mjs`/`.vue`/`.json` file under `src/`, `test/` or `scripts/`, or of a file its `READ_BY` table lists (a spec that starts reading a file with fs, rather than importing it, needs a row there), in whichever checkout the file is in, and skips until that checkout has had `pnpm install`. Its failures come back as hook feedback. Fix them rather than treating them as a stray run.
+- A PostToolUse hook (`.claude/hooks/related-tests.js`) runs the related Vitest specs after each Edit or Write of a JavaScript, TypeScript, `.vue` or `.json` file under `src/`, `test/` or `scripts/`, or of a file its `READ_BY` table lists (a spec that starts reading a file with fs, rather than importing it, needs a row there), in whichever checkout the file is in, and skips until that checkout has had `pnpm install`. Its failures come back as hook feedback. Fix them rather than treating them as a stray run.
 
 Other docs: `docs/toolchain.md` (build toolchain). Track open work in GitHub issues, not in `docs/`.
