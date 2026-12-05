@@ -249,7 +249,7 @@ importers:
     devDependencies:
       '@mdn/browser-compat-data':
         specifier: ^8.1.9
-        version: 8.1.11
+        version: 8.1.12
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.65.2
@@ -526,8 +526,8 @@ packages:
   '@mdn/browser-compat-data@6.1.5':
     resolution: {integrity: sha512-PzdZZzRhcXvKB0begee28n5lvwAcinGKYuLZOVxHAZm+n7y01ddEGfdS1ZXRuVcV+ndG6mSEAE8vgudom5UjYg==}
 
-  '@mdn/browser-compat-data@8.1.11':
-    resolution: {integrity: sha512-EMKM/sZetGWgQbposvwOjUeod+pIP1splOcORycjnOi/jhd3D1YIpdyhohaLgkPELyv9XpqpztRMWEaUvMvpkw==}
+  '@mdn/browser-compat-data@8.1.12':
+    resolution: {integrity: sha512-4/i7u+KCjhfpOcjfb+zpRKytIBMXUX9gLfjqA6EAAUhtOdpXHFqh+gW4VovJti1kWNTwpeaFQCyqV4GtHp2EQA==}
 
   '@mdn/browser-compat-data@8.1.8':
     resolution: {integrity: sha512-+RK7inkLeZ70kr9Mo+Y81JjZMpQIt0Sx40tHHU0hXGDSdf9YvlawH+4WlUpP3SE8rFLmjqGiTzL+qPPPnncWDw==}
@@ -3586,7 +3586,7 @@ snapshots:
 
   '@mdn/browser-compat-data@6.1.5': {}
 
-  '@mdn/browser-compat-data@8.1.11': {}
+  '@mdn/browser-compat-data@8.1.12': {}
 
   '@mdn/browser-compat-data@8.1.8': {}
 
