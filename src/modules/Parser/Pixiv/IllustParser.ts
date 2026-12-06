@@ -329,7 +329,7 @@ class IllustParser {
         let json = JSON.parse(textDecoder.decode(data));
 
         if (json.error) {
-          reject(new RuntimeError(json.error));
+          reject(new RuntimeError(json.message));
           return;
         }
 

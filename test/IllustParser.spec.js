@@ -278,6 +278,17 @@ describe('a response missing a field we depend on', () => {
     await expect(parser.parseContext()).rejects.toBeUndefined();
   });
 
+  test("rejects with the API's message when the ugoira meta request comes back as an error", async () => {
+    const parser = IllustParser.create('https://www.pixiv.net/artworks/10000003');
+
+    installFetch({
+      [infoUrl('10000003')]: clone(ugoira),
+      [`${infoUrl('10000003')}/ugoira_meta`]: { error: true, message: 'work not found', body: [] }
+    });
+
+    await expect(parser.parseContext()).rejects.toThrow('work not found');
+  });
+
   test('rejects when the network request itself fails', async () => {
     const parser = IllustParser.create('https://www.pixiv.net/artworks/10000001');
 
