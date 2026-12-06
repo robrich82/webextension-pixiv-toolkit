@@ -15,6 +15,13 @@ describe('meta placeholders', () => {
     expect(format('{nope}', { illustId: '12345' })).toBe('{nope}');
   });
 
+  test.each(['constructor', 'toString', 'hasOwnProperty', 'valueOf'])(
+    'leaves {%s}, an Object.prototype member, verbatim instead of throwing',
+    name => {
+      expect(format(`{${name}}`, { illustId: '12345' })).toBe(`{${name}}`);
+    }
+  );
+
   test('leaves a known placeholder verbatim when the context lacks it', () => {
     expect(format('{title}', { illustId: '12345' })).toBe('{title}');
   });

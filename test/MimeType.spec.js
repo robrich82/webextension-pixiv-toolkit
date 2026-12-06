@@ -31,6 +31,12 @@ describe('getExtenstion', () => {
     expect(MimeType.getExtenstion(null)).toBeNull();
     expect(MimeType.getExtenstion(undefined)).toBeNull();
   });
+
+  test('returns null for a part named after an Object.prototype member', () => {
+    expect(MimeType.getExtenstion('constructor')).toBeNull();
+    expect(MimeType.getExtenstion('__proto__')).toBeNull();
+    expect(MimeType.getExtenstion('application/x-foo; constructor')).toBeNull();
+  });
 });
 
 describe('getMimeType', () => {
