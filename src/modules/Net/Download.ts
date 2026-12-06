@@ -24,17 +24,15 @@ class Download extends Request {
    * @param {any} data
    */
   download(data = null) {
-    let self = this;
-
     this.addListener('onload', data => {
       // fetch resolves on any HTTP status; an error page is not the file.
-      if (!self.response.ok) {
-        self.dispatch('onerror', [new Error(`HTTP ${self.response.status} ${self.response.statusText}`.trim())]);
+      if (!this.response.ok) {
+        this.dispatch('onerror', [new Error(`HTTP ${this.response.status} ${this.response.statusText}`.trim())]);
         return;
       }
 
-      let mimeType = self.getResponseHeader('Content-Type');
-      self.dispatch('onfinish', [self.asBlob ? new Blob([data.buffer], { type: mimeType }) : data.buffer, mimeType]);
+      let mimeType = this.getResponseHeader('Content-Type');
+      this.dispatch('onfinish', [this.asBlob ? new Blob([data.buffer], { type: mimeType }) : data.buffer, mimeType]);
     });
 
     this.send(data);
