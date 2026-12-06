@@ -2,78 +2,128 @@ import { RestrictedPostError, RuntimeError } from '@/errors';
 import DateFormatter from '@/modules/Util/DateFormatter';
 import browser from '@/modules/Extension/browser';
 
+export interface FanboxImage {
+  id: string;
+  extension: string;
+  width: number;
+  height: number;
+  originalUrl: string;
+  thumbnailUrl: string;
+}
+
+/** An `article` post's body: text and images in `blocks`, the images themselves in `imageMap`. */
+export interface FanboxArticleBody {
+  blocks: { type: string; imageId?: string }[];
+  imageMap: Record<string, FanboxImage>;
+}
+
+/** An `image` post's body. */
+export interface FanboxImageBody {
+  text: string;
+  images: FanboxImage[];
+}
+
+/** `post.info`'s post: only what this parser reads. */
+export interface FanboxPost {
+  id: string;
+  title: string;
+  /** `article` or `image`; any other type has no images this parser knows how to find. */
+  type: string;
+  publishedDatetime: string;
+  coverImageUrl: string | null;
+  hasAdultContent: boolean;
+  user: { userId: string; name: string };
+  /** `null` when the session can't see the post. */
+  body: FanboxArticleBody | FanboxImageBody | null;
+  isRestricted?: boolean;
+}
+
 /**
- * @class
+ * What the background's `fanbox:postInfo` answers: `post.info`'s JSON, its post under `body.post`
+ * (or, in older responses, `body` itself), or the reason it couldn't fetch it.
  */
+export type FanboxPostInfoResponse =
+  | { body?: { post?: FanboxPost } & Partial<FanboxPost>; error?: undefined }
+  | { error: string; body?: undefined };
+
+/** A post, as parseContext() leaves it. */
+export interface FanboxPostContext {
+  id: string;
+  title: string;
+  /** The cover, or the first image when there's no cover; unset when there's neither. */
+  cover: string | undefined;
+  userId: string;
+  userName: string;
+  year: string;
+  month: string;
+  day: string;
+  pages: string[];
+  totalPages: number;
+  r: boolean;
+  __raw: FanboxPost;
+}
+
+/** The context while parsing: only `creatorId` and `postId` until the post is back. */
+type ParsingContext = Partial<FanboxPostContext> & { creatorId?: string; postId?: string };
+
 class PostParser {
-  /**
-   * @type {string}
-   */
   ARTICLE_TYPE = 'article';
 
-  /**
-   * @type {string}
-   */
   IMAGE_TYPE = 'image';
 
   /**
-   * @type {string} Target page url
+   * Target page url
    */
-  url;
+  url: string;
 
   /**
-   * @type {Object} Target context data
+   * Target context data
    */
-  context;
+  context: ParsingContext;
 
   /**
-   * @type {boolean} Whether the parse has been aborted
+   * Whether the parse has been aborted
    */
-  aborted = false;
+  aborted: boolean = false;
 
   /**
-   * @constructor
-   * @param {string} url Target page url
+   * @param url Target page url
    */
-  constructor(url) {
+  constructor(url: string) {
     this.url = url;
     this.context = {};
   }
 
   /**
    * Create a parser instance
-   * @param {string} url Target page url
-   * @returns {PostParser}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): PostParser {
     return new PostParser(url);
   }
 
   /**
    * Set url which need to be parsed. Call this method will reset property
    * context
-   * @param {string} url
    */
-  setUrl(url) {
+  setUrl(url: string): void {
     this.url = url;
     this.context = {};
     this.aborted = false;
   }
 
   /**
-   * Get illust's context data
-   * @returns {Object}
+   * Get the post's context data: complete once parseContext() has resolved.
    */
-  getContext() {
-    return this.context;
+  getContext(): FanboxPostContext {
+    return this.context as FanboxPostContext;
   }
 
   /**
    * Parse the post id and creator id out from url
-   * @returns {string}
    * @throws {RuntimeError}
    */
-  parseUrl(url) {
+  parseUrl(url: string): void {
     let regexes = [
       /^https:\/\/(?:www\.)?fanbox\.cc\/@([a-z\d_-]+)\/posts\/([\d]+)/i,
       /^https:\/\/([a-z\d_-]+\.)?fanbox\.cc\/posts\/([\d]+)/i
@@ -94,20 +144,18 @@ class PostParser {
 
   /**
    * Get post's images from context data
-   * @param {Object} context
-   * @returns {string[]}
    */
-  findImages(context) {
-    let images = [];
+  findImages(context: FanboxPost): string[] {
+    let images: string[] = [];
 
     if (context.type === this.ARTICLE_TYPE) {
-      context.body.blocks.forEach(item => {
-        if (item.type === 'image' && context.body.imageMap[item.imageId]) {
-          images.push(context.body.imageMap[item.imageId].originalUrl);
+      (context.body as FanboxArticleBody).blocks.forEach(item => {
+        if (item.type === 'image' && (context.body as FanboxArticleBody).imageMap[item.imageId!]) {
+          images.push((context.body as FanboxArticleBody).imageMap[item.imageId!]!.originalUrl);
         }
       });
     } else if (context.type === this.IMAGE_TYPE) {
-      context.body.images.forEach(image => {
+      (context.body as FanboxImageBody).images.forEach(image => {
         images.push(image.originalUrl);
       });
     } else {
@@ -119,10 +167,8 @@ class PostParser {
 
   /**
    * Make context standard
-   * @param {Object} context
-   * @returns {Object}
    */
-  standardContext(context) {
+  standardContext(context: FanboxPost): FanboxPostContext {
     let dateFormatter = new DateFormatter(context.publishedDatetime);
     let pages = this.findImages(context);
 
@@ -132,7 +178,7 @@ class PostParser {
      * the history entry still shows an actual thumbnail instead of the
      * generic placeholder (issue #66).
      */
-    let sContext = {
+    let sContext: Omit<FanboxPostContext, 'totalPages'> & { totalPages?: number } = {
       id: context.id,
       title: context.title,
       cover: context.coverImageUrl || pages[0],
@@ -148,7 +194,7 @@ class PostParser {
 
     sContext.totalPages = sContext.pages.length;
 
-    return sContext;
+    return sContext as FanboxPostContext;
   }
 
   /**
@@ -159,13 +205,11 @@ class PostParser {
    * lives on `api.fanbox.cc`, so a direct credentialed request is cross-origin
    * and fails CORS under manifest v3 (issues #268 and #334). The background
    * worker isn't subject to page CORS and still sends the session cookie.
-   *
-   * @returns {Promise.<any,Error>}
    */
-  async parseContext() {
+  async parseContext(): Promise<void> {
     this.parseUrl(this.url);
 
-    let response = await browser.runtime.sendMessage({
+    let response: FanboxPostInfoResponse | undefined = await browser.runtime.sendMessage({
       to: 'ws',
       action: 'fanbox:postInfo',
       args: { postId: this.context.postId }
@@ -185,7 +229,7 @@ class PostParser {
        * directly on `body`. Support both so the post fields line up with what
        * standardContext expects.
        */
-      let post = response.body.post || response.body;
+      let post = (response.body.post || response.body) as FanboxPost;
 
       // A post the session can't access still comes back, flagged, with `body: null` (#204).
       if (post.isRestricted === true) {
@@ -207,7 +251,7 @@ class PostParser {
    * Abort parse. The background request itself can't be cancelled, so a late
    * response is simply ignored.
    */
-  abort() {
+  abort(): void {
     this.aborted = true;
   }
 }

@@ -1,98 +1,168 @@
 import { RuntimeError } from '@/errors';
 import DateFormatter from '@/modules/Util/DateFormatter';
 import Request from '@/modules/Net/Request';
+import type { PixivResponse } from '@/modules/Parser/Pixiv/PixivResponse';
 
-/**
- * @class
- */
+export interface IllustUrls {
+  mini: string;
+  thumb: string;
+  small: string;
+  regular: string;
+  original: string;
+}
+
+/** `/ajax/illust/<id>` and `/ajax/illust/unlisted/<id>`: only what standardContext reads. */
+export interface IllustBody {
+  illustId: string;
+  illustTitle: string;
+  illustComment: string;
+  description: string;
+  /** IllustParser.ILLUST_TYPE, MANGA_TYPE or UGOIRA_TYPE. */
+  illustType: number;
+  createDate: string;
+  uploadDate: string;
+  /** 0, or 1 (R-18) or 2 (R-18G). */
+  xRestrict: number;
+  urls: IllustUrls;
+  userId: string;
+  userName: string;
+  userAccount: string;
+  bookmarkCount: number;
+  likeCount: number;
+  responseCount: number;
+  viewCount: number;
+}
+
+/** One entry of `/ajax/illust/<id>/pages`. */
+export interface IllustPage {
+  urls: { original: string };
+}
+
+export interface UgoiraFrame {
+  file: string;
+  /** Milliseconds. */
+  delay: number;
+}
+
+/** `/ajax/illust/<id>/ugoira_meta`. */
+export interface UgoiraMeta {
+  src: string;
+  originalSrc: string;
+  mime_type: string;
+  frames: UgoiraFrame[];
+}
+
+/** An illust, manga or ugoira, as parseContext() leaves it. */
+export interface IllustContext {
+  illustId: string;
+  illustTitle: string;
+  illustType: number;
+  userName: string;
+  userId: string;
+  userAccount: string;
+  urls: IllustUrls;
+  r: number;
+  id: string;
+  title: string;
+  cover: string;
+  comment: string;
+  description: string;
+  createDate: string;
+  uploadDate: string;
+  type: 'Illust';
+  bookmarkCount: number;
+  likeCount: number;
+  responseCount: number;
+  viewCount: number;
+  year: string;
+  month: string;
+  day: string;
+  __raw: IllustBody;
+  /** An illust's or manga's pages, unset for an ugoira. */
+  pages?: string[];
+  totalPages?: number;
+  /** An ugoira's frames and its zips, unset for an illust or manga. */
+  illustSrc?: string;
+  illustOriginalSrc?: string;
+  illustFrames?: UgoiraFrame[];
+  illustMimeType?: string;
+  /** The sum of the frames' delays. */
+  illustDuration?: number;
+  __metadata?: UgoiraMeta;
+}
+
+/** The context while parsing: only `id` or `unlistedId` until the info request is back. */
+type ParsingContext = Partial<IllustContext> & { unlistedId?: string };
+
 class IllustParser {
-  /**
-   * @type {number}
-   */
   static ILLUST_TYPE = 0;
 
-  /**
-   * @type {number}
-   */
   static MANGA_TYPE = 1;
 
-  /**
-   * @type {number}
-   */
   static UGOIRA_TYPE = 2;
 
   /**
-   * @type {string} Target page url
+   * Target page url
    */
-  url;
+  url: string;
 
   /**
-   * @type {object} Target context data
+   * Target context data
    */
-  context;
+  context: ParsingContext;
+
+  request?: Request;
 
   /**
-   * @type {Request}
+   * @param url Target page url
    */
-  request;
-
-  /**
-   * @constructor
-   * @param {string} url Target page url
-   */
-  constructor(url) {
+  constructor(url: string) {
     this.url = url;
     this.context = {};
   }
 
   /**
    * Create a parser instance
-   * @param {string} url Target page url
-   * @returns {IllustParser}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): IllustParser {
     return new IllustParser(url);
   }
 
   /**
    * Set url which need to be parsed. Call this method will reset property
    * context
-   * @param {string} url
    */
-  setUrl(url) {
+  setUrl(url: string): void {
     this.url = url;
     this.context = {};
   }
 
   /**
-   * Get illust's context data
-   * @returns {Object}
+   * Get illust's context data: complete once parseContext() has resolved.
    */
-  getContext() {
-    return this.context;
+  getContext(): IllustContext {
+    return this.context as IllustContext;
   }
 
   /**
    * Check if the illust is illust type
-   * @returns {boolean}
    */
-  isIllust() {
+  isIllust(): boolean {
     return this.context.illustType === IllustParser.ILLUST_TYPE;
   }
 
   /**
    * Check if the illust is manga type
-   * @returns {boolean}
    */
-  isManga() {
+  isManga(): boolean {
     return this.context.illustType === IllustParser.MANGA_TYPE;
   }
 
   /**
    * Check if the illust is ugoira type
-   * @returns {boolean}
    */
-  isUgoira() {
+  isUgoira(): boolean {
     return this.context.illustType === IllustParser.UGOIRA_TYPE;
   }
 
@@ -100,24 +170,24 @@ class IllustParser {
    * Parse illust's context
    * @throws {RuntimeError}
    */
-  async parseContext() {
+  async parseContext(): Promise<void> {
     this.parseUrl(this.url);
 
     if (this.context.unlistedId) {
       await this.parseUnlistedInfo();
 
-      if ([IllustParser.ILLUST_TYPE, IllustParser.MANGA_TYPE].indexOf(this.context.illustType) > -1) {
+      if ([IllustParser.ILLUST_TYPE, IllustParser.MANGA_TYPE].indexOf(this.context.illustType!) > -1) {
         await this.parseUnlistedPages();
       } else {
         throw new RuntimeError(`Invalid unlisted illust type ${this.context.illustType}`);
       }
     } else {
-      await this.parseInfo(this.context.id);
+      await this.parseInfo(this.context.id!);
 
-      if ([IllustParser.ILLUST_TYPE, IllustParser.MANGA_TYPE].indexOf(this.context.illustType) > -1) {
-        await this.parsePages(this.context.id);
+      if ([IllustParser.ILLUST_TYPE, IllustParser.MANGA_TYPE].indexOf(this.context.illustType!) > -1) {
+        await this.parsePages(this.context.id!);
       } else if (this.context.illustType === IllustParser.UGOIRA_TYPE) {
-        await this.parseUgoiraMeta(this.context.id);
+        await this.parseUgoiraMeta(this.context.id!);
       } else {
         throw new RuntimeError(`Invalid illust type ${this.context.illustType}`);
       }
@@ -126,11 +196,9 @@ class IllustParser {
 
   /**
    * Parse context out from url string
-   * @param {string} url
-   * @returns
    * @throws {RuntimeError}
    */
-  parseUrl(url) {
+  parseUrl(url: string): void {
     const unlistedPattern = /artworks\/(unlisted)\/([a-z\d]+)/i;
     const unlistedMatches = url.match(unlistedPattern);
 
@@ -153,25 +221,21 @@ class IllustParser {
     throw new RuntimeError(`Can't parse the illust id out. url: ${this.url}`);
   }
 
-  buildUnlistedInfoUrl() {
+  buildUnlistedInfoUrl(): string {
     return `https://www.pixiv.net/ajax/illust/unlisted/${this.context.unlistedId}`;
   }
 
   /**
    * Build url which will represet illust's information.
-   * @param {string} id
-   * @returns {string}
    */
-  buildInfoUrl(id) {
+  buildInfoUrl(id: string): string {
     return `https://www.pixiv.net/ajax/illust/${id}`;
   }
 
   /**
    * Make illust's context standard
-   * @param {Object} context
-   * @returns {Object}
    */
-  standardContext(context) {
+  standardContext(context: IllustBody): IllustContext {
     let dateFormatter = DateFormatter.getDefault(context.createDate);
 
     return {
@@ -208,13 +272,13 @@ class IllustParser {
   /**
    * Parse unlisted illust base information
    */
-  parseUnlistedInfo() {
-    return new Promise((resolve, reject) => {
+  parseUnlistedInfo(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       this.request = new Request(this.buildUnlistedInfoUrl(), { method: 'GET' });
 
       this.request.addListener('onload', data => {
         let textDecoder = new TextDecoder();
-        let json = JSON.parse(textDecoder.decode(data));
+        let json: PixivResponse<IllustBody> = JSON.parse(textDecoder.decode(data));
 
         if (json && json.body) {
           this.context = this.standardContext(json.body);
@@ -233,16 +297,14 @@ class IllustParser {
 
   /**
    * Parse illust base information
-   * @param {string} id
-   * @returns {Promise.<any,Error>}
    */
-  parseInfo(id) {
-    return new Promise((resolve, reject) => {
+  parseInfo(id: string): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       this.request = new Request(this.buildInfoUrl(id), { method: 'GET' });
 
       this.request.addListener('onload', data => {
         let textDecoder = new TextDecoder();
-        let json = JSON.parse(textDecoder.decode(data));
+        let json: PixivResponse<IllustBody> = JSON.parse(textDecoder.decode(data));
 
         if (json && json.body) {
           this.context = this.standardContext(json.body);
@@ -261,30 +323,26 @@ class IllustParser {
 
   /**
    * Build url which will represet illust's pages.
-   * @param {string} id
-   * @returns {string}
    */
-  buildPagesUrl(id) {
+  buildPagesUrl(id: string): string {
     return `https://www.pixiv.net/ajax/illust/${id}/pages`;
   }
 
-  parseUnlistedPages() {
-    this.context.pages = [this.context.__raw.urls.original];
+  parseUnlistedPages(): void {
+    this.context.pages = [this.context.__raw!.urls.original];
     this.context.totalPages = 1;
   }
 
   /**
    * Parse illust's pages
-   * @param {string} id
-   * @returns {Promise.<any,Error>}
    */
-  parsePages(id) {
-    return new Promise((resolve, reject) => {
+  parsePages(id: string): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       this.request = new Request(this.buildPagesUrl(id), { method: 'GET' });
 
       this.request.addListener('onload', data => {
         let textDecoder = new TextDecoder();
-        let json = JSON.parse(textDecoder.decode(data));
+        let json: PixivResponse<IllustPage[]> = JSON.parse(textDecoder.decode(data));
 
         if (json.error) {
           reject();
@@ -308,25 +366,21 @@ class IllustParser {
 
   /**
    * Build url which will represet ugoira's meta data.
-   * @param {string} id
-   * @returns {string}
    */
-  buildUgoiraMetaUrl(id) {
+  buildUgoiraMetaUrl(id: string): string {
     return `https://www.pixiv.net/ajax/illust/${id}/ugoira_meta`;
   }
 
   /**
    * Parse ugoira's meta data
-   * @param {string} id
-   * @returns {Promise.<any,Error>}
    */
-  parseUgoiraMeta(id) {
-    return new Promise((resolve, reject) => {
+  parseUgoiraMeta(id: string): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       this.request = new Request(this.buildUgoiraMetaUrl(id), { method: 'GET' });
 
       this.request.addListener('onload', data => {
         let textDecoder = new TextDecoder();
-        let json = JSON.parse(textDecoder.decode(data));
+        let json: PixivResponse<UgoiraMeta> = JSON.parse(textDecoder.decode(data));
 
         if (json.error) {
           reject(new RuntimeError(json.message));
@@ -357,7 +411,7 @@ class IllustParser {
   /**
    * Abort request
    */
-  abort() {
+  abort(): void {
     if (this.request) {
       this.request.abort();
     }

@@ -1,35 +1,26 @@
 import { RuntimeError } from '@/errors';
 import * as ResourceClasses from './index';
-/** @import AbstractResource from './AbstractResource' */
+import type AbstractResource from './AbstractResource';
+import type { ResourceContext } from './AbstractResource';
 
-/**
- * @class
- */
+/** A resource class: its pack name, and how to rebuild one from its unpacked context. */
+interface ResourceClass {
+  __PACK_NAME__: string;
+  create(context: ResourceContext): AbstractResource;
+}
+
 class Factory {
-  /**
-   * @type {Factory}
-   */
-  static instance;
+  static instance?: Factory;
 
-  /**
-   * @type {Map.<string,AbstractResource>}
-   */
-  classMaps = new Map();
+  classMaps: Map<string, ResourceClass> = new Map();
 
-  /**
-   * @constructor
-   */
   constructor() {
     Object.entries(ResourceClasses).forEach(([name, ResouceClass]) => {
       this.classMaps.set(ResouceClass.__PACK_NAME__, ResouceClass);
     });
   }
 
-  /**
-   *
-   * @returns {Factory}
-   */
-  static default() {
+  static default(): Factory {
     if (!Factory.instance) {
       Factory.instance = new Factory();
     }
@@ -37,12 +28,7 @@ class Factory {
     return Factory.instance;
   }
 
-  /**
-   *
-   * @param {string} name
-   * @returns {AbstractResource}
-   */
-  getResourceClass(name) {
+  getResourceClass(name: string): ResourceClass {
     let ResourceClass = this.classMaps.get(name);
 
     if (ResourceClass) {
@@ -53,13 +39,11 @@ class Factory {
   }
 
   /**
-   *
-   * @param {Object} unpackedData
-   * @returns {AbstractResource}
+   * Rebuilds the resource a content script unpacked.
    */
-  static createPageResource(unpackedData) {
+  static createPageResource(unpackedData: ResourceContext): AbstractResource {
     let factory = Factory.default();
-    let ResourceClass = factory.getResourceClass(unpackedData.__PACK_NAME__);
+    let ResourceClass = factory.getResourceClass(unpackedData.__PACK_NAME__!);
 
     delete unpackedData.__PACK_NAME__;
     return ResourceClass.create(unpackedData);

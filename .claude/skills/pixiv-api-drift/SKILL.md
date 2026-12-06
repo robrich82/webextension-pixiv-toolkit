@@ -43,7 +43,7 @@ Close the tab when done.
 - `unverified`: the live response can't show it, because an array or id map was empty or a parent was null. This is not drift.
 - `request failed: HTTP <status>`: usually not signed in, or a work the account can't open.
 
-Not every finding is drift. The fixtures carry some fields only certain works have. Before reporting a path, grep the parser for its key (`src/modules/Parser/Pixiv/IllustParser.js`, `NovelParser.js`, `Fanbox/PostParser.js`, `PixivComic/EpisodeParser.js`). A key no parser reads isn't drift that matters, and one the parser treats as optional isn't either. These are expected:
+Not every finding is drift. The fixtures carry some fields only certain works have. Before reporting a path, grep the parser for its key (`src/modules/Parser/Pixiv/IllustParser.ts`, `NovelParser.ts`, `Fanbox/PostParser.ts`, `PixivComic/EpisodeParser.ts`). A key no parser reads isn't drift that matters, and one the parser treats as optional isn't either. These are expected:
 
 - `seriesNavData` is `null` on a work outside a series, so a manga outside one (compared with `illust-manga.json`) or a novel compared with `novel-series.json` shows a `type` finding with `unverified` lines under it.
 - Fanbox's `coverImageUrl` is often `null`; the parser falls back to the first image.

@@ -1,48 +1,29 @@
 import AbstractResource from '../AbstractResource';
+import type { FanboxPostContext } from '@/modules/Parser/Fanbox/PostParser';
 
-class PostResource extends AbstractResource {
-  /**
-   * @type {string}
-   */
+/** The parser's context, and the page's url. */
+export type PostResourceContext = FanboxPostContext & { url: string };
+
+class PostResource extends AbstractResource<PostResourceContext> {
   static __PACK_NAME__ = 'FANBOX_POST';
 
-  /**
-   *
-   * @param {Object} context
-   */
-  constructor(context) {
+  constructor(context: PostResourceContext) {
     super(context);
   }
 
-  /**
-   *
-   * @param {Object} context
-   * @returns {PostResource}
-   */
-  static create(context) {
+  static create(context: PostResourceContext): PostResource {
     return new PostResource(context);
   }
 
-  /**
-   * @returns {string}
-   */
-  getUid() {
+  getUid(): string {
     return 'fanbox_post:' + this.getId();
   }
 
-  /**
-   * @inheritdoc
-   * @returns {string}
-   */
-  getType() {
+  getType(): string {
     return 'fanbox_post';
   }
 
-  /**
-   * @inheritdoc
-   * @returns {string}
-   */
-  packName() {
+  packName(): string {
     return PostResource.__PACK_NAME__;
   }
 }

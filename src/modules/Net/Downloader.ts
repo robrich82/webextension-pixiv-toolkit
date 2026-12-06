@@ -1,58 +1,104 @@
-/** @import Download from '@/modules/Net/Download' */
-import Event from '@/modules/Event';
+import Event, { type Listener } from '@/modules/Event';
 import browser from '../Extension/browser';
+import type { RequestOptions, RequestProgress } from '@/modules/Net/Request';
 
-/**
- * @class
- */
-class Downloader extends Event {
+type Port = chrome.runtime.Port;
+
+export interface DownloadFile {
+  file: string;
+  seq: number;
+  /** Whatever `appendFile` was given, handed back with the file. */
+  args: unknown;
+}
+
+/** What the background's DownloadFileService posts on a `DownloadFile` port. */
+export type DownloadFileMessage =
+  | { event: 'progress'; data: { progress: RequestProgress } }
+  | { event: 'error'; data: { error: string } }
+  /** `data` is the file as a data: URL. */
+  | { event: 'complete'; data: { data: string; mimeType: string | null } }
+  | { event: 'abort'; data?: undefined };
+
+export interface ItemFinishData {
+  blob: Blob | null;
+  data: Blob | null;
+  args: unknown;
+  downloadFilePort: Port;
+  mimeType: string | null;
+}
+
+export interface DownloaderProgress {
+  progress: number;
+  successCount: number;
+  failCount: number;
+}
+
+export type DownloaderEvents = {
+  start: [];
+  progress: [progress: DownloaderProgress];
+  /** A handler may return a promise: a rejection fails the file. */
+  'item-finish': [itemFinishData: ItemFinishData];
+  finish: [];
+  failure: [];
+  'item-error': [error: unknown];
+  pause: [];
+  abort: [];
+};
+
+export interface DownloaderOptions {
+  /** How many files download at once. */
+  processors?: number;
+  requestOptions?: RequestOptions;
+  beforeItemDownload?: (this: Downloader, item: { requestOptions: RequestOptions; downloadFile: DownloadFile }) => void;
+  /** May return a promise; a rejection fails the file. */
+  afterItemDownload?: (
+    this: Downloader,
+    item: { itemFinishData: ItemFinishData; downloadFile: DownloadFile }
+  ) => unknown;
+}
+
+class Downloader extends Event<DownloaderEvents> {
   /**
    * The files whichs need to be downloaded
-   * @type {{file: string, seq: number|string, args: Object}[]}
    */
-  files = [];
+  files: DownloadFile[] = [];
 
   /**
    * The queue of files still to download: a copy of `files` after `reset()`, consumed by `downloadNext()`
-   * @type {{file: string, seq: number|string, args: Object}[]}
    */
-  downloadFiles = [];
+  downloadFiles: DownloadFile[] = [];
 
   /**
    * Files that could not be downloaded or saved, retried by the next `download()`.
-   * @type {{file: string, seq: number|string, args: Object}[]}
    */
-  failedDownloadFiles = [];
+  failedDownloadFiles: DownloadFile[] = [];
 
-  /**
-   * @type {Download[]}
-   */
-  downloadFilePorts = [];
+  downloadFilePorts: Port[] = [];
 
   /**
    * Ports the background has answered on (complete, error or abort), or that closed: nothing left to abort.
-   * @type {WeakSet<Download>}
    */
-  endedFilePorts = new WeakSet();
+  endedFilePorts: WeakSet<Port> = new WeakSet();
 
-  /**
-   * @type {number}
-   */
-  counter = 0;
+  counter: number = 0;
 
-  /**
-   * @type {boolean}
-   */
-  paused = false;
+  paused: boolean = false;
 
-  /**
-   * @constructor
-   * @param {Object} arguments
-   * @param {Number} [arguments.processors=1]
-   * @param {Object} [requestOptions={}]
-   * @param {CallableFunction} [beforeItemDownload]
-   */
-  constructor({ processors = 1, requestOptions = {}, beforeItemDownload = undefined, afterItemDownload = undefined }) {
+  declare processors: number;
+  declare requestOptions: RequestOptions;
+  declare beforeItemDownload: DownloaderOptions['beforeItemDownload'];
+  declare afterItemDownload: DownloaderOptions['afterItemDownload'];
+  declare successCount: number;
+  /** Each file's progress, 0 to 1, by `seq`. */
+  declare progresses: number[];
+  declare asBlob: boolean;
+
+  constructor({
+    processors = 1,
+    requestOptions = {},
+    beforeItemDownload = undefined,
+    afterItemDownload = undefined
+  }: DownloaderOptions) {
     super();
     // Below 1 (or not a number), nothing would ever start.
     this.processors = Math.max(1, Math.floor(Number(processors)) || 1);
@@ -66,13 +112,12 @@ class Downloader extends Event {
 
   /**
    * @override
-   * @param {'start'|'progress'|'item-finish'|'finish'|'failure'|'item-error'|'pause'|'abort'} eventName
    */
-  dispatch(eventName, args) {
+  dispatch<Name extends keyof DownloaderEvents>(eventName: Name, args?: DownloaderEvents[Name]): void {
     super.dispatch(eventName, args);
   }
 
-  removeDownloadFromCollection(downloadFilePort) {
+  removeDownloadFromCollection(downloadFilePort: Port): void {
     const index = this.downloadFilePorts.indexOf(downloadFilePort);
 
     if (index > -1) {
@@ -80,7 +125,7 @@ class Downloader extends Event {
     }
   }
 
-  dispatchProgress() {
+  dispatchProgress(): void {
     this.dispatch('progress', [
       {
         progress:
@@ -91,7 +136,7 @@ class Downloader extends Event {
     ]);
   }
 
-  finishFile() {
+  finishFile(): void {
     this.successCount++;
     this.dispatchProgress();
     this.downloadNext();
@@ -100,9 +145,8 @@ class Downloader extends Event {
   /**
    * Run the `item-finish` handlers and wait for them: a handler that rejects (a save
    * that failed) fails the file, as a failed download does.
-   * @returns {Promise<void>}
    */
-  dispatchItemFinish(itemFinishData) {
+  dispatchItemFinish(itemFinishData: ItemFinishData): Promise<void> {
     const listeners = (this.events['item-finish'] || []).filter(Boolean);
 
     return Promise.all(listeners.map(listener => listener.caller.apply(listener.thisArg, [itemFinishData]))).then(
@@ -113,7 +157,7 @@ class Downloader extends Event {
   /**
    * Set a file aside for the next `download()` to retry, and move on.
    */
-  failFile(downloadFile, error) {
+  failFile(downloadFile: DownloadFile, error: unknown): void {
     this.failedDownloadFiles.push(downloadFile);
     this.progresses[downloadFile.seq] = 0;
 
@@ -126,15 +170,16 @@ class Downloader extends Event {
 
   /**
    * @override
-   * @param {'start'|'progress'|'item-finish'|'finish'|'failure'|'item-error'|'pause'|'abort'} eventName
-   * @param {Function} listener
-   * @param {*} thisArg
    */
-  addListener(eventName, listener, thisArg) {
+  addListener<Name extends keyof DownloaderEvents>(
+    eventName: Name,
+    listener: Listener<DownloaderEvents[Name]>,
+    thisArg?: unknown
+  ): void {
     super.addListener(eventName, listener, thisArg);
   }
 
-  pause() {
+  pause(): void {
     this.paused = true;
 
     // A port in afterItemDownload may already be closed, and posting to it throws.
@@ -143,14 +188,14 @@ class Downloader extends Event {
       .forEach(downloadFilePort => downloadFilePort.postMessage({ action: 'abort' }));
   }
 
-  reset() {
+  reset(): void {
     this.progresses = [];
     this.downloadFiles = this.files.slice();
     this.failedDownloadFiles = [];
     this.successCount = 0;
   }
 
-  download() {
+  download(): void {
     this.paused = false;
 
     if (this.failedDownloadFiles.length > 0) {
@@ -161,7 +206,7 @@ class Downloader extends Event {
     this.downloadNext();
   }
 
-  downloadNext() {
+  downloadNext(): void {
     if (this.paused) {
       // The last file in flight has ended, whether its abort came back or it finished first.
       if (this.downloadFilePorts.length === 0) {
@@ -173,7 +218,7 @@ class Downloader extends Event {
 
     if (this.downloadFiles.length > 0) {
       while (this.downloadFiles.length > 0 && this.downloadFilePorts.length < this.processors) {
-        this.downloadFile(this.downloadFiles.shift());
+        this.downloadFile(this.downloadFiles.shift()!);
       }
     } else if (this.downloadFilePorts.length === 0) {
       // Nothing queued or in flight. Failed files wait for download() to retry them.
@@ -181,7 +226,7 @@ class Downloader extends Event {
     }
   }
 
-  downloadFile(downloadFile) {
+  downloadFile(downloadFile: DownloadFile): void {
     let requestOptions = Object.assign({ method: 'GET' }, this.requestOptions);
 
     if (this.beforeItemDownload && typeof this.beforeItemDownload === 'function') {
@@ -204,7 +249,7 @@ class Downloader extends Event {
       }
     });
 
-    downloadFilePort.onMessage.addListener(message => {
+    downloadFilePort.onMessage.addListener((message: DownloadFileMessage) => {
       if (message.event !== 'progress') {
         // The file has ended (complete, error or abort), so the port has nothing left to carry.
         this.endedFilePorts.add(downloadFilePort);
@@ -212,8 +257,8 @@ class Downloader extends Event {
       }
 
       if (message.event === 'progress') {
-        const { totalLength, loadedLength } = message.data.progress;
-        // totalLength is 0 when the response has no Content-Length
+        // totalLength is null when the response has no Content-Length, and null > 0 is false.
+        const { totalLength, loadedLength } = message.data.progress as { totalLength: number; loadedLength: number };
         this.progresses[downloadFile.seq] = totalLength > 0 ? Math.min(loadedLength / totalLength, 1) : 0;
 
         this.dispatchProgress();
@@ -229,7 +274,7 @@ class Downloader extends Event {
         fetch(data)
           .then(response => response.blob())
           .then(blob => {
-            const itemFinishData = {
+            const itemFinishData: ItemFinishData = {
               blob: this.asBlob ? blob : null,
               data: this.asBlob ? null : blob,
               args: downloadFile.args,
@@ -380,10 +425,9 @@ class Downloader extends Event {
 
   /**
    * Download files
-   * @param {string} file
-   * @param {any} args This param will pass to event handle when file is downloaded
+   * @param args This param will pass to event handle when file is downloaded
    */
-  appendFile(file, args) {
+  appendFile(file: string, args: unknown): void {
     let seq = this.counter;
     this.counter++;
 

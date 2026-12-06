@@ -1,32 +1,39 @@
 import NotImplementedError from '@/errors/NotImplementedError';
+import type { ComicPage } from '@/modules/Parser/PixivComic/EpisodeParser';
+
+/** What every resource's context has: a parser's context, and the page's `url`, which the adapter adds. */
+export interface ResourceContext {
+  url: string;
+  id: string | number;
+  title: string;
+  cover?: string | null;
+  /** Truthy when the work is R-18: pixiv's `xRestrict`, or Fanbox's `hasAdultContent`. */
+  r?: number | boolean;
+  userName?: string;
+  /** The image urls, or Pixiv Comic's scrambled pages; unset for a work without pages. */
+  pages?: string[] | ComicPage[];
+  /** Set when `pages` can't be shown as they are: resolves a page to an image url. */
+  pageResolver?: (page: ComicPage) => Promise<string>;
+  /** Set by unpack(), for Factory to pick the class back out. */
+  __PACK_NAME__?: string;
+}
 
 /**
  * Resource interface
  */
-class AbstractResource {
-  /**
-   * @type {string}
-   */
-  static __PACK_NAME__;
+class AbstractResource<Context extends ResourceContext = ResourceContext> {
+  static __PACK_NAME__: string;
 
-  /**
-   * @type {Object}
-   */
-  context;
+  context: Context;
 
-  /**
-   *
-   * @param {Object} context
-   */
-  constructor(context) {
+  constructor(context: Context) {
     this.context = context;
   }
 
   /**
    * Unpacking instance, using Factory to re-create instance
-   * @returns {Object}
    */
-  unpack() {
+  unpack(): Context {
     let obj = this.context;
     obj.__PACK_NAME__ = this.packName();
     return obj;
@@ -36,88 +43,55 @@ class AbstractResource {
    * Get the resource pack name
    * @throws {NotImplementedError}
    */
-  packName() {
+  packName(): string {
     throw new NotImplementedError();
   }
 
-  /**
-   *
-   * @returns {Object}
-   */
-  getContext() {
+  getContext(): Context {
     return this.context;
   }
 
-  /**
-   * @returns {string}
-   */
-  getUrl() {
+  getUrl(): string {
     return this.context.url;
   }
 
-  /**
-   * @returns {string}
-   */
-  getId() {
+  getId(): Context['id'] {
     return this.context.id;
   }
 
-  /**
-   * @returns {string}
-   */
-  getUid() {
+  getUid(): string {
     throw new NotImplementedError();
   }
 
-  /**
-   * @returns {string}
-   */
-  getTitle() {
+  getTitle(): string {
     return this.context.title;
   }
 
-  /**
-   * @returns {string}
-   */
-  getCover() {
+  getCover(): ResourceContext['cover'] {
     return this.context.cover;
   }
 
-  /**
-   * @returns {string}
-   */
-  getR() {
+  getR(): ResourceContext['r'] {
     return this.context.r;
   }
 
-  /**
-   *
-   * @returns {string}
-   */
-  getUserName() {
+  getUserName(): string {
     return this.context.userName || '';
   }
 
-  /**
-   *
-   * @returns {string}
-   */
-  getType() {
+  getType(): string {
     return '';
   }
 
-  /**
-   * @returns {string[]}
-   */
-  getPages() {
+  getPages(): ResourceContext['pages'] | null {
     return this.context.pages ? this.context.pages : null;
   }
 
-  getPageResolver() {
+  getPageResolver(): ResourceContext['pageResolver'] {
     return this.context.pageResolver;
   }
 
-  getDownloadTaskId() {
+  getDownloadTaskId(): string {
     return this.getUid();
   }
 }

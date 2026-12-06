@@ -1,70 +1,29 @@
 import AbstractResource from '../AbstractResource';
+import type { NovelContext } from '@/modules/Parser/Pixiv/NovelParser';
 
-/**
- * @typedef ContextType
- * @property {string} userName
- * @property {string} userId
- * @property {string} r
- * @property {string} id
- * @property {string} title
- * @property {string} description
- * @property {string} cover
- * @property {string[]} sections
- * @property {string} createDate
- * @property {string} uploadDate
- * @property {string} type
- * @property {number} bookmarkCount
- * @property {number} likeCount
- * @property {number} viewCount
- * @property {string} year
- * @property {string} month
- * @property {string} day
- *
- * @class
- */
-class NovelResource extends AbstractResource {
-  /**
-   * @type {string}
-   */
+/** The parser's context, and the page's url. */
+export type NovelResourceContext = NovelContext & { url: string };
+
+class NovelResource extends AbstractResource<NovelResourceContext> {
   static __PACK_NAME__ = 'NOVEL';
 
-  /**
-   *
-   * @param {ContextType} context
-   */
-  constructor(context) {
+  constructor(context: NovelResourceContext) {
     super(context);
   }
 
-  /**
-   *
-   * @param {ContextType} context
-   * @returns {NovelResource}
-   */
-  static create(context) {
+  static create(context: NovelResourceContext): NovelResource {
     return new NovelResource(context);
   }
 
-  /**
-   * @returns {string}
-   */
-  getUid() {
+  getUid(): string {
     return 'pixiv_novel:' + this.getId();
   }
 
-  /**
-   * @inheritdoc
-   * @returns {string}
-   */
-  getType() {
+  getType(): string {
     return 'pixiv_novel';
   }
 
-  /**
-   * @inheritdoc
-   * @returns {string}
-   */
-  packName() {
+  packName(): string {
     return NovelResource.__PACK_NAME__;
   }
 }

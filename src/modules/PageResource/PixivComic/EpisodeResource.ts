@@ -1,63 +1,29 @@
 import AbstractResource from '../AbstractResource';
+import type { EpisodeContext } from '@/modules/Parser/PixivComic/EpisodeParser';
 
-/**
- * @typedef ContextType
- * @property {string} id
- * @property {string} title
- * @property {string} subTitle
- * @property {string} cover
- * @property {string} numberingTitle
- * @property {string} workId
- * @property {string} workTitle
- * @property {string} type
- * @property {string[]} pages
- * @property {number} totalPages
- *
- * @class
- */
-class EpisodeResource extends AbstractResource {
-  /**
-   * @type {string}
-   */
+/** The parser's context, and the page's url. */
+export type EpisodeResourceContext = EpisodeContext & { url: string };
+
+class EpisodeResource extends AbstractResource<EpisodeResourceContext> {
   static __PACK_NAME__ = 'PIXIV_COMIC_EPISODE';
 
-  /**
-   *
-   * @param {ContextType} context
-   */
-  constructor(context) {
+  constructor(context: EpisodeResourceContext) {
     super(context);
   }
 
-  /**
-   *
-   * @param {ContextType} context
-   * @returns {EpisodeResource}
-   */
-  static create(context) {
+  static create(context: EpisodeResourceContext): EpisodeResource {
     return new EpisodeResource(context);
   }
 
-  /**
-   * @returns {string}
-   */
-  getUid() {
+  getUid(): string {
     return 'pixiv_comic_episode:' + this.getId();
   }
 
-  /**
-   * @inheritdoc
-   * @returns {string}
-   */
-  getType() {
+  getType(): string {
     return 'pixiv_comic_episode';
   }
 
-  /**
-   * @inheritdoc
-   * @returns {string}
-   */
-  packName() {
+  packName(): string {
     return EpisodeResource.__PACK_NAME__;
   }
 }

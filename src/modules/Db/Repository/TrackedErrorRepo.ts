@@ -5,29 +5,17 @@
  * @LastEditTime: 2024-08-11 13:58:22
  * @FilePath: \webextension-pixiv-toolkit\src\modules\Db\Repository\TrackedErrorRepo.js
  */
+import type { TrackedError, TrackedErrorTable } from '@/modules/Db/Db';
 import AbstractRepo from './AbstractRepo';
-/** @import Dexie from 'dexie' */
 
-class TrackedErrorRepo extends AbstractRepo {
-  /**
-   * @type {TrackedErrorRepo}
-   */
-  static instance;
+class TrackedErrorRepo extends AbstractRepo<TrackedError, number, Omit<TrackedError, 'id'>> {
+  static instance?: TrackedErrorRepo;
 
-  /**
-   *
-   * @param {Dexie.Table} table
-   */
-  constructor(table, { max } = { max: 500 }) {
+  constructor(table: TrackedErrorTable, { max }: { max: number } = { max: 500 }) {
     super(table, { max });
   }
 
-  /**
-   *
-   * @param {Dexie.Table} table
-   * @returns {TrackedErrorRepo}
-   */
-  static getDefault(table) {
+  static getDefault(table: TrackedErrorTable): TrackedErrorRepo {
     if (!TrackedErrorRepo.instance) {
       TrackedErrorRepo.instance = new TrackedErrorRepo(table);
     }
@@ -35,17 +23,14 @@ class TrackedErrorRepo extends AbstractRepo {
     return TrackedErrorRepo.instance;
   }
 
-  /**
-   * @inheritdoc
-   */
-  async addItem({ error, created_at }) {
+  async addItem({ error, created_at }: Omit<TrackedError, 'id'>): Promise<void> {
     await super.addItem({ error, created_at });
   }
 
   /**
-   * @returns {Promise<Object[]>} every entry, oldest first
+   * Every entry, oldest first.
    */
-  getItems() {
+  getItems(): Promise<TrackedError[]> {
     return this.table.toArray();
   }
 }
