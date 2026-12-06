@@ -5,9 +5,17 @@
         "helpers:pinGitHubActionDigestsToSemver"
     ],
     "minimumReleaseAge": "1 day",
+    "prConcurrentLimit": 20,
+    "osvVulnerabilityAlerts": true,
     "vulnerabilityAlerts": {
-        "description": "Renovate defaults this to null for security fixes.",
-        "minimumReleaseAge": "1 day"
+        "description": "Renovate defaults minimumReleaseAge to null for security fixes. Security fixes automerge once CI passes, majors included.",
+        "minimumReleaseAge": "1 day",
+        "automerge": true
+    },
+    "lockFileMaintenance": {
+        "description": "Weekly. Renovate's minimumReleaseAge doesn't cover the transitive versions it pulls in; pnpm-workspace.yaml's does.",
+        "enabled": true,
+        "automerge": true
     },
     "customManagers": [
         {
@@ -19,6 +27,23 @@
         }
     ],
     "packageRules": [
+        {
+            "description": "Automerge minor and patch updates of 1.0+ dependencies once CI passes; the renovate-approve app supplies the review the main ruleset requires.",
+            "matchCurrentVersion": "!/^v?0\\./",
+            "matchUpdateTypes": ["minor", "patch"],
+            "automerge": true
+        },
+        {
+            "description": "Below 1.0 a minor can break, but a patch shouldn't.",
+            "matchCurrentVersion": "/^v?0\\./",
+            "matchUpdateTypes": ["patch"],
+            "automerge": true
+        },
+        {
+            "description": "A digest update or a new pin keeps the version it points at.",
+            "matchUpdateTypes": ["digest", "pinDigest"],
+            "automerge": true
+        },
         {
             "description": "pnpm is pinned in both mise.toml and packageManager; bump them in one PR, where the mise manager also relocks mise.lock.",
             "matchDepNames": ["pnpm"],
