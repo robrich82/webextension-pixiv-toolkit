@@ -24,7 +24,7 @@ export default defineConfig({
       // fixture with none has to take `{}`.
       { files: ['e2e/**'], rules: { 'no-empty-pattern': 'off' } },
       // Pixiv Comic's own decrypter, kept as close to its minified source as possible.
-      { files: ['src/modules/Parser/PixivComic/ImageDecrypte.js'], rules: { 'no-unused-expressions': 'off' } }
+      { files: ['src/modules/Parser/PixivComic/ImageDecrypteCore.js'], rules: { 'no-unused-expressions': 'off' } }
     ]
   },
   // Oxfmt; `mise run fmt` writes it, and `mise run lint` fails on a file it would change.
@@ -39,7 +39,7 @@ export default defineConfig({
       '**/*.{json,jsonc,json5,code-workspace,toml,yml,yaml,md,mdx,markdown}',
       'src/statics/lib/**',
       // Kept close to its minified source, as for lint above.
-      'src/modules/Parser/PixivComic/ImageDecrypte.js',
+      'src/modules/Parser/PixivComic/ImageDecrypteCore.js',
       '.agents/**',
       '.cursor/**'
     ]

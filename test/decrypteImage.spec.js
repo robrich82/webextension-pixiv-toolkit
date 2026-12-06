@@ -4,7 +4,8 @@
  * and reads the canvas back. jsdom has no canvas or image decoding, so both are
  * stubbed; ImageDecrypte itself is covered in ImageDecrypte.spec.js.
  */
-import { decrypteImage, ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypte';
+import { decrypteImage } from '../src/modules/Parser/PixivComic/ImageDecrypte';
+import { ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypteCore';
 import { decrypteKey } from '../src/modules/Parser/PixivComic/config';
 
 const page = { width: 8, height: 4, gridsize: 2, key: 'aaaaaaaaaaaaaaaa' };

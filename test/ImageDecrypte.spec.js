@@ -1,4 +1,4 @@
-import { ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypte';
+import { ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypteCore';
 import { decrypteKey } from '../src/modules/Parser/PixivComic/config';
 
 const BYTES_PER_PIXEL = 4;
