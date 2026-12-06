@@ -2,7 +2,7 @@ import { createI18n } from 'vue-i18n';
 import locales from 'locales';
 
 export default class I18n {
-  static i18n(locale, fallback = null) {
+  static i18n(locale?: string | null, fallback: string | null = null) {
     if (locale) {
       locale = locale.replace('-', '_');
     }

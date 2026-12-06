@@ -142,7 +142,7 @@ test('the node carries no size, so it never shows on the page', () => {
   const node = dom.createElement.mock.results[0].value;
 
   expect(dom.createElement).toHaveBeenCalledWith('div');
-  expect(node.style).toMatchObject({ width: 0, height: 0 });
+  expect(node.style).toMatchObject({ width: '0', height: '0' });
 });
 
 test('sets the text as innerText, so markup in it is not parsed', () => {

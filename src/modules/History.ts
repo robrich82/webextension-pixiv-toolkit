@@ -1,38 +1,27 @@
 import Db from '@/modules/Db/Db';
-/** @import HistoryRepo from '@/modules/Db/Repository/HistoryRepo' */
+import type HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { HistoryEntry, HistorySaveItem } from '@/modules/HistoryItem';
 
-/**
- * @class
- */
 class History {
-  /**
-   * @type {Db}
-   */
-  db;
+  db: Db;
 
-  /**
-   * @type {HistoryRepo}
-   */
-  historyRepo;
+  historyRepo: HistoryRepo;
 
-  /**
-   * @constructor
-   */
-  constructor({ max } = { max: 10000 }) {
+  constructor({ max }: { max: number } = { max: 10000 }) {
     this.db = Db.getDb();
     this.historyRepo = this.db.historyRepo();
     this.setMax(max);
   }
 
-  setMax(max) {
+  setMax(max: number): void {
     this.historyRepo.setMax(max);
   }
 
-  async saveItem(data) {
+  async saveItem(data: HistorySaveItem): Promise<void> {
     await this.historyRepo.saveItem(data);
   }
 
-  async deleteItem(uid) {
+  async deleteItem(uid: string): Promise<void> {
     let item = await this.historyRepo.getItem({ uid });
 
     if (item) {
@@ -40,14 +29,11 @@ class History {
     }
   }
 
-  /**
-   * @param {import('@/modules/Db/Repository/HistoryRepo').ItemType[]} items
-   */
-  async importItems(items) {
+  async importItems(items: HistoryEntry[]): Promise<void> {
     await this.historyRepo.importItems(items);
   }
 
-  clear() {
+  clear(): Promise<void> {
     return this.historyRepo.clear();
   }
 }

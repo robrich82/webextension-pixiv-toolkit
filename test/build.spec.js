@@ -129,7 +129,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
   );
 
   it('sets PRESET_BROWSER to the platform', () => {
-    // src/core/global.js sets window.$_browser from it.
+    // src/core/global.ts sets window.$_browser from it.
     const expected = platform === 'firefox' ? 'firefox' : 'default';
 
     expect(read(out, 'content_scripts/app.js')).toMatch(new RegExp(`\\$_browser\\s*=\\s*["'\`]${expected}["'\`]`));

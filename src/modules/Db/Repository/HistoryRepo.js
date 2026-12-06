@@ -32,17 +32,8 @@ function mergeEntries(a, b) {
   return merged;
 }
 
-/**
- * @typedef ItemType
- * @property {string} uid
- * @property {string} title
- * @property {string} cover
- * @property {string} url
- * @property {string} type
- * @property {string} r
- * @property {number} visited_at
- * @property {number} downloaded_at
- */
+/** @typedef {import('@/modules/HistoryItem').HistoryEntry} ItemType */
+/** @typedef {import('@/modules/HistoryItem').HistorySaveItem} SaveItemType */
 class HistoryRepo extends AbstractRepo {
   /**
    * @type {HistoryRepo}
@@ -167,7 +158,7 @@ class HistoryRepo extends AbstractRepo {
 
   /**
    * @inheritdoc
-   * @param {ItemType} item
+   * @param {SaveItemType} item
    */
   async saveItem(item) {
     let data = {

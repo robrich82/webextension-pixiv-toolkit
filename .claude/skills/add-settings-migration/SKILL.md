@@ -9,18 +9,18 @@ description: Add a versioned settings migration under src/background/updates (re
 
 Settings are read raw from `storage.local` everywhere (e.g. `background/Application.js`, `options_page/DownloadsApplication.js`, `content_scripts/Application.js`, `popup_page/main.js`). Nothing merges them with `defaultSettings`.
 
-- **A new setting**: add it to `src/config/default.js`. Fresh installs get it, but existing installs read it as `undefined`. Either fall back where it's read, or add a migration that writes the default when the key is absent.
-- **A removed, renamed, re-typed or re-shaped setting**: needs a migration, because the old value stays in storage until something rewrites it. Delete a renamed or removed key from `default.js` rather than marking it `@deprecated`, or fresh installs will keep writing it.
+- **A new setting**: add it to `src/config/default.ts`. Fresh installs get it, but existing installs read it as `undefined`. Either fall back where it's read, or add a migration that writes the default when the key is absent.
+- **A removed, renamed, re-typed or re-shaped setting**: needs a migration, because the old value stays in storage until something rewrites it. Delete a renamed or removed key from `default.ts` rather than marking it `@deprecated`, or fresh installs will keep writing it.
 
 ## How the migrations run
 
 `Application.onInstalled` (on install or update) writes `defaultSettings` when there is no stored `settings.version`. Otherwise, when the manifest version is above the stored one, it runs every entry of `updates()` keyed above the stored version, in insertion order, then stores the manifest version.
 
-- **Fresh installs are stored at `6.0.0`** (`default.js` `version`), so their first update runs **every** migration keyed above 6.0.0. A migration must be safe on settings that are already in the new shape, or that never had the old key.
+- **Fresh installs are stored at `6.0.0`** (`default.ts` `version`), so their first update runs **every** migration keyed above 6.0.0. A migration must be safe on settings that are already in the new shape, or that never had the old key.
 - **The key is the version the change ships in**: `package.json`'s version (`node -p "require('./package.json').version"`) if it is above the latest release (`gh release list --repo robrich82/webextension-pixiv-toolkit --limit 1`), otherwise the version the next bump will set.
 - **If that version already has a migration, extend it.** The registry is a `Map`, one entry per key.
 - A key above the version that actually ships it reruns on each update until the stored version reaches it. The `release-firefox` skill checks for this.
-- **Settings import doesn't run migrations.** It keeps the stored version, so a value an older backup carries is written in its old shape. A migration that rewrites a value a backup can hold (rather than only removing a key that isn't in `default.js`) needs the matching step in `pickImportableSettings` (`src/options_page/components/options/OtherOptions.vue`), as `repairMangaRenameRule` does for 6.4.7.
+- **Settings import doesn't run migrations.** It keeps the stored version, so a value an older backup carries is written in its old shape. A migration that rewrites a value a backup can hold (rather than only removing a key that isn't in `default.ts`) needs the matching step in `pickImportableSettings` (`src/options_page/components/options/OtherOptions.vue`), as `repairMangaRenameRule` does for 6.4.7.
 
 ## Steps
 

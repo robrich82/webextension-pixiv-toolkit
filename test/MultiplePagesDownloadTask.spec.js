@@ -53,7 +53,7 @@ const buildTask = (pages, settingsOverrides = {}) => {
     selectedIndexes: [],
     pageNumberStartWithOne: 1,
     pageNumberLength: -1,
-    // The real shipped default (src/config/default.js `fanboxPostRenameRule`).
+    // The real shipped default (src/config/default.ts `fanboxPostRenameRule`).
     renameRule: '{id}_{title}/{pageNum}',
     renameImageRule: 'p{pageNum}',
     context: buildContext()

@@ -1,5 +1,5 @@
 const Browser = {
-  getBrowser() {
+  getBrowser(): typeof chrome {
     return window.chrome || chrome || browser;
   }
 };

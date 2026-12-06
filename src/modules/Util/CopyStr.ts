@@ -1,16 +1,16 @@
 class CopyStr {
-  static copy(str) {
-    window.getSelection().removeAllRanges();
+  static copy(str: string): void {
+    window.getSelection()!.removeAllRanges();
 
     let rangeNode = document.createElement('div');
-    rangeNode.style.width = 0;
-    rangeNode.style.height = 0;
+    rangeNode.style.width = '0';
+    rangeNode.style.height = '0';
     rangeNode.innerText = str;
     document.body.appendChild(rangeNode);
 
     let range = document.createRange();
     range.selectNode(rangeNode);
-    window.getSelection().addRange(range);
+    window.getSelection()!.addRange(range);
 
     document.execCommand('copy');
 

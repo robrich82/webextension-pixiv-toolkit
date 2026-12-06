@@ -1,5 +1,6 @@
-export default (...args) => {
-  let parts = [];
+/** Joins path segments with `/`, resolving `.` and `..` and skipping empty ones. */
+export default (...args: (string | null | undefined)[]): string => {
+  let parts: string[] = [];
 
   args.forEach(arg => {
     if (arg === '..' && parts.length > 0) {

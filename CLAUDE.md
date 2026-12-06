@@ -66,11 +66,11 @@ Payloads must survive structured clone. Firefox throws `DataCloneError` on Vue r
 - optional permissions are folded into `permissions`, except `downloads.shelf` (unsupported on Firefox)
 - `version_name` is dropped
 
-Cross-origin fetches (for example Fanbox) are made from the background, not from content scripts. `src/modules/Extension/browser.js` returns whichever `browser`/`chrome` global is available.
+Cross-origin fetches (for example Fanbox) are made from the background, not from content scripts. `src/modules/Extension/browser.ts` returns whichever `browser`/`chrome` global is available.
 
 ### Settings and migrations
 
-Default settings live in `src/config/default.js`, and `SettingService` (one on each side) mirrors `storage.local` through `onChanged`. Renaming, removing or re-shaping a stored setting needs a versioned migration in `src/background/updates/`. The `add-settings-migration` skill has the rules, and a hook points at it after each Edit or Write of `default.js` (not after a shell edit).
+Default settings live in `src/config/default.ts`, and `SettingService` (one on each side) mirrors `storage.local` through `onChanged`. Renaming, removing or re-shaping a stored setting needs a versioned migration in `src/background/updates/`. The `add-settings-migration` skill has the rules, and a hook points at it after each Edit or Write of `default.ts` (not after a shell edit).
 
 `.claude/agents/` holds project reviewers such as `cross-browser-reviewer` and `settings-storage-reviewer`. Add each to a self-review or PR review whose diff touches the areas its description lists.
 

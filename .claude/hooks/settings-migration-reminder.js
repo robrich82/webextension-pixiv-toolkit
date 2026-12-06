@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * PostToolUse hook: after an Edit/Write to src/config/default.js (or .ts), remind Claude
+ * PostToolUse hook: after an Edit/Write to src/config/default.ts (or .js), remind Claude
  * that existing installs may need a settings migration. Never blocks.
  */
 
