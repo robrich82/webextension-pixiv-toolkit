@@ -20,7 +20,7 @@ test('the diagnosis page lists tracked errors without the download manager open'
   firefox = await launch({});
   const { bidi, origin } = firefox;
 
-  // Recorded the way the background's DownloadService records one. The schema is src/modules/Db/Db.js's.
+  // Recorded the way the background's DownloadService records one. The schema is src/modules/Db/Db.ts's.
   const seeder = await bidi.openTab(`${origin}/options_page/index.html`);
   await bidi.evaluate(seeder, async () => {
     const db = new Dexie('PixivToolkitDatabase');

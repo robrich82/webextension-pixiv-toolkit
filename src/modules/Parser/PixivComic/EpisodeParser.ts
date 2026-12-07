@@ -5,67 +5,100 @@ import { decrypteImage } from './ImageDecrypte';
 import Download from '@/modules/Net/Download';
 import { encrypteHashKey } from './config';
 
-/**
- * @class
- */
-class EpisodeParser {
+/** A page of `read_v4`: scrambled in `gridsize` blocks, in an order `key` seeds. */
+export interface ComicPage {
+  url: string;
+  width: number;
+  height: number;
+  gridsize: number;
+  key: string;
+}
+
+/** `read_v4`'s `data`: only what standardContext reads. */
+export interface EpisodeData {
+  reading_episode: {
+    id: number;
+    title: string;
+    sub_title: string;
+    thumbnail_image_url: string;
+    numbering_title: string;
+    work_id: number;
+    work_title: string;
+    pages: ComicPage[];
+  };
+}
+
+/** An episode, as parseContext() leaves it. */
+export interface EpisodeContext {
+  id: number;
+  title: string;
+  subTitle: string;
+  cover: string;
+  numberingTitle: string;
+  workId: number;
+  workTitle: string;
+  pages: ComicPage[];
+  totalPages: number;
   /**
-   * @type {string} yek
+   * Fetches and decrypts a page, to an object URL, for the download selector's previews. Absent in the
+   * download manager: the context reaches it through JSON.
    */
+  pageResolver?: (page: ComicPage) => Promise<string>;
+  /** The page the episode was parsed from. */
+  targetUrl: string;
+}
+
+/** The context while parsing: only the url's `id`, a string, until the episode is back. */
+type ParsingContext = Partial<Omit<EpisodeContext, 'id'>> & { id?: number | string };
+
+class EpisodeParser {
   yek = encrypteHashKey;
 
   /**
-   * @type {string} Target page url
+   * Target page url
    */
-  url;
+  url: string;
 
   /**
-   * @type {Object} Target context data
+   * Target context data
    */
-  context;
+  context: ParsingContext;
+
+  request?: Request;
 
   /**
-   * @type {Request}
+   * @param url Target page url
    */
-  request;
-
-  /**
-   * @constructor
-   * @param {string} url Target page url
-   */
-  constructor(url) {
+  constructor(url: string) {
     this.url = url;
     this.context = {};
   }
 
   /**
    * Create a parser instance
-   * @param {string} url Target page url
-   * @returns {EpisodeParser}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): EpisodeParser {
     return new EpisodeParser(url);
   }
 
   /**
    * Set url which need to be parsed. Call this method will reset property
    * context
-   * @param {string} url
    */
-  setUrl(url) {
+  setUrl(url: string): void {
     this.url = url;
     this.context = {};
   }
 
   /**
-   * Get illust's context data
-   * @returns {Object}
+   * Get the episode's context data: complete once parserContext() has resolved.
    */
-  getContext() {
-    return this.context;
+  getContext(): EpisodeContext {
+    return this.context as EpisodeContext;
   }
 
-  parseUrl(url) {
+  parseUrl(url: string): void {
     let regexes = [/https:\/\/comic\.pixiv\.net\/viewer\/stories\/(\d+)/];
 
     for (let regex of regexes) {
@@ -80,22 +113,15 @@ class EpisodeParser {
     throw new RuntimeError(`Can't parse the episode id out. url: ${this.url}`);
   }
 
-  /**
-   *
-   * @param {string} id
-   * @returns {string}
-   */
-  buildContextUrl(id) {
+  buildContextUrl(id: number | string): string {
     return `https://comic.pixiv.net/api/app/episodes/${id}/read_v4`;
   }
 
   /**
    * Make context standard
-   * @param {object} context
-   * @returns {{ pages: { url: string, height: number, width: number, gridsize: number, key: string } }}
    */
-  standardContext(context) {
-    let sContext = {
+  standardContext(context: EpisodeData): Omit<EpisodeContext, 'pageResolver' | 'targetUrl'> {
+    let sContext: Omit<EpisodeContext, 'pageResolver' | 'targetUrl' | 'totalPages'> & { totalPages?: number } = {
       id: context.reading_episode.id,
       title: context.reading_episode.title,
       subTitle: context.reading_episode.sub_title,
@@ -108,14 +134,13 @@ class EpisodeParser {
 
     sContext.totalPages = sContext.pages.length;
 
-    return sContext;
+    return sContext as Omit<EpisodeContext, 'pageResolver' | 'targetUrl'>;
   }
 
   /**
    * Load episode context
-   * @return {Promise.<string,Error>}
    */
-  async parserContext() {
+  async parserContext(): Promise<void> {
     this.parseUrl(this.url);
 
     let clientTime = moment().format('YYYY-MM-DDTHH:mm:ssZ');
@@ -127,8 +152,8 @@ class EpisodeParser {
       .map(i => i.toString(16).padStart(2, '0'))
       .join('');
 
-    return new Promise((resolve, reject) => {
-      this.request = new Request(this.buildContextUrl(this.context.id), {
+    return new Promise<void>((resolve, reject) => {
+      this.request = new Request(this.buildContextUrl(this.context.id!), {
         method: 'GET',
         credentials: 'include',
         headers: {
@@ -141,7 +166,7 @@ class EpisodeParser {
 
       this.request.addListener('onload', data => {
         let textDecoder = new TextDecoder();
-        let json = JSON.parse(textDecoder.decode(data));
+        let json: { data?: EpisodeData } = JSON.parse(textDecoder.decode(data));
 
         if (json && json.data) {
           this.context = this.standardContext(json.data);
@@ -153,7 +178,7 @@ class EpisodeParser {
            * images
            */
           this.context.pageResolver = page => {
-            return new Promise((resolve, reject) => {
+            return new Promise<string>((resolve, reject) => {
               const download = new Download(page.url, {
                 method: 'GET',
                 headers: {
@@ -162,7 +187,7 @@ class EpisodeParser {
               });
 
               download.addListener('onfinish', data => {
-                decrypteImage(page, data).then(resolve, reject);
+                decrypteImage(page, data as Blob).then(resolve, reject);
               });
               download.addListener('onerror', reject);
 
@@ -192,7 +217,7 @@ class EpisodeParser {
   /**
    * Abort request
    */
-  abort() {
+  abort(): void {
     if (this.request) {
       this.request.abort();
     }

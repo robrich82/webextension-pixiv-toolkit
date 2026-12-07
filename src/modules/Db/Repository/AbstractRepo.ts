@@ -1,33 +1,20 @@
-/** @import Dexie from 'dexie' */
+import type { IndexableType, Table } from 'dexie';
 
-class AbstractRepo {
-  /**
-   * @type {number}
-   */
-  max;
+class AbstractRepo<T, TKey extends IndexableType, TInsert = T> {
+  max: number;
 
-  /**
-   * @type {Dexie.Table}
-   */
-  table;
+  table: Table<T, TKey, TInsert>;
 
-  constructor(table, { max }) {
+  constructor(table: Table<T, TKey, TInsert>, { max }: { max: number }) {
     this.table = table;
     this.max = max;
   }
 
-  /**
-   *
-   * @param {number} max
-   */
-  setMax(max) {
+  setMax(max: number): void {
     this.max = max;
   }
 
-  /**
-   * @param {Object} data
-   */
-  async addItem(data) {
+  async addItem(data: TInsert): Promise<void> {
     // One transaction, so a failed add keeps the rows it trimmed and
     // concurrent adds can't overshoot the cap.
     await this.table.db.transaction('rw', this.table, async () => {
@@ -42,21 +29,15 @@ class AbstractRepo {
     });
   }
 
-  /**
-   * @param {Object} equals
-   */
-  async getItem(equals) {
+  async getItem(equals: { [key: string]: IndexableType }): Promise<T | undefined> {
     return await this.table.get(equals);
   }
 
-  /**
-   * @param {string} id
-   */
-  deleteItem(id) {
+  deleteItem(id: TKey): Promise<number> {
     return this.table.where('id').equals(id).delete();
   }
 
-  clear() {
+  clear(): Promise<void> {
     return this.table.clear();
   }
 }

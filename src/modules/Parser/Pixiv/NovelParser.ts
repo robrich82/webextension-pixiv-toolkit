@@ -1,68 +1,106 @@
 import { RuntimeError } from '@/errors';
 import DateFormatter from '@/modules/Util/DateFormatter';
 import Request from '@/modules/Net/Request';
+import type { PixivResponse } from '@/modules/Parser/Pixiv/PixivResponse';
 
-/**
- * @class
- */
+/** `/ajax/novel/<id>`: only what standardContext reads. */
+export interface NovelBody {
+  id: string;
+  title: string;
+  description: string;
+  userId: string;
+  userName: string;
+  coverUrl: string;
+  createDate: string;
+  uploadDate: string;
+  /** 0, or 1 (R-18) or 2 (R-18G). */
+  xRestrict: number;
+  /** The text, with `[newpage]` between pages. */
+  content: string;
+  bookmarkCount: number;
+  likeCount: number;
+  viewCount: number;
+  /** `null` for a novel outside a series. */
+  seriesNavData?: { seriesId: string; title: string; order: number } | null;
+}
+
+/** A novel, as parseContext() leaves it. */
+export interface NovelContext {
+  userName: string;
+  userId: string;
+  r: number;
+  id: string;
+  title: string;
+  description: string;
+  coverUrl: string;
+  cover: string;
+  /** Each page's text, its line breaks as `<br />`. */
+  sections: string[];
+  createDate: string;
+  uploadDate: string;
+  type: 'Novel';
+  bookmarkCount: number;
+  likeCount: number;
+  viewCount: number;
+  year: string;
+  month: string;
+  day: string;
+  /** Set for a novel in a series. */
+  seriesId?: string;
+  seriesTitle?: string;
+  seriesOrder?: number;
+}
+
 class NovelParser {
   /**
-   * @type {string} Target page url
+   * Target page url
    */
-  url;
+  url: string;
 
   /**
-   * @type {Object} Target context data
+   * Target context data: only `id` until the request is back.
    */
-  context;
+  context: Partial<NovelContext>;
+
+  request?: Request;
 
   /**
-   * @type {Request}
+   * @param url Target page url
    */
-  request;
-
-  /**
-   * @constructor
-   * @param {string} url Target page url
-   */
-  constructor(url) {
+  constructor(url: string) {
     this.url = url;
     this.context = {};
   }
 
   /**
    * Create a parser instance
-   * @param {string} url Target page url
-   * @returns {NovelParser}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): NovelParser {
     return new NovelParser(url);
   }
 
   /**
    * Set url which need to be parsed. Call this method will reset property
    * context
-   * @param {string} url
    */
-  setUrl(url) {
+  setUrl(url: string): void {
     this.url = url;
     this.context = {};
   }
 
   /**
-   * Get illust's context data
-   * @returns {Object}
+   * Get the novel's context data: complete once parseContext() has resolved.
    */
-  getContext() {
-    return this.context;
+  getContext(): NovelContext {
+    return this.context as NovelContext;
   }
 
   /**
    * Parse the novel id out from the url string
-   * @returns {string}
    * @throws {RuntimeError}
    */
-  parseUrl(url) {
+  parseUrl(url: string): void {
     let regexes = [/novel\/show\.php\?id=(\d+)/];
 
     for (let regex of regexes) {
@@ -79,10 +117,8 @@ class NovelParser {
 
   /**
    * Make context standard
-   * @param {object} context
-   * @returns {object}
    */
-  standardContext(context) {
+  standardContext(context: NovelBody): NovelContext {
     let dateFormatter = DateFormatter.getDefault(context.createDate);
 
     let sectionContents = context.content.split(/[\r\n|\r|\n]\[newpage\][\r\n|\r\n]/i);
@@ -92,7 +128,7 @@ class NovelParser {
       return newContent;
     });
 
-    let sContext = {
+    let sContext: NovelContext = {
       userName: context.userName,
       userId: context.userId,
       r: context.xRestrict,
@@ -128,29 +164,26 @@ class NovelParser {
 
   /**
    * Build the url which will represet novel's context data
-   * @param {string} id
-   * @returns {string}
    */
-  buildContextUrl(id) {
+  buildContextUrl(id: string): string {
     return `https://www.pixiv.net/ajax/novel/${id}`;
   }
 
   /**
    * Parse novel context data
-   * @returns {Promise.<any,Error>}
    */
-  parseContext() {
+  parseContext(): Promise<void> {
     this.parseUrl(this.url);
 
-    return new Promise((resolve, reject) => {
-      this.request = new Request(this.buildContextUrl(this.context.id), { method: 'GET' });
+    return new Promise<void>((resolve, reject) => {
+      this.request = new Request(this.buildContextUrl(this.context.id!), { method: 'GET' });
 
       this.request.addListener('onload', data => {
         let textDecoder = new TextDecoder();
-        let json = JSON.parse(textDecoder.decode(data));
+        let json: PixivResponse<NovelBody> = JSON.parse(textDecoder.decode(data));
 
         if (json && json.body) {
-          this.context = this.standardContext(json.body);
+          this.context = this.standardContext(json.body as NovelBody);
 
           resolve();
         } else {
@@ -169,7 +202,7 @@ class NovelParser {
   /**
    * Abort request
    */
-  abort() {
+  abort(): void {
     if (this.request) {
       this.request.abort();
     }

@@ -1,18 +1,23 @@
-/** @import Dexie from 'dexie' */
+import type { Collection } from 'dexie';
+import type { HistoryTable, StoredHistoryEntry } from '@/modules/Db/Db';
+import type { HistoryEntry, HistorySaveItem } from '@/modules/HistoryItem';
 import AbstractRepo from './AbstractRepo';
+
+/** An entry, with its database id once it has one. */
+type Entry = HistoryEntry & { id?: number };
 
 /**
  * One entry from two records of the same work: the later visit's details
  * where it has them, and the later of each timestamp. Keeps the stored
  * record's `id`.
  */
-function mergeEntries(a, b) {
+function mergeEntries(a: Entry, b: Entry): Entry {
   let [older, newer] = (b.visited_at || 0) >= (a.visited_at || 0) ? [a, b] : [b, a];
-  let merged = Object.assign({}, older, { id: a.id ?? b.id });
+  let merged: Entry = Object.assign({}, older, { id: a.id ?? b.id });
 
-  Object.keys(newer).forEach(key => {
+  (Object.keys(newer) as (keyof Entry)[]).forEach(key => {
     if (newer[key] !== undefined && newer[key] !== '') {
-      merged[key] = newer[key];
+      (merged as Record<keyof Entry, unknown>)[key] = newer[key];
     }
   });
   let downloaded_at = Math.max(a.downloaded_at || 0, b.downloaded_at || 0);
@@ -32,29 +37,14 @@ function mergeEntries(a, b) {
   return merged;
 }
 
-/** @typedef {import('@/modules/HistoryItem').HistoryEntry} ItemType */
-/** @typedef {import('@/modules/HistoryItem').HistorySaveItem} SaveItemType */
-class HistoryRepo extends AbstractRepo {
-  /**
-   * @type {HistoryRepo}
-   */
-  static instance;
+class HistoryRepo extends AbstractRepo<StoredHistoryEntry, number, HistoryEntry> {
+  static instance?: HistoryRepo;
 
-  /**
-   *
-   * @param {Dexie.Table} table
-   * @param {{ max: number }} param1
-   */
-  constructor(table, { max } = { max: 10000 }) {
+  constructor(table: HistoryTable, { max }: { max: number } = { max: 10000 }) {
     super(table, { max });
   }
 
-  /**
-   *
-   * @param {Dexie.Table} table
-   * @returns {HistoryRepo}
-   */
-  static getDefault(table) {
+  static getDefault(table: HistoryTable): HistoryRepo {
     if (!HistoryRepo.instance) {
       HistoryRepo.instance = new HistoryRepo(table);
     }
@@ -65,19 +55,16 @@ class HistoryRepo extends AbstractRepo {
   /**
    * Newest visit first. Insertion order would list a revisited or imported
    * entry by when it was stored, not when it was visited.
-   *
-   * @returns {Dexie.Collection}
    */
-  byLatestVisit() {
+  byLatestVisit(): Collection<StoredHistoryEntry, number, HistoryEntry> {
     return this.table.orderBy('visited_at').reverse();
   }
 
-  /**
-   * @param {Dexie.Collection} collection
-   * @param {number} page
-   * @param {number} count
-   */
-  async paginate(collection, page, count) {
+  async paginate(
+    collection: Collection<StoredHistoryEntry, number, HistoryEntry>,
+    page: number,
+    count: number
+  ): Promise<StoredHistoryEntry[]> {
     let offset = (page - 1) * count;
 
     if (offset > 0) {
@@ -87,13 +74,21 @@ class HistoryRepo extends AbstractRepo {
     return await collection.limit(count).toArray();
   }
 
-  async getItems({ page, count = 20 }) {
+  async getItems({ page, count = 20 }: { page: number; count?: number }): Promise<StoredHistoryEntry[]> {
     return await this.paginate(this.byLatestVisit(), page, count);
   }
 
-  async searchItems({ query, page, count = 20 }) {
+  async searchItems({
+    query,
+    page,
+    count = 20
+  }: {
+    query: string;
+    page: number;
+    count?: number;
+  }): Promise<StoredHistoryEntry[]> {
     let collection = this.byLatestVisit().filter(item => {
-      return item.title.indexOf(query) > -1 || (item.userName && item.userName.indexOf(query) > -1);
+      return (item.title.indexOf(query) > -1 || (item.userName && item.userName.indexOf(query) > -1)) as boolean;
     });
 
     return await this.paginate(collection, page, count);
@@ -101,10 +96,8 @@ class HistoryRepo extends AbstractRepo {
 
   /**
    * Adds, then drops the least recently visited entries over the cap.
-   *
-   * @param {Object} data
    */
-  async addItem(data) {
+  async addItem(data: HistoryEntry): Promise<void> {
     await this.table.add(data);
     await this.trim();
   }
@@ -113,17 +106,15 @@ class HistoryRepo extends AbstractRepo {
    * Deletes everything after the newest `max` rather than counting an excess,
    * so two trims racing each other can't both delete the same overflow.
    */
-  async trim() {
+  async trim(): Promise<void> {
     await this.byLatestVisit().offset(this.max).delete();
   }
 
   /**
    * Every entry, newest visit first, without the database id, in the shape
    * importItems reads back.
-   *
-   * @returns {Promise<ItemType[]>}
    */
-  async exportItems() {
+  async exportItems(): Promise<HistoryEntry[]> {
     return (await this.byLatestVisit().toArray()).map(({ id, ...item }) => item);
   }
 
@@ -131,11 +122,9 @@ class HistoryRepo extends AbstractRepo {
    * Writes already-converted entries in one transaction. An entry whose work
    * is already stored, or that appears twice, is merged rather than
    * duplicated (`uid` is unique). Trims to the cap afterwards.
-   *
-   * @param {ItemType[]} items
    */
-  async importItems(items) {
-    let byUid = new Map();
+  async importItems(items: HistoryEntry[]): Promise<void> {
+    let byUid = new Map<string, Entry>();
 
     items.forEach(item => {
       let seen = byUid.get(item.uid);
@@ -148,7 +137,7 @@ class HistoryRepo extends AbstractRepo {
         .anyOf([...byUid.keys()])
         .toArray();
 
-      stored.forEach(entry => byUid.set(entry.uid, mergeEntries(entry, byUid.get(entry.uid))));
+      stored.forEach(entry => byUid.set(entry.uid, mergeEntries(entry, byUid.get(entry.uid)!)));
 
       await this.table.bulkPut([...byUid.values()]);
     });
@@ -156,12 +145,8 @@ class HistoryRepo extends AbstractRepo {
     await this.trim();
   }
 
-  /**
-   * @inheritdoc
-   * @param {SaveItemType} item
-   */
-  async saveItem(item) {
-    let data = {
+  async saveItem(item: HistorySaveItem): Promise<void> {
+    let data: Omit<HistoryEntry, 'visited_at'> & { visited_at?: number } = {
       uid: item.uid,
       title: item.title,
       url: item.url,
@@ -186,7 +171,7 @@ class HistoryRepo extends AbstractRepo {
         data.visited_at = data.downloaded_at;
       }
 
-      await this.addItem(data);
+      await this.addItem(data as HistoryEntry);
     } else {
       await this.table.update(foundItem.id, data);
     }

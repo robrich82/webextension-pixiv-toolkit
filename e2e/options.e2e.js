@@ -62,7 +62,7 @@ test('the diagnosis page lists tracked errors without the download manager open'
   const errors = collectErrors(context);
   const seeder = await context.newPage();
   await seeder.goto(`chrome-extension://${extensionId}/options_page/index.html`);
-  // Recorded the way the background's DownloadService records one. The schema is src/modules/Db/Db.js's.
+  // Recorded the way the background's DownloadService records one. The schema is src/modules/Db/Db.ts's.
   await seeder.evaluate(async () => {
     const db = new Dexie('PixivToolkitDatabase');
     db.version(1).stores({
