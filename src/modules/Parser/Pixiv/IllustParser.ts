@@ -404,6 +404,10 @@ class IllustParser {
         resolve();
       });
 
+      this.request.addListener('onerror', error => {
+        reject(error);
+      });
+
       this.request.send();
     });
   }
