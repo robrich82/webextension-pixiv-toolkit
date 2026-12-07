@@ -48,7 +48,7 @@ class DownloadService extends AbstractService {
 
       if (this.cachedDownloadIdFilenameMap.has(downloadItem.url)) {
         filenameSuggestion.filename = this.cachedDownloadIdFilenameMap.get(downloadItem.url);
-        delete this.cachedDownloadIdFilenameMap.delete(downloadItem.url);
+        this.cachedDownloadIdFilenameMap.delete(downloadItem.url);
       } else {
         filenameSuggestion.filename = downloadItem.filename;
       }

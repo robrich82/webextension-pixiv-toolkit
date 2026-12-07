@@ -33,8 +33,8 @@ class Bootstrap {
         return;
       }
 
-      browser.runtime[event].addListener(function () {
-        const handlerResult = bindableInstance[event].apply(bindableInstance, arguments);
+      browser.runtime[event].addListener(function (...args) {
+        const handlerResult = bindableInstance[event].apply(bindableInstance, args);
 
         /**
          * Only keep the message channel open when the handler actually
