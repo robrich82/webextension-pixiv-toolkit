@@ -142,7 +142,7 @@ function targets(out) {
       name: 'background',
       globals: {},
       outDir: path.join(out, 'background'),
-      build: iife(fromRoot('src/background/Bootstrap.js'), 'background.js')
+      build: iife(fromRoot('src/background/Bootstrap.ts'), 'background.js')
     },
     {
       name: 'content script',
