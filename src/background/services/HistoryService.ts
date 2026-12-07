@@ -1,36 +1,23 @@
 import History from '@/modules/History';
 import Db from '@/modules/Db/Db';
-import { toHistoryItem } from '@/modules/HistoryItem';
+import { toHistoryItem, type HistoryEntry, type HistorySaveItem } from '@/modules/HistoryItem';
 import AbstractService from './AbstractService';
 
 /**
  * @class History service
  */
 class HistoryService extends AbstractService {
-  /**
-   * @type {HistoryService}
-   */
-  static instance;
+  static instance: HistoryService | undefined;
 
-  /**
-   * @type {History}
-   */
-  history;
+  history: History;
 
-  /**
-   * @constructor
-   */
   constructor() {
     super();
 
     this.history = new History();
   }
 
-  /**
-   *
-   * @returns {HistoryService}
-   */
-  static getService() {
+  static getService(): HistoryService {
     if (!HistoryService.instance) {
       HistoryService.instance = new HistoryService();
     }
@@ -41,13 +28,13 @@ class HistoryService extends AbstractService {
   /**
    * The settings page stores the raw field value, so this can be a string.
    */
-  applyMaxHistoryItems() {
+  applyMaxHistoryItems(): void {
     let max = Number(this.application.settings.maxHistoryItems);
 
     this.history.setMax(Number.isInteger(max) && max > 0 ? max : 10000);
   }
 
-  async saveItem(data) {
+  async saveItem(data: HistorySaveItem): Promise<void> {
     this.applyMaxHistoryItems();
 
     if (this.application.settings.notSaveNSFWWorkInHistory) {
@@ -59,7 +46,7 @@ class HistoryService extends AbstractService {
     }
   }
 
-  async itemVisit(data) {
+  async itemVisit(data: HistorySaveItem): Promise<void> {
     // Unset means the default, on.
     if (data.visited_at && this.application.settings.enableSaveVisitHistory !== false) {
       await this.saveItem(data);
@@ -69,17 +56,17 @@ class HistoryService extends AbstractService {
   /**
    * Only 0 ("Disable") stops recording; 2 ("Show in work only") once just hid a download-history menu entry removed in 6.0.0.
    */
-  downloadHistoryDisabled() {
+  downloadHistoryDisabled(): boolean {
     return this.application.settings.enableSaveDownloadHistory === 0;
   }
 
-  async itemDownload(data) {
+  async itemDownload(data: HistorySaveItem): Promise<void> {
     if (data.downloaded_at && !this.downloadHistoryDisabled()) {
       await this.saveItem(data);
     }
   }
 
-  deleteItem(data) {
+  deleteItem(data: { uid?: string }): Promise<void> | undefined {
     if (data.uid) {
       return this.history.deleteItem(data.uid);
     }
@@ -91,12 +78,12 @@ class HistoryService extends AbstractService {
    * notSaveNSFWWorkInHistory on: that setting is about recording visits, and
    * an import is the user's own choice.
    *
-   * @param {{ items: Array }} param0
-   * @returns {Promise<{ imported: number, skipped: number }>}
+   * @param param0 `items` can be anything a file held; what isn't an array imports nothing.
    */
-  async importItems({ items }) {
-    let list = Array.isArray(items) ? items : [];
-    let valid = list.map(toHistoryItem).filter(Boolean);
+  async importItems({ items }: { items: unknown }): Promise<{ imported: number; skipped: number }> {
+    let list: unknown[] = Array.isArray(items) ? items : [];
+    // filter(Boolean) drops the nulls, which its type doesn't say.
+    let valid = list.map(toHistoryItem).filter(Boolean) as HistoryEntry[];
 
     if (valid.length > 0) {
       this.applyMaxHistoryItems();
@@ -106,13 +93,14 @@ class HistoryService extends AbstractService {
     return { imported: valid.length, skipped: list.length - valid.length };
   }
 
-  async clear() {
+  async clear(): Promise<true> {
     await this.history.clear();
 
     return true;
   }
 
-  async checkIfDownloaded({ uid }) {
+  /** @returns When the work was downloaded, in Unix seconds, or 0 when it wasn't or download history is off. */
+  async checkIfDownloaded({ uid }: { uid: string }): Promise<number> {
     if (this.downloadHistoryDisabled()) {
       return 0;
     }

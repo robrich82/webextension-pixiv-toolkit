@@ -1,7 +1,9 @@
-class AbstractService {
-  application;
+import type Application from '../Application';
 
-  setApplication(application) {
+class AbstractService {
+  application!: Application;
+
+  setApplication(application: Application): void {
     this.application = application;
   }
 }

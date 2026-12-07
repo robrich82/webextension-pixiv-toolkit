@@ -5,13 +5,16 @@ export type Settings = typeof defaultSettings;
 
 /**
  * The settings `storage.local` holds. Any key can be missing: an install from
- * before it was added lacks it until a migration writes it.
+ * before it was added lacks it until a migration writes it. A re-typed key can
+ * hold its older type until its migration runs.
  */
 export type StoredSettings = Omit<Partial<Settings>, 'maxHistoryItems' | 'downloadRelativeLocation'> & {
   /** The settings page stores the field's raw value, a string: coerce it with `Number()`. */
   maxHistoryItems?: number | string;
   /** `null` on an install upgraded from 5.x that never set one (5.x's default). */
   downloadRelativeLocation?: string | null;
+  /** The download manager tab the background last opened. Not a setting, and not in the defaults. */
+  _download_manager_tab?: { tabId?: number; windowId?: number };
 };
 
 /** The running Application's settings, or `fallback` outside the pages that have one. */

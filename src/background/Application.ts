@@ -7,26 +7,28 @@ import updates from './updates';
 import versionCompare from '@/modules/Util/versionCompare';
 import AbstractPortService from './services/AbstractPortService';
 import { hasHostPermissions } from '@/modules/Extension/hostPermissions';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type AbstractService from './services/AbstractService';
+import type { ServiceMap, ServiceName } from './services';
+
+/** A message for the background: `action` is `'service:method'`, and `args`, with the `sender`, is the method's parameter. */
+interface IncomingMessage {
+  to?: unknown;
+  action?: string;
+  args?: Record<string, unknown>;
+}
 
 class Application {
-  /**
-   * @type {Application}
-   */
-  static instance;
+  static instance: Application | undefined;
 
-  /**
-   * @type {Map<string, any>}
-   */
-  serviceContainer;
+  serviceContainer: Map<string, AbstractService>;
 
-  /**
-   * @type {object} Application settings
-   */
-  settings;
+  /** Application settings: the defaults until `onBeforeBoot` reads storage, then storage as `SettingService` mirrors it. */
+  settings: StoredSettings;
 
-  /**
-   * @constructor
-   */
+  /** Settles once `onBeforeBoot` has read the stored settings; unset until it runs. */
+  declare settingsLoaded?: Promise<void>;
+
   constructor() {
     if (Application.instance) {
       throw new RuntimeError("There's already a application instance.");
@@ -38,9 +40,8 @@ class Application {
 
   /**
    * Get application instance
-   * @returns {Application}
    */
-  static app() {
+  static app(): Application {
     if (!Application.instance) {
       throw new RuntimeError("There isn't application instance, Application::createApp need to be called first.");
     }
@@ -50,30 +51,30 @@ class Application {
 
   /**
    * Create application instance
-   * @returns {Application}
    */
-  static createApp() {
+  static createApp(): Application {
     return (Application.instance = new Application());
   }
 
+  /** Get a service by its lower-case name. */
+  getService<Name extends ServiceName>(serviceName: Name): ServiceMap[Name];
   /**
-   * Get specified service
-   * @param {string} serviceName
-   * @returns {any}
+   * A name from a message or a port, typed `AbstractService`. Its first letter can be either case:
+   * `ServiceProvider` capitalizes it. Throws a RuntimeError when there's no such service.
    */
-  getService(serviceName) {
+  getService(serviceName: string): AbstractService;
+  getService(serviceName: string): AbstractService {
     if (this.serviceContainer.has(serviceName)) {
-      return this.serviceContainer.get(serviceName);
+      return this.serviceContainer.get(serviceName)!;
     }
 
     this.serviceContainer.set(serviceName, ServiceProvider.createService(serviceName, this));
 
-    return this.serviceContainer.get(serviceName);
+    return this.serviceContainer.get(serviceName)!;
   }
 
-  async onBeforeBoot() {
+  async onBeforeBoot(): Promise<void> {
     /**
-     * @type {import('./services/SettingService').default}
      * The application's settings will be maintanced in SettingService.
      */
     let settingService = this.getService('setting');
@@ -94,14 +95,13 @@ class Application {
     this.getService('Download');
   }
 
-  onBooted() {}
+  onBooted(): void {}
 
   /**
    * Fired when a connection is made from either an extension process or a
    * content script (by runtime.connect).
-   * @param {object} port
    */
-  onConnect(port) {
+  onConnect(port: chrome.runtime.Port): void {
     if (port.name && port.name.indexOf(':') < 0) {
       let portService = this.getService(port.name);
 
@@ -116,13 +116,20 @@ class Application {
   /**
    * Fired when the extension is first installed, when the extension is updated
    * to a new version, and when Chrome is updated to a new version.
-   * @param {string} [id]
-   * @param {string} [previousVersion]
-   * @param {string} reason [install, update, chrome_update, shared_module_updated]
    */
-  async onInstalled({ id = undefined, previousVersion = undefined, reason }) {
+  async onInstalled({
+    id = undefined,
+    previousVersion = undefined,
+    reason
+  }: {
+    id?: string;
+    previousVersion?: string;
+    // Firefox's `browser_update` stands in for Chrome's `chrome_update`.
+    reason: `${chrome.runtime.OnInstalledReason}` | 'browser_update';
+  }): Promise<void> {
     if (reason === 'install' || reason === 'update') {
       let settings = await this.getService('setting').getSettings();
+      // Read only once the first branch has ruled out an unset version, hence the `!`s below.
       let previousVersion = settings.version;
       let installVersion = browser.runtime.getManifest().version;
 
@@ -134,11 +141,11 @@ class Application {
 
         browser.action.setBadgeText({ text: 'NEW' });
         browser.action.setBadgeBackgroundColor({ color: '#FF0000' });
-      } else if (versionCompare(installVersion, previousVersion) > 0) {
+      } else if (versionCompare(installVersion, previousVersion!) > 0) {
         /**
          * Update
          */
-        let updater = new Updater(installVersion, previousVersion, updates());
+        let updater = new Updater(installVersion, previousVersion!, updates());
         await updater.update();
 
         /**
@@ -164,9 +171,12 @@ class Application {
    * Fired when a message is sent from either an extension process or a content
    * script. Note that the handler only handle the message which has `to` property
    * and the property value is `ws`
-   * @param {{ to: string, action: string, args: any }} message
    */
-  onMessage(message, sender, sendResponse) {
+  onMessage(
+    message: IncomingMessage,
+    sender: chrome.runtime.MessageSender,
+    sendResponse: (response?: unknown) => void
+  ): true | undefined {
     /**
      * Handling incoming message which needs call service method, if the sender
      * need a response, the method of service need return a valid that isn't
@@ -177,11 +187,12 @@ class Application {
         // Bootstrap doesn't await onBeforeBoot, and the message that wakes the worker arrives before the stored settings replace the defaults.
         await this.settingsLoaded;
 
-        let [serviceName, methodName] = message.action.split(':');
+        // Checked above; the closure doesn't keep the narrowing.
+        let [serviceName, methodName] = message.action!.split(':');
 
         let service = this.getService(serviceName);
 
-        let params = { sender };
+        let params: Record<string, unknown> = { sender };
 
         if (message.args) {
           for (let name in message.args) {
@@ -189,7 +200,11 @@ class Application {
           }
         }
 
-        let result = await service[methodName].call(service, params);
+        // Whatever method the action names: when it isn't one, the call throws and the catch below answers.
+        let result = await (service as unknown as Record<string, (params: object) => unknown>)[methodName].call(
+          service,
+          params
+        );
 
         sendResponse(result);
       })().catch(error => {
@@ -219,10 +234,8 @@ class Application {
    * restart to happen. If the app does nothing, a restart will be enforced
    * after a 24-hour grace period has passed. Currently, this event is only
    * fired for Chrome OS kiosk apps.
-   *
-   * @param {string} reason [app_update,os_update,periodic]
    */
-  onRestartRequired(reason) {
+  onRestartRequired(reason: `${chrome.runtime.OnRestartRequiredReason}`): void {
     //
   }
 
@@ -231,7 +244,7 @@ class Application {
    * This event is not fired when an incognito profile is started, even if this
    * extension is operating in 'split' incognito mode.
    */
-  onStartup() {
+  onStartup(): void {
     //
   }
 
@@ -243,14 +256,14 @@ class Application {
    * unloaded the onSuspendCanceled event will be sent and the page won't be
    * unloaded.
    */
-  onSuspend() {
+  onSuspend(): void {
     //
   }
 
   /**
    * Sent after onSuspend to indicate that the app won't be unloaded after all.
    */
-  onSuspendCanceled() {
+  onSuspendCanceled(): void {
     //
   }
 
@@ -265,9 +278,8 @@ class Application {
    * restarts. If no handlers are listening for this event, and your extension has
    * a persistent background page, it behaves as if chrome.runtime.reload() is called
    * in response to this event.
-   * @param {string} version version
    */
-  onUpdateAvailable(version) {
+  onUpdateAvailable(details: chrome.runtime.UpdateAvailableDetails): void {
     //
   }
 }
@@ -276,8 +288,7 @@ export default Application;
 
 /**
  * Export application helper function
- * @returns {Application}
  */
-export function app() {
+export function app(): Application {
   return Application.app();
 }

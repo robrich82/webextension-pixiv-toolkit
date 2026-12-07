@@ -1,5 +1,6 @@
 import browser from '@/modules/Extension/browser';
 import AbstractService from './AbstractService';
+import type { FanboxPostInfoResponse } from '@/modules/Parser/Fanbox/PostParser';
 
 const API_ORIGIN = 'https://api.fanbox.cc';
 
@@ -12,9 +13,8 @@ const CLEARANCE_RULE_ID = 544;
 
 /**
  * Append `cf_clearance=<value>` to the background's own requests to the api.
- * @param {string} value
  */
-const clearanceRule = value => ({
+const clearanceRule = (value: string): chrome.declarativeNetRequest.Rule => ({
   id: CLEARANCE_RULE_ID,
   action: {
     type: 'modifyHeaders',
@@ -47,34 +47,26 @@ const clearanceRule = value => ({
  * partitioned `cf_clearance`, which `withClearance()` adds (#544).
  */
 class FanboxService extends AbstractService {
-  /**
-   * @type {FanboxService}
-   */
-  static instance;
+  static instance: FanboxService | undefined;
 
   /**
    * Requests in flight that asked for the clearance rule; the last one out removes it.
-   * @type {number}
    */
   clearanceUsers = 0;
 
   /**
    * The clearance the rule appends: null for no rule, undefined until an update
    * succeeds, since a worker that stopped mid-request can have left one.
-   * @type {string|null|undefined}
    */
-  ruleClearance = undefined;
+  ruleClearance: string | null | undefined = undefined;
 
   /** The rule updates, chained so they apply, and set `ruleClearance`, in the order they were asked for. */
-  ruleUpdates = Promise.resolve();
+  ruleUpdates: Promise<void> = Promise.resolve();
 
   /** Whether a failed lookup was warned about: it usually fails the same way every time, and a non-ok response's error repeats the reason. */
   lookupFailureLogged = false;
 
-  /**
-   * @returns {FanboxService}
-   */
-  static getService() {
+  static getService(): FanboxService {
     if (!FanboxService.instance) {
       FanboxService.instance = new FanboxService();
     }
@@ -84,10 +76,9 @@ class FanboxService extends AbstractService {
 
   /**
    * The `cf_clearance` Cloudflare gave the browser on fanbox.cc, if any.
-   * @returns {Promise<string|undefined>}
    * @throws When the browser can't look up partitioned cookies
    */
-  async partitionedClearance() {
+  async partitionedClearance(): Promise<string | undefined> {
     let cookies = await browser.cookies.getAll({ url: API_ORIGIN, name: CLEARANCE_COOKIE, partitionKey: {} });
 
     return cookies.find(cookie => cookie.partitionKey?.topLevelSite === CLEARANCE_SITE)?.value;
@@ -97,10 +88,8 @@ class FanboxService extends AbstractService {
    * Replace the clearance rule with one for `clearance`, or remove it, after the
    * updates already asked for. The update is atomic, so a failure leaves the
    * previous rule, if any, in place, and `ruleClearance` as it was; it's logged, not thrown.
-   * @param {string} [clearance]
-   * @returns {Promise<void>}
    */
-  setClearanceRule(clearance) {
+  setClearanceRule(clearance: string | undefined): Promise<void> {
     this.ruleUpdates = this.ruleUpdates.then(async () => {
       try {
         await browser.declarativeNetRequest.updateSessionRules({
@@ -120,18 +109,17 @@ class FanboxService extends AbstractService {
   /**
    * Run `request`, with the fanbox.cc clearance appended to the background's api
    * requests when there is one, so a user Cloudflare challenges isn't answered with 403.
-   * @param {() => Promise<Response>} request
-   * @returns {Promise<{ response: Response, clearance: string }>} `clearance`: what the request carried, or why not, for an error message
+   * @returns `clearance`: what the request carried, or why not, for an error message
    */
-  async withClearance(request) {
-    let clearance;
+  async withClearance(request: () => Promise<Response>): Promise<{ response: Response; clearance: string }> {
+    let clearance: string | undefined;
     let lookup = `no fanbox.cc-partitioned ${CLEARANCE_COOKIE} found`;
 
     try {
       clearance = await this.partitionedClearance();
     } catch (error) {
       // Chrome before 119, Firefox with first-party isolation, or any other lookup failure: go without, as before #544.
-      lookup = `fanbox.cc-partitioned ${CLEARANCE_COOKIE} unreadable: ${error?.message || error}`;
+      lookup = `fanbox.cc-partitioned ${CLEARANCE_COOKIE} unreadable: ${(error as Error | undefined)?.message || error}`;
 
       if (!this.lookupFailureLogged) {
         this.lookupFailureLogged = true;
@@ -168,11 +156,10 @@ class FanboxService extends AbstractService {
   /**
    * What a request about to go out carries, from the rule in place now rather than
    * from what it asked for: a failed update leaves the previous rule.
-   * @param {string} [clearance] The request's own clearance
-   * @param {string} lookup Why it has none; unused when it has one
-   * @returns {string}
+   * @param clearance The request's own clearance
+   * @param lookup Why it has none; unused when it has one
    */
-  clearanceState(clearance, lookup) {
+  clearanceState(clearance: string | undefined, lookup: string): string {
     let rule = this.ruleClearance;
 
     if (clearance && rule === clearance) {
@@ -190,10 +177,9 @@ class FanboxService extends AbstractService {
 
   /**
    * Fetch a post's context data from the Fanbox api.
-   * @param {{ postId: string }} param0
-   * @returns {Promise<object>} The parsed api response, or an `{ error }` object
+   * @returns The parsed api response, or an `{ error }` object
    */
-  async postInfo({ postId }) {
+  async postInfo({ postId }: { postId: string }): Promise<FanboxPostInfoResponse> {
     try {
       let { response, clearance } = await this.withClearance(() =>
         fetch(`${API_ORIGIN}/post.info?postId=${postId}`, {
@@ -215,7 +201,8 @@ class FanboxService extends AbstractService {
 
       return await response.json();
     } catch (error) {
-      return { error: error.message || String(error) };
+      // fetch's or json()'s rejection, an Error.
+      return { error: (error as Error).message || String(error) };
     }
   }
 }

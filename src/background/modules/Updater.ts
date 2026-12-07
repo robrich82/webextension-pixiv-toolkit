@@ -1,28 +1,16 @@
 import versionCompare from '@/modules/Util/versionCompare';
 
+/** Each settings migration, by the version it brings settings up to. */
+export type Updates = Map<string, () => Promise<void>>;
+
 class Updater {
-  /**
-   * @type {string}
-   */
-  currentVersion;
+  currentVersion: string;
 
-  /**
-   * @type {string}
-   */
-  previousVersion;
+  previousVersion: string;
 
-  /**
-   * @type {Map<string,Function>}
-   */
-  updates;
+  updates: Updates;
 
-  /**
-   *
-   * @param {string} currentVersion
-   * @param {string} previousVersion
-   * @param {Map<string,Function>} updates
-   */
-  constructor(currentVersion, previousVersion, updates) {
+  constructor(currentVersion: string, previousVersion: string, updates: Updates) {
     this.currentVersion = currentVersion;
     this.previousVersion = previousVersion;
     this.updates = updates;
@@ -34,7 +22,7 @@ class Updater {
    * storage, so a later one must see what an earlier one wrote, and the
    * caller stamps the new version once this resolves.
    */
-  async update() {
+  async update(): Promise<void> {
     for (let [version, update] of this.updates) {
       if (versionCompare(this.previousVersion, version) < 0) {
         await update();

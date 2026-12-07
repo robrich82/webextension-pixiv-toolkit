@@ -130,7 +130,7 @@ class Application {
 
       /**
        * Tells DownloadsBootstrap.bindEvents to keep the message channel open
-       * for the async sendResponse() above. See background/Application.js
+       * for the async sendResponse() above. See background/Application.ts
        * for why this must not happen unconditionally.
        */
       return true;

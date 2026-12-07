@@ -2,26 +2,16 @@ import browser from '@/modules/Extension/browser';
 import AbstractService from './AbstractService';
 
 /**
- * @class History service
+ * @class Tab service
  */
 class TabService extends AbstractService {
-  /**
-   * @type {TabService}
-   */
-  static instance;
+  static instance: TabService | undefined;
 
-  /**
-   * @constructor
-   */
   constructor() {
     super();
   }
 
-  /**
-   *
-   * @returns {TabService}
-   */
-  static getService() {
+  static getService(): TabService {
     if (!TabService.instance) {
       TabService.instance = new TabService();
     }
@@ -29,7 +19,7 @@ class TabService extends AbstractService {
     return TabService.instance;
   }
 
-  async openTab(args) {
+  async openTab(args: { url: string }): Promise<chrome.tabs.Tab> {
     return await browser.tabs.create({
       url: args.url,
       active: false

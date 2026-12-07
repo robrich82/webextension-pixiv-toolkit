@@ -17,7 +17,7 @@ Run these from the **main checkout**, not a worktree. Releases are cut from `mai
 2. **The version has been bumped.** Releases are a `chore/release-X.Y.Z` PR, merged before releasing, that changes `package.json` `version` and adds the release's user-facing entries to every `src/statics/HISTORY_<locale>` (see CLAUDE.md, "Settings and migrations"). Compare it with the latest release:
    `node -p "require('./package.json').version"` and `gh release list --repo robrich82/webextension-pixiv-toolkit --limit 1`
    If the version is not higher than the latest release, stop: the bump PR comes first, through `/release-bump`.
-3. **Settings migrations are covered.** Every key in `src/background/updates/index.js` must be `<=` the new version (see `add-settings-migration`).
+3. **Settings migrations are covered.** Every key in `src/background/updates/index.ts` must be `<=` the new version (see `add-settings-migration`).
 4. **CI is green on `main`.** Run `gh run list --repo robrich82/webextension-pixiv-toolkit --branch main --limit 1`. If you want to double-check locally, run `mise run test`.
 5. **Credentials.** `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` must be set in the user's shell. Check only that they are set (`[ -n "$WEB_EXT_API_KEY" ]`). Never print them or pass them as arguments. `gh auth status` must show access to the fork.
 6. **VPN.** Ask whether ProtonVPN is on. It makes the TLS resets against addons.mozilla.org worse, and a reset after AMO has the version stops the script (see below). Offer to wait while it's turned off.

@@ -9,7 +9,7 @@ import { app } from '../Application';
  * the user's settings. Removing it is safe precisely because it is unread —
  * there is no behaviour to preserve, only a stale value to clear out.
  */
-export default async () => {
+export default async (): Promise<void> => {
   await app().getService('setting').removeSettings('downloadMode');
 
   console.log(`update patched, target: 6.4.3`);

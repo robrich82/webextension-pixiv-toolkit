@@ -7,7 +7,7 @@ description: Add a versioned settings migration under src/background/updates (re
 
 ## When one is needed
 
-Settings are read raw from `storage.local` everywhere (e.g. `background/Application.js`, `options_page/DownloadsApplication.js`, `content_scripts/Application.js`, `popup_page/main.js`). Nothing merges them with `defaultSettings`.
+Settings are read raw from `storage.local` everywhere (e.g. `background/Application.ts`, `options_page/DownloadsApplication.js`, `content_scripts/Application.js`, `popup_page/main.js`). Nothing merges them with `defaultSettings`.
 
 - **A new setting**: add it to `src/config/default.ts`. Fresh installs get it, but existing installs read it as `undefined`. Either fall back where it's read, or add a migration that writes the default when the key is absent.
 - **A removed, renamed, re-typed or re-shaped setting**: needs a migration, because the old value stays in storage until something rewrites it. Delete a renamed or removed key from `default.ts` rather than marking it `@deprecated`, or fresh installs will keep writing it.
@@ -24,8 +24,8 @@ Settings are read raw from `storage.local` everywhere (e.g. `background/Applicat
 
 ## Steps
 
-1. Create `src/background/updates/updateX_Y_Z.js` from `template.js` in this skill folder. Use `app().getService('setting')`: `getSetting(keys)`, `getSettings()`, `updateSettings(obj)`, `removeSettings(keys)`. To drop a key use `removeSettings`; writing `undefined` over it leaves the key in storage.
-2. Register it in `src/background/updates/index.js` (the import and `updates.set('X.Y.Z', updateX_Y_Z)`) **in ascending version order**. `test/updates.spec.js` asserts that order.
+1. Create `src/background/updates/updateX_Y_Z.ts` from `template.js` in this skill folder, adding its types. Use `app().getService('setting')`: `getSetting(keys)`, `getSettings()`, `updateSettings(obj)`, `removeSettings(keys)`. To drop a key use `removeSettings`; writing `undefined` over it leaves the key in storage. A key not in `StoredSettings` (`src/modules/GlobalSettings.ts`) reads as `unknown`: narrow it to the type of the setting it is written to (the template's `'string'` is a placeholder for that type). A re-typed key reads as its new type though storage can still hold the old one, so assign it to `unknown` and narrow that.
+2. Register it in `src/background/updates/index.ts` (the import and `updates.set('X.Y.Z', updateX_Y_Z)`) **in ascending version order**. `test/updates.spec.js` asserts that order.
 3. Write `test/updateX_Y_Z.spec.js` from `spec.template.js`. Cover:
    - the transformation itself;
    - every other setting being left alone;

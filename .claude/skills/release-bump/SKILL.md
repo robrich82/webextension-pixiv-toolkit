@@ -27,8 +27,8 @@ For each merged PR, read its title and, where the title doesn't say what a user 
 `Updater` runs every migration keyed above the stored version, and the update then stores the release's version. So:
 
 - The version must be above the latest release.
-- It must be at least the highest key in `src/background/updates/index.js`. A key above the release reruns on every update until a release reaches it. If a key is above the version you'd otherwise pick, use the key, unless that forces a bigger bump than the changes call for: then stop and ask the user about that migration.
-- Every key added since the last release (`git diff <latest-tag>..origin/main -- src/background/updates/index.js`) must be above that release, or users already on it never run the migration. If one isn't, stop and say which.
+- It must be at least the highest key in `src/background/updates/index.ts`. A key above the release reruns on every update until a release reaches it. If a key is above the version you'd otherwise pick, use the key, unless that forces a bigger bump than the changes call for: then stop and ask the user about that migration.
+- Every key added since the last release (`git diff <latest-tag>..origin/main -- src/background/updates/index.ts`) must be above that release, or users already on it never run the migration. If one isn't, stop and say which.
 - A key between the last release and the new version is fine. Leave it as it is.
 - Suggest a patch bump for fixes only, and a minor bump when something new or user-visible changed. If an argument was given, check it against these rules instead.
 

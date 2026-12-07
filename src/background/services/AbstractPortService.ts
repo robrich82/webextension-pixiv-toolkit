@@ -1,20 +1,27 @@
 import { RuntimeError } from '@/errors';
 import AbstractService from './AbstractService';
 
+export type Port = chrome.runtime.Port;
+
+/** A message from a port, as `onMessage` gets it: what was posted, or `{}` for a falsy message, with the port it came on. */
+export type PortMessage = object & { port: Port };
+
 /**
  * @class
  */
 class AbstractPortService extends AbstractService {
-  /**
-   * @type {Map<Object,Object>}
-   */
-  ports = new Map();
+  ports: Map<Port, Port> = new Map();
+
+  /** Optional: each message from one of the ports. */
+  onMessage?(message: PortMessage): void;
+
+  /** Optional: a port that closed, before it's forgotten. */
+  onDisconnect?(port: Port): void;
 
   /**
    * Append to port to collection and start listen events
-   * @param {Object} port
    */
-  appendPort(port) {
+  appendPort(port: Port): void {
     if (!this.ports.has(port)) {
       this.ports.set(port, port);
     }
@@ -23,7 +30,8 @@ class AbstractPortService extends AbstractService {
      * Listen port `onMessage` event and pass the arguments to service's
      * `onMessage` method if there is one.
      */
-    port.onMessage.addListener((message, port) => {
+    // Not `unknown`: with this spelling, replacing a falsy message with `{}` narrows null away.
+    port.onMessage.addListener((message: {} | null | undefined, port: Port) => {
       if (!message) {
         message = {};
       }
@@ -51,9 +59,8 @@ class AbstractPortService extends AbstractService {
 
   /**
    * Boradcast message to every ports
-   * @param {any} message
    */
-  boradcast(message) {
+  boradcast(message: unknown): void {
     this.ports.forEach(port => {
       port.postMessage(message);
     });

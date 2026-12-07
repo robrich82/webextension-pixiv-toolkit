@@ -3,7 +3,7 @@
  * @Date: 2024-08-11 11:09:14
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-09-22 13:13:08
- * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadService.js
+ * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadService.ts
  */
 import browser from '@/modules/Extension/browser';
 import AbstractService from './AbstractService';
@@ -13,21 +13,22 @@ import moment from 'moment';
 import FileSystem from '@/options_page/modules/FileSystem';
 
 class DownloadService extends AbstractService {
-  static instance;
+  static instance: DownloadService | undefined;
+
+  /** Prevent listen the event multiple times */
+  declare static onDeterminingFilenameListenered: boolean;
 
   openingDownloadManager = false;
 
-  /**
-   * @type {Map<string, string>}
-   */
-  cachedDownloadIdFilenameMap = new Map();
+  /** The filename to suggest for each download, by URL. */
+  cachedDownloadIdFilenameMap: Map<string, string> = new Map();
 
   constructor() {
     super();
     this.listenOnDeterminingFilename();
   }
 
-  listenOnDeterminingFilename() {
+  listenOnDeterminingFilename(): void {
     if (DownloadService.onDeterminingFilenameListenered === true) return;
 
     /**
@@ -42,12 +43,14 @@ class DownloadService extends AbstractService {
     }
 
     browser.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
+      // The filename is set on either branch below.
       const filenameSuggestion = {
         conflictAction: 'uniquify'
-      };
+      } as chrome.downloads.FilenameSuggestion;
 
       if (this.cachedDownloadIdFilenameMap.has(downloadItem.url)) {
-        filenameSuggestion.filename = this.cachedDownloadIdFilenameMap.get(downloadItem.url);
+        // has() just said so.
+        filenameSuggestion.filename = this.cachedDownloadIdFilenameMap.get(downloadItem.url)!;
         this.cachedDownloadIdFilenameMap.delete(downloadItem.url);
       } else {
         filenameSuggestion.filename = downloadItem.filename;
@@ -59,7 +62,7 @@ class DownloadService extends AbstractService {
     DownloadService.onDeterminingFilenameListenered = true;
   }
 
-  static getService() {
+  static getService(): DownloadService {
     if (!DownloadService.instance) {
       DownloadService.instance = new DownloadService();
     }
@@ -67,7 +70,7 @@ class DownloadService extends AbstractService {
     return DownloadService.instance;
   }
 
-  async getDownloadManagerTab() {
+  async getDownloadManagerTab(): Promise<chrome.tabs.Tab | undefined> {
     const setting = await SettingService.getService().getSetting('_download_manager_tab');
 
     if (
@@ -87,10 +90,7 @@ class DownloadService extends AbstractService {
     }
   }
 
-  /**
-   * @returns {Promise<boolean>}
-   */
-  async checkDownloadManagerReady() {
+  async checkDownloadManagerReady(): Promise<boolean> {
     const response = await browser.runtime.sendMessage({
       to: 'op',
       action: 'download:checkReady'
@@ -102,11 +102,8 @@ class DownloadService extends AbstractService {
   /**
    * A manager tab that is still booting has no listener, so the check rejects
    * instead of answering false; keep asking until it answers or time runs out.
-   * @param {number} [timeout]
-   * @param {number} [interval]
-   * @returns {Promise<boolean>}
    */
-  async waitForDownloadManagerReady(timeout = 15000, interval = 200) {
+  async waitForDownloadManagerReady(timeout = 15000, interval = 200): Promise<boolean> {
     const deadline = Date.now() + timeout;
 
     while (!(await this.checkDownloadManagerReady().catch(() => false))) {
@@ -120,7 +117,8 @@ class DownloadService extends AbstractService {
     return true;
   }
 
-  async ensureDownloadManagerOpen() {
+  /** @returns Whether the manager answered in time; undefined when the tab couldn't be opened. */
+  async ensureDownloadManagerOpen(): Promise<boolean | undefined> {
     const tab = await this.getDownloadManagerTab();
 
     if (tab || this.openingDownloadManager) {
@@ -150,20 +148,18 @@ class DownloadService extends AbstractService {
     }
   }
 
-  cacheDownloadIdFilename(url, filename) {
+  cacheDownloadIdFilename(url: string, filename: string): void {
     this.cachedDownloadIdFilenameMap.set(url, filename);
   }
 
-  async saveFile({ url, filename }) {
+  /** @returns The download id */
+  async saveFile({ url, filename }: { url: string; filename: string }): Promise<number> {
     this.cacheDownloadIdFilename(url, filename);
     const downloadId = await FileSystem.getDefault().saveFile({ url, filename });
     return downloadId;
   }
 }
 
-/**
- * @type {boolean} Prevent listen the event multiple times
- */
 DownloadService.onDeterminingFilenameListenered = false;
 
 export default DownloadService;

@@ -10,7 +10,8 @@ export default async () => {
   let settingService = app().getService('setting');
   let { oldKey, newKey } = await settingService.getSetting(['oldKey', 'newKey']);
 
-  if (oldKey !== undefined && newKey === undefined) {
+  // oldKey reads as unknown once it has left the defaults: narrow it to the type newKey holds.
+  if (typeof oldKey === 'string' && newKey === undefined) {
     await settingService.updateSettings({ newKey: oldKey });
   }
 

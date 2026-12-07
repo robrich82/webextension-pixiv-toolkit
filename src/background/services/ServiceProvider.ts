@@ -1,20 +1,23 @@
 import services from '@/background/services';
 import { RuntimeError } from '@/errors';
+import type Application from '../Application';
+import type AbstractService from './AbstractService';
+
+/** A service class: a singleton when it has `getService()`, otherwise a new one each time. */
+type ServiceClass = (new () => AbstractService) & { getService?: () => AbstractService };
+
+// Looked up by a name from a message or a port, so any string.
+const registry: Partial<Record<string, ServiceClass>> = services;
 
 class ServiceProvider {
-  /**
-   *
-   * @param {string} serviceName
-   * @returns
-   */
-  static createService(serviceName, application) {
+  static createService(serviceName: string, application: Application): AbstractService {
     let serviceClass = serviceName.charAt(0).toUpperCase() + serviceName.substring(1) + 'Service';
 
-    if (services[serviceClass]) {
+    if (registry[serviceClass]) {
       let service =
-        typeof services[serviceClass].getService === 'function'
-          ? services[serviceClass].getService()
-          : new services[serviceClass]();
+        typeof registry[serviceClass].getService === 'function'
+          ? registry[serviceClass].getService()
+          : new registry[serviceClass]();
 
       service.setApplication(application);
 
