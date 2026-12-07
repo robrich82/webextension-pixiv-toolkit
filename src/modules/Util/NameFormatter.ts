@@ -72,7 +72,8 @@ class NameFormatter {
       }
     };
 
-    let meta = metas[key];
+    // Own keys only: `{constructor}` would otherwise find Object.prototype's.
+    let meta = Object.hasOwn(metas, key) ? metas[key] : undefined;
 
     if (meta) {
       for (let key of meta.possibleKeys) {

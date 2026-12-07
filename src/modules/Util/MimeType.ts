@@ -34,7 +34,8 @@ class MimeType {
     }
 
     for (let i = 0, l = parts.length; i < l; i++) {
-      if (MimeType.types[parts[i]]) {
+      // Own keys only: a part like "constructor" would otherwise find Object.prototype's.
+      if (Object.hasOwn(MimeType.types, parts[i])) {
         return MimeType.types[parts[i]];
       }
     }
