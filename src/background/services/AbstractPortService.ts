@@ -1,4 +1,4 @@
-import { Runtime } from '@/modules/Browser';
+import { RuntimeError } from '@/errors';
 import AbstractService from './AbstractService';
 
 /**
@@ -29,7 +29,7 @@ class AbstractPortService extends AbstractService {
       }
 
       if (typeof message !== 'object') {
-        throw new Runtime('The message type must be object');
+        throw new RuntimeError('The message type must be object');
       }
 
       if (this.onMessage && typeof this.onMessage === 'function') {
