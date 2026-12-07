@@ -281,7 +281,7 @@ class IllustParser {
         let json: PixivResponse<IllustBody> = JSON.parse(textDecoder.decode(data));
 
         if (json && json.body) {
-          this.context = this.standardContext(json.body);
+          this.context = this.standardContext(json.body as IllustBody);
 
           resolve();
         }
@@ -307,7 +307,7 @@ class IllustParser {
         let json: PixivResponse<IllustBody> = JSON.parse(textDecoder.decode(data));
 
         if (json && json.body) {
-          this.context = this.standardContext(json.body);
+          this.context = this.standardContext(json.body as IllustBody);
 
           resolve();
         }

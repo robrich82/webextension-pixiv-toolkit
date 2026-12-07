@@ -3,7 +3,7 @@
  * @Date: 2024-07-31 18:51:11
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-07-31 23:34:36
- * @FilePath: \webextension-pixiv-toolkit\src\modules\Parser\PixivComic\ImageDecrypte.js
+ * @FilePath: \webextension-pixiv-toolkit\src\modules\Parser\PixivComic\ImageDecrypte.ts
  */
 import { decrypteKey } from './config';
 import { ImageDecrypte } from './ImageDecrypteCore';
@@ -24,7 +24,7 @@ export const decrypteImage: DecrypteImage = async (
   return new Promise<string & Blob>((resolve, reject) => {
     // One canvas per call: a shared one gets resized by a concurrent call mid-decrypt.
     const canvas = document.createElement('canvas');
-    const c2d = canvas.getContext('2d');
+    const c2d = canvas.getContext('2d')!;
     canvas.width = page.width;
     canvas.height = page.height;
 
@@ -33,8 +33,8 @@ export const decrypteImage: DecrypteImage = async (
     image.onload = async () => {
       URL.revokeObjectURL(imageUrl);
       try {
-        c2d!.drawImage(image, 0, 0);
-        const imageData = c2d!.getImageData(0, 0, canvas.width, canvas.height);
+        c2d.drawImage(image, 0, 0);
+        const imageData = c2d.getImageData(0, 0, canvas.width, canvas.height);
         const decryptedImageData = await ImageDecrypte(
           imageData.data,
           4,
@@ -47,7 +47,7 @@ export const decrypteImage: DecrypteImage = async (
           true
         );
         const realImageData = new ImageData(decryptedImageData, page.width, page.height);
-        c2d!.putImageData(realImageData, 0, 0);
+        c2d.putImageData(realImageData, 0, 0);
         canvas.toBlob(blob => {
           if (!blob) {
             reject(new Error("Couldn't encode the decrypted image"));

@@ -20,7 +20,7 @@ export interface NovelBody {
   bookmarkCount: number;
   likeCount: number;
   viewCount: number;
-  /** Absent for a novel outside a series. */
+  /** `null` for a novel outside a series. */
   seriesNavData?: { seriesId: string; title: string; order: number } | null;
 }
 
@@ -183,7 +183,7 @@ class NovelParser {
         let json: PixivResponse<NovelBody> = JSON.parse(textDecoder.decode(data));
 
         if (json && json.body) {
-          this.context = this.standardContext(json.body);
+          this.context = this.standardContext(json.body as NovelBody);
 
           resolve();
         } else {

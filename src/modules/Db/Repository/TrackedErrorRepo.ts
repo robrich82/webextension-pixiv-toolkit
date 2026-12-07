@@ -3,7 +3,7 @@
  * @Date: 2024-08-01 01:14:07
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-08-11 13:58:22
- * @FilePath: \webextension-pixiv-toolkit\src\modules\Db\Repository\TrackedErrorRepo.js
+ * @FilePath: \webextension-pixiv-toolkit\src\modules\Db\Repository\TrackedErrorRepo.ts
  */
 import type { TrackedError, TrackedErrorTable } from '@/modules/Db/Db';
 import AbstractRepo from './AbstractRepo';

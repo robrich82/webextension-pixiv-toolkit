@@ -54,7 +54,6 @@ class IllustResource extends AbstractResource<IllustResourceContext> {
   }
 
   /**
-   *
    * @param convertType Required for an ugoira
    */
   getDownloadTaskId(convertType?: 'apng' | 'gif' | 'mp4' | 'webm' | 'mkv' | 'mov' | 'zip'): string {

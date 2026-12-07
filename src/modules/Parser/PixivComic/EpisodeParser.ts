@@ -40,7 +40,8 @@ export interface EpisodeContext {
   pages: ComicPage[];
   totalPages: number;
   /** Fetches and decrypts a page, to an object URL, for the download selector's previews. */
-  pageResolver: (page: ComicPage) => Promise<string>;
+  /** Absent in the download manager: the context reaches it through JSON. */
+  pageResolver?: (page: ComicPage) => Promise<string>;
   /** The page the episode was parsed from. */
   targetUrl: string;
 }

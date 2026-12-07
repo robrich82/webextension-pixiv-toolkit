@@ -53,10 +53,6 @@ class Request<
     }
   }
 
-  /**
-   * @inheritdoc
-   * @override
-   */
   addListener<Name extends keyof Events>(eventName: Name, listener: Listener<Events[Name]>, thisArg?: unknown): void {
     super.addListener(eventName, listener, thisArg);
   }

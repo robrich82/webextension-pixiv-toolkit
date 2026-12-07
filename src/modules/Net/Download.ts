@@ -15,9 +15,6 @@ class Download extends Request<DownloadEvents> {
     this.asBlob = true;
   }
 
-  /**
-   * @override
-   */
   addListener<Name extends keyof DownloadEvents>(
     eventName: Name,
     listener: Listener<DownloadEvents[Name]>,

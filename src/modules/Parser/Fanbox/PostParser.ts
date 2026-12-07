@@ -27,13 +27,13 @@ export interface FanboxImageBody {
 export interface FanboxPost {
   id: string;
   title: string;
-  /** `article` or `image`; any other type has no images this parser knows how to find. */
+  /** `article` or `image`; findImages() throws on any other type. */
   type: string;
   publishedDatetime: string;
   coverImageUrl: string | null;
   hasAdultContent: boolean;
   user: { userId: string; name: string };
-  /** `null` when the session can't see the post. */
+  /** `null` when the session can't see the post; `isRestricted` is then true. */
   body: FanboxArticleBody | FanboxImageBody | null;
   isRestricted?: boolean;
 }
@@ -84,7 +84,7 @@ class PostParser {
   /**
    * Whether the parse has been aborted
    */
-  aborted: boolean = false;
+  aborted = false;
 
   /**
    * @param url Target page url
@@ -151,7 +151,7 @@ class PostParser {
     if (context.type === this.ARTICLE_TYPE) {
       (context.body as FanboxArticleBody).blocks.forEach(item => {
         if (item.type === 'image' && (context.body as FanboxArticleBody).imageMap[item.imageId!]) {
-          images.push((context.body as FanboxArticleBody).imageMap[item.imageId!]!.originalUrl);
+          images.push((context.body as FanboxArticleBody).imageMap[item.imageId!].originalUrl);
         }
       });
     } else if (context.type === this.IMAGE_TYPE) {

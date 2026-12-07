@@ -15,8 +15,14 @@ export interface DownloadFile {
 export type DownloadFileMessage =
   | { event: 'progress'; data: { progress: RequestProgress } }
   | { event: 'error'; data: { error: string } }
-  /** `data` is the file as a data: URL. */
-  | { event: 'complete'; data: { data: string; mimeType: string | null } }
+  | {
+      event: 'complete';
+      data: {
+        /** The file as a data: URL. */
+        data: string;
+        mimeType: string | null;
+      };
+    }
   | { event: 'abort'; data?: undefined };
 
 export interface ItemFinishData {
@@ -80,9 +86,9 @@ class Downloader extends Event<DownloaderEvents> {
    */
   endedFilePorts: WeakSet<Port> = new WeakSet();
 
-  counter: number = 0;
+  counter = 0;
 
-  paused: boolean = false;
+  paused = false;
 
   declare processors: number;
   declare requestOptions: RequestOptions;
@@ -110,9 +116,6 @@ class Downloader extends Event<DownloaderEvents> {
     this.asBlob = true;
   }
 
-  /**
-   * @override
-   */
   dispatch<Name extends keyof DownloaderEvents>(eventName: Name, args?: DownloaderEvents[Name]): void {
     super.dispatch(eventName, args);
   }
@@ -168,9 +171,6 @@ class Downloader extends Event<DownloaderEvents> {
     this.downloadNext();
   }
 
-  /**
-   * @override
-   */
   addListener<Name extends keyof DownloaderEvents>(
     eventName: Name,
     listener: Listener<DownloaderEvents[Name]>,
@@ -424,8 +424,8 @@ class Downloader extends Event<DownloaderEvents> {
   }
 
   /**
-   * Download files
-   * @param args This param will pass to event handle when file is downloaded
+   * Queue a file for download.
+   * @param args Handed back with the file, in its ItemFinishData.
    */
   appendFile(file: string, args: unknown): void {
     let seq = this.counter;
