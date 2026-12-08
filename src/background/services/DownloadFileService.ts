@@ -31,7 +31,7 @@ class DownloadFileService extends AbstractPortService {
    */
   portDownloadMap: Map<Port, Download> = new Map();
 
-  static getServce(): DownloadFileService {
+  static getService(): DownloadFileService {
     if (!DownloadFileService.instance) {
       DownloadFileService.instance = new DownloadFileService();
     }

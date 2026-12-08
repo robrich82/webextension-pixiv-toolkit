@@ -5,6 +5,7 @@ import FanboxService from './FanboxService';
 import HistoryService from './HistoryService';
 import SettingService from './SettingService';
 import TabService from './TabService';
+import type AbstractService from './AbstractService';
 
 const services = {
   BadgeService,
@@ -14,7 +15,8 @@ const services = {
   HistoryService,
   SettingService,
   TabService
-};
+  // ServiceProvider looks each one up through getService(), so every name it's asked for gets the one instance.
+} satisfies Record<string, { getService(): AbstractService }>;
 
 /**
  * Each service by the name `Application.getService()`, a `'service:method'` action and a port use:
