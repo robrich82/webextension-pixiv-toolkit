@@ -22,7 +22,7 @@ class DownloadsBootstrap {
 
           /**
            * Only keep the message channel open when the handler actually
-           * promised an async sendResponse. See background/Bootstrap.js for
+           * promised an async sendResponse. See background/Bootstrap.ts for
            * why this must not happen unconditionally.
            */
           if (event === 'onMessage' && handlerResult === true) {

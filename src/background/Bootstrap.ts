@@ -1,8 +1,11 @@
 import browser from '@/modules/Extension/browser';
 import Application from './Application';
 
+/** The background's global: a service worker scope on Chrome, where `install` fires; Firefox's event page never fires it. */
+type BackgroundScope = { oninstall: (() => void) | null; application?: Application };
+
 class Bootstrap {
-  static initializeApplication(application) {
+  static initializeApplication(application: Application): void {
     Bootstrap.emitBeforeBoot(application);
 
     Bootstrap.bindEvents(application);
@@ -17,9 +20,9 @@ class Bootstrap {
     'onSuspend',
     'onSuspendCanceled',
     'onUpdateAvailable'
-  ];
+  ] as const;
 
-  static bindEvents(bindableInstance) {
+  static bindEvents(bindableInstance: Application): void {
     Bootstrap.bindableRuntimeEvents.forEach(event => {
       if (typeof bindableInstance[event] !== 'function') return;
 
@@ -33,8 +36,12 @@ class Bootstrap {
         return;
       }
 
-      browser.runtime[event].addListener(function () {
-        const handlerResult = bindableInstance[event].apply(bindableInstance, arguments);
+      browser.runtime[event].addListener(function (...args: unknown[]) {
+        // The event passes this handler its own parameters.
+        const handlerResult = (bindableInstance[event] as (...args: unknown[]) => unknown).apply(
+          bindableInstance,
+          args
+        );
 
         /**
          * Only keep the message channel open when the handler actually
@@ -51,13 +58,13 @@ class Bootstrap {
     });
   }
 
-  static emitBeforeBoot(application) {
+  static emitBeforeBoot(application: Application): void {
     if (typeof application.onBeforeBoot === 'function') {
       application.onBeforeBoot.call(application);
     }
   }
 
-  static boot(application) {
+  static boot(application: Application): void {
     if (typeof application.onBooted === 'function') {
       application.onBooted.call(application);
     }
@@ -68,8 +75,8 @@ const application = Application.createApp();
 
 Bootstrap.initializeApplication(application);
 
-self.oninstall = () => {
+(self as unknown as BackgroundScope).oninstall = () => {
   Bootstrap.boot(application);
 
-  self.application = application;
+  (self as unknown as BackgroundScope).application = application;
 };

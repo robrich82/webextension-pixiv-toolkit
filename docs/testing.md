@@ -148,7 +148,7 @@ overriding — so the fake is hand-rolled and adds no dependency.
 
 ## The v5 PouchDB store
 
-`src/background/modules/migrateIllustHistory.js` reads v5's PouchDB store
+`src/background/modules/migrateIllustHistory.ts` reads v5's PouchDB store
 straight from IndexedDB; the library is not a dependency. Its specs write the store
 into fake-indexeddb with `test/helpers/pouchdbV5Store.js`: `restoreDatabases()`
 recreates a real store dumped from PouchDB 7.2.2

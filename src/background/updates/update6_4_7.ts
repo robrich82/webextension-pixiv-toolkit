@@ -26,7 +26,7 @@ import repairMangaRenameRule from '@/config/repairMangaRenameRule';
  * `{id}_{title}}`, whose stray `}` ended every manga name. A rule the user
  * set is left alone.
  */
-export default async () => {
+export default async (): Promise<void> => {
   const settingService = app().getService('setting');
 
   await settingService.removeSettings([

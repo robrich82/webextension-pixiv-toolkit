@@ -1,3 +1,6 @@
+import type SettingService from '../services/SettingService';
+import type HistoryService from '../services/HistoryService';
+
 /**
  * Imports the v5 `historyBackup` setting into the History page, then removes
  * it, as the Recover button it replaces would have. In the fork the setting
@@ -5,11 +8,11 @@
  *
  * If the import fails, the key is kept. Nothing reads it any more, so that
  * only leaves the entries in the settings export for recovery by hand.
- *
- * @param {import('../services/SettingService').default} settingService
- * @param {import('../services/HistoryService').default} historyService
  */
-export default async function migrateHistoryBackup(settingService, historyService) {
+export default async function migrateHistoryBackup(
+  settingService: SettingService,
+  historyService: HistoryService
+): Promise<void> {
   const { historyBackup } = await settingService.getSetting('historyBackup');
 
   if (historyBackup === undefined) {

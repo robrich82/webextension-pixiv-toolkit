@@ -213,4 +213,37 @@ describe('HistoryService', () => {
       await expect(HistoryService.getService().deleteItem({ uid: 'pixiv_illust:1' })).rejects.toThrow('disk full');
     });
   });
+
+  describe('the router', () => {
+    test('answers undefined for an unknown service, an unknown method or a method that rejects', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(HistoryService.getService(), 'clear').mockRejectedValue(new Error('disk full'));
+
+      try {
+        for (const action of ['nope:x', 'history:nope', 'history:clear']) {
+          expect(await send(action)).toBeUndefined();
+          expect(consoleError).toHaveBeenLastCalledWith(expect.stringContaining(`"${action}"`), expect.any(Error));
+        }
+        expect(consoleError).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+
+    test('answers a routed message, and leaves the others for the download manager to answer', async () => {
+      const forDownloadManager = vi.fn();
+      const noAction = vi.fn();
+      let routed;
+      const answered = new Promise(resolve => (routed = vi.fn(resolve)));
+
+      // The unrouted messages go first, so a stray answer to either would land before the routed one.
+      expect(app.onMessage({ to: 'op', action: 'history:clear' }, {}, forDownloadManager)).toBeUndefined();
+      expect(app.onMessage({ to: 'ws' }, {}, noAction)).toBeUndefined();
+      expect(app.onMessage({ to: 'ws', action: 'history:clear' }, {}, routed)).toBe(true);
+
+      expect(await answered).toBe(true);
+      expect(forDownloadManager).not.toHaveBeenCalled();
+      expect(noAction).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -3,28 +3,35 @@
  * @Date: 2024-08-12 12:45:02
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-08-12 19:06:00
- * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadFileService.js
+ * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadFileService.ts
  */
 /*
  * @Author: Leo Ding <leoding86@msn.com>
  * @Date: 2024-08-12 12:45:02
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-08-12 13:34:26
- * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadFileService.js
+ * @FilePath: \webextension-pixiv-toolkit\src\background\services\DownloadFileService.ts
  */
-import AbstractPortService from './AbstractPortService';
+import AbstractPortService, { type Port, type PortMessage } from './AbstractPortService';
 import Download from '@/modules/Net/Download';
+import type { DownloadFileMessage } from '@/modules/Net/Downloader';
+import type { RequestOptions } from '@/modules/Net/Request';
+
+/** What `Downloader` posts: `download` with a `url` and `options`, or `abort`. A port carries anything, so it's checked. */
+type DownloadFileRequest = PortMessage & { action?: unknown; url?: unknown; options?: RequestOptions };
+
+/** The data that goes with each event. */
+type EventData<Event extends DownloadFileMessage['event']> = Extract<DownloadFileMessage, { event: Event }>['data'];
 
 class DownloadFileService extends AbstractPortService {
-  static instance;
+  static instance: DownloadFileService | undefined;
 
   /**
    * The download running for each port, until it ends or the port closes.
-   * @type {Map<any, Download>}
    */
-  portDownloadMap = new Map();
+  portDownloadMap: Map<Port, Download> = new Map();
 
-  static getServce() {
+  static getService(): DownloadFileService {
     if (!DownloadFileService.instance) {
       DownloadFileService.instance = new DownloadFileService();
     }
@@ -35,7 +42,7 @@ class DownloadFileService extends AbstractPortService {
   /**
    * Post to the port while its download runs. Once the port has closed, posting would throw.
    */
-  postMessage(port, event, data) {
+  postMessage<Event extends DownloadFileMessage['event']>(port: Port, event: Event, data?: EventData<Event>): void {
     if (!this.portDownloadMap.has(port)) {
       return;
     }
@@ -49,7 +56,7 @@ class DownloadFileService extends AbstractPortService {
   /**
    * Post the download's last message and forget it.
    */
-  endDownload(port, event, data) {
+  endDownload<Event extends DownloadFileMessage['event']>(port: Port, event: Event, data?: EventData<Event>): void {
     this.postMessage(port, event, data);
     this.portDownloadMap.delete(port);
   }
@@ -57,7 +64,7 @@ class DownloadFileService extends AbstractPortService {
   /**
    * The download manager page closed, or dropped the file: stop fetching it.
    */
-  onDisconnect(port) {
+  onDisconnect(port: Port): void {
     const download = this.portDownloadMap.get(port);
 
     if (download) {
@@ -66,7 +73,7 @@ class DownloadFileService extends AbstractPortService {
     }
   }
 
-  onMessage(args) {
+  onMessage(args: DownloadFileRequest): void {
     const port = args.port;
 
     if (args.action === 'download' && typeof args.url === 'string') {
@@ -78,14 +85,17 @@ class DownloadFileService extends AbstractPortService {
         this.postMessage(port, 'progress', { progress });
       });
       download.addListener('onerror', error => {
-        this.endDownload(port, 'error', { error: error.message });
+        // A failed response's Error, or fetch's rejection.
+        this.endDownload(port, 'error', { error: (error as Error).message });
       });
       download.addListener('onfinish', (data, mimeType) => {
         const reader = new FileReader();
         reader.onload = () => {
-          this.endDownload(port, 'complete', { data: reader.result, mimeType });
+          // readAsDataURL leaves a string.
+          this.endDownload(port, 'complete', { data: reader.result as string, mimeType });
         };
-        reader.readAsDataURL(data);
+        // A Blob: Download's asBlob is on.
+        reader.readAsDataURL(data as Blob);
       });
       download.addListener('onabort', () => {
         this.endDownload(port, 'abort');

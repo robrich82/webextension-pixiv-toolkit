@@ -1,6 +1,7 @@
 import { RestrictedPostError, RuntimeError } from '@/errors';
 import DateFormatter from '@/modules/Util/DateFormatter';
 import browser from '@/modules/Extension/browser';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 
 export interface FanboxImage {
   id: string;
@@ -209,11 +210,12 @@ class PostParser {
   async parseContext(): Promise<void> {
     this.parseUrl(this.url);
 
-    let response: FanboxPostInfoResponse | undefined = await browser.runtime.sendMessage({
+    let response: BackgroundResult<'fanbox:postInfo'> = await browser.runtime.sendMessage({
       to: 'ws',
       action: 'fanbox:postInfo',
-      args: { postId: this.context.postId }
-    });
+      // parseUrl set it, or threw.
+      args: { postId: this.context.postId! }
+    } satisfies BackgroundMessage);
 
     if (this.aborted) {
       return;

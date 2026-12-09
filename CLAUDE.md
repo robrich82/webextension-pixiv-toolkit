@@ -52,7 +52,7 @@ Since 6.0.0, downloads don't run in the content script. They run in the download
 
 ### Messaging convention
 
-`runtime.sendMessage({ to, action: 'service:method', args })`. `to: 'ws'` routes to the background `Application.onMessage`, and anything else with an `action` routes to the download manager. Each side resolves `service` through its own `ServiceProvider`: `history` → `HistoryService`, looked up in that side's `services/index.js`. Long-lived channels use `runtime.connect`, routed by port name in the background `Application.onConnect` to the background service of that name, if it extends `AbstractPortService`.
+`runtime.sendMessage({ to, action: 'service:method', args })`. `to: 'ws'` routes to the background `Application.onMessage`, and anything else with an `action` routes to the download manager. Each side resolves `service` through its own `ServiceProvider`: `history` → `HistoryService`, looked up in that side's `services/index`. Long-lived channels use `runtime.connect`, routed by port name in the background `Application.onConnect` to the background service of that name, if it extends `AbstractPortService`.
 
 Payloads must survive structured clone. Firefox throws `DataCloneError` on Vue reactive proxies, so pass them through a JSON round-trip before sending, as `content_scripts/components/App.vue` does for `download:addDownload`.
 

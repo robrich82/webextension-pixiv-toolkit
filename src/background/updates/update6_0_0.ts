@@ -3,11 +3,18 @@
  * @Date: 2024-08-21 13:26:02
  * @LastEditors: Leo Ding <leoding86@msn.com>
  * @LastEditTime: 2024-09-22 11:24:09
- * @FilePath: \webextension-pixiv-toolkit\src\background\updates\update6_0_0.js
+ * @FilePath: \webextension-pixiv-toolkit\src\background\updates\update6_0_0.ts
  */
 import { app } from '../Application';
 import pathjoin from '@/modules/Util/pathjoin';
 import defaultSettings from '@/config/default';
+
+type RenameRule =
+  | 'ugoiraRenameRule'
+  | 'mangaRenameRule'
+  | 'illustRenameRule'
+  | 'novelRenameRule'
+  | 'pixivComicEpisodeRenameRule';
 
 /**
  * Update to 6.0.0
@@ -15,7 +22,7 @@ import defaultSettings from '@/config/default';
  * Folds the v5 "relative location + rename format" settings into the single
  * rename-rule strings 6.x reads.
  */
-export default async () => {
+export default async (): Promise<void> => {
   let settings = await app().getService('setting').getSettings();
   let updateSettings = Object.assign({}, defaultSettings, settings, {
     version: '6.0.0'
@@ -28,7 +35,7 @@ export default async () => {
    * default otherwise. Overwriting unconditionally would replace a rule the
    * user had edited with a default the moment this ran a second time.
    */
-  const migrateRule = (name, ...parts) => {
+  const migrateRule = (name: RenameRule, ...parts: (string | undefined)[]) => {
     const rule = pathjoin(...parts);
 
     if (rule) {

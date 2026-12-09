@@ -1,6 +1,32 @@
+import type HistoryService from '../services/HistoryService';
+
 const PREFIX = '_pouch_';
 const DB_NAME = `${PREFIX}illust_histories`;
 const ADAPTER_VERSION = 5;
+
+/** A document's entry in `document-store`. */
+interface DocumentMetadata {
+  id: string;
+  winningRev: string;
+  /** `'1'` for a deleted or local document. */
+  deletedOrLocal: string;
+}
+
+/** A revision in `by-sequence`: the document's fields, and its `<id>::<rev>`. */
+type RevisionBody = Record<string, unknown> & { _doc_id_rev: string };
+
+interface StoreContents {
+  docs: object[];
+  /** The ids of live documents whose winning revision has no body. */
+  unreadable: string[];
+  /** The index databases the store lists, without the prefix. */
+  dependentDbs: string[];
+}
+
+interface ImportResult {
+  imported: number;
+  skipped: number;
+}
 
 /**
  * Moves the v5 visit history out of the PouchDB `illust_histories` store into
@@ -19,12 +45,11 @@ const ADAPTER_VERSION = 5;
  * logged. It does not retry: the update that runs this still completes, so a
  * failure here can't hold back later migrations.
  *
- * @param {import('../services/HistoryService').default} historyService
- * @returns {Promise<{ imported: number, skipped: number }|null>} null when reading or importing failed
+ * @returns null when reading or importing failed
  */
-export default async function migrateIllustHistory(historyService) {
-  let contents;
-  let result;
+export default async function migrateIllustHistory(historyService: HistoryService): Promise<ImportResult | null> {
+  let contents: StoreContents | null;
+  let result: ImportResult;
 
   try {
     contents = await readStore();
@@ -65,7 +90,7 @@ export default async function migrateIllustHistory(historyService) {
   return result;
 }
 
-function request(req) {
+function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -76,16 +101,17 @@ function request(req) {
  * Opens the store without creating it: an open that would create the
  * database is aborted in `upgradeneeded`.
  *
- * @returns {Promise<IDBDatabase|null>} null when there is no store
+ * @returns null when there is no store
  */
-function openStore() {
+function openStore(): Promise<IDBDatabase | null> {
   return new Promise((resolve, reject) => {
     let missing = false;
     const open = indexedDB.open(DB_NAME);
 
     open.onupgradeneeded = () => {
       missing = true;
-      open.transaction.abort();
+      // Set during upgradeneeded.
+      open.transaction!.abort();
     };
     open.onsuccess = () => resolve(open.result);
     open.onerror = event => {
@@ -101,9 +127,9 @@ function openStore() {
 }
 
 /**
- * @returns {Promise<{ docs: object[], unreadable: string[], dependentDbs: string[] }|null>} null when there is no store
+ * @returns null when there is no store
  */
-async function readStore() {
+async function readStore(): Promise<StoreContents | null> {
   const db = await openStore();
 
   if (!db) {
@@ -117,13 +143,15 @@ async function readStore() {
 
     const tx = db.transaction(['document-store', 'by-sequence', 'local-store'], 'readonly');
     const [metadata, revisions, dependents] = await Promise.all([
-      request(tx.objectStore('document-store').getAll()),
-      request(tx.objectStore('by-sequence').getAll()),
-      request(tx.objectStore('local-store').get('_local/_pouch_dependentDbs'))
+      request<DocumentMetadata[]>(tx.objectStore('document-store').getAll()),
+      request<RevisionBody[]>(tx.objectStore('by-sequence').getAll()),
+      request<{ dependentDbs?: Record<string, unknown> } | undefined>(
+        tx.objectStore('local-store').get('_local/_pouch_dependentDbs')
+      )
     ]);
     const bodies = new Map(revisions.map(body => [body._doc_id_rev, body]));
-    const docs = [];
-    const unreadable = [];
+    const docs: object[] = [];
+    const unreadable: string[] = [];
 
     metadata.forEach(({ id, winningRev, deletedOrLocal }) => {
       // Deleted documents are marked '1'. Design docs hold pouchdb-find's index definition.
@@ -153,10 +181,8 @@ async function readStore() {
 /**
  * Resolves once the deletion is queued if another connection holds the
  * database open; it completes when that connection closes.
- *
- * @param {string} name
  */
-function deleteDatabase(name) {
+function deleteDatabase(name: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.deleteDatabase(name);
 

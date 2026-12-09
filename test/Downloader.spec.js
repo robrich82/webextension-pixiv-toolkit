@@ -8,6 +8,7 @@
 import browser from './doubles/browser';
 import { installFileServer } from './helpers/fileServer';
 import Application from '@/background/Application';
+import DownloadFileService from '@/background/services/DownloadFileService';
 import Downloader from '@/modules/Net/Downloader';
 
 let server;
@@ -47,6 +48,7 @@ const requestedUrls = () => server.requests.map(request => request.url);
 
 beforeEach(() => {
   Application.instance = undefined;
+  DownloadFileService.instance = undefined;
   const app = Application.createApp();
   browser.runtime.onConnect.addListener(port => app.onConnect(port));
 
