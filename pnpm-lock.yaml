@@ -245,7 +245,7 @@ importers:
         version: 3.0.5(vue@3.5.47(typescript@7.0.2))
       vuetify:
         specifier: ^4.3.0
-        version: 4.3.6(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue-i18n@11.4.27(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
+        version: 4.4.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue-i18n@11.4.27(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
     devDependencies:
       '@mdn/browser-compat-data':
         specifier: ^8.1.9
@@ -3184,8 +3184,8 @@ packages:
       typescript:
         optional: true
 
-  vuetify@4.3.6:
-    resolution: {integrity: sha512-iZiRV0dFwoN2BI5nfWMVULkMoGQkY20YOqDA0GbsP1c1nflqhgmHKbvicu3dOXx+iVp3+u29Mkc6GHm/eLCZVA==}
+  vuetify@4.4.0:
+    resolution: {integrity: sha512-t8xNtOfuvw0qONEiFwSx5PeS1xPkcJNo4DPfu0X7s9DTt/XIkN3Qtd1d1KFHTmziCmgcv2Dih12/guxf3neVzw==}
     peerDependencies:
       typescript: '>=5.4'
       vite-plugin-vuetify: '>=2.1.0'
@@ -5950,7 +5950,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
-  vuetify@4.3.6(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue-i18n@11.4.27(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2)):
+  vuetify@4.4.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue-i18n@11.4.27(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2)):
     dependencies:
       '@vuetify/v0': 1.4.0(@vue/devtools-api@8.2.1)(vue-i18n@11.4.27(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
       vue: 3.5.47(typescript@7.0.2)
