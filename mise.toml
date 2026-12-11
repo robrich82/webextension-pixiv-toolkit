@@ -13,7 +13,7 @@ experimental = true
 [tools]
 node = "26.15.0"
 # Must match `packageManager` in package.json; test/toolchainPins.spec.js checks.
-pnpm = "12.28.0"
+pnpm = "12.29.0"
 
 # `mise deps` runs this when its inputs changed or node_modules is missing
 # (`mise deps pnpm --explain` lists them). `mise exec` and `mise run` do it
