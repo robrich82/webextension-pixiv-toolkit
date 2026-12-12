@@ -31,5 +31,5 @@ jobs:
       - name: Validate renovate.json
         run: >-
           docker run --rm -v "$PWD:/repo:ro" -w /repo
-          ghcr.io/renovatebot/renovate:44.241.0@sha256:7397a1b4893806ca4f25b175236932e2496bca52e9230668ac79ea0ef3868e5f
+          ghcr.io/renovatebot/renovate:45.30.2@sha256:7215aa08c5882b90594b9925917f2e602139596b09c519674b35b3fd7749a1e7
           renovate-config-validator --strict
