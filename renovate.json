@@ -6,6 +6,7 @@
     ],
     "minimumReleaseAge": "1 day",
     "prConcurrentLimit": 20,
+    "prHourlyLimit": 0,
     "osvVulnerabilityAlerts": true,
     "vulnerabilityAlerts": {
         "description": "Renovate defaults minimumReleaseAge to null for security fixes. Security fixes automerge once CI passes, majors included.",
