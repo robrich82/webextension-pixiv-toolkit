@@ -2,7 +2,9 @@
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": [
         "config:recommended",
-        "helpers:pinGitHubActionDigestsToSemver"
+        "helpers:pinGitHubActionDigestsToSemver",
+        "abandonments:recommended",
+        ":configMigration"
     ],
     "minimumReleaseAge": "1 day",
     "prConcurrentLimit": 20,
@@ -11,7 +13,8 @@
     "vulnerabilityAlerts": {
         "description": "Renovate defaults minimumReleaseAge to null for security fixes. Security fixes automerge once CI passes, majors included.",
         "minimumReleaseAge": "1 day",
-        "automerge": true
+        "automerge": true,
+        "addLabels": ["vulnerability"]
     },
     "lockFileMaintenance": {
         "description": "Weekly. Renovate's minimumReleaseAge doesn't cover the transitive versions it pulls in; pnpm-workspace.yaml's does.",
