@@ -34,7 +34,7 @@ describe('jobsFor', () => {
     ['a skill template', ['.claude/skills/add-settings-migration/template.js'], ['lint']],
     ['a skill helper in TypeScript', ['.claude/skills/x/helper.ts'], ['lint']],
     ['a nested .gitignore, which Oxlint also follows', ['.claude/skills/.gitignore', 'docs/.gitignore'], ['lint']],
-    ['Renovate config', ['renovate.json'], ['renovate']],
+    ['Renovate config', ['renovate.json'], ['test', 'renovate']],
     ['nothing', [], []],
     ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint', 'typecheck']],
     ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint', 'typecheck']],

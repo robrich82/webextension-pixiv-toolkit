@@ -47,7 +47,8 @@ const RULES = [
   [/^\.(gitignore|editorconfig)$/, ['lint']],
   // tsconfig*.json falls through to every job: Vite reads it when it transforms TypeScript.
   [/^(\.mcp\.json|\.git-blame-ignore-revs)$/, []],
-  [/^renovate\.json$/, ['renovate']]
+  // test/ciChanges.spec.js reads its custom manager.
+  [/^renovate\.json$/, ['test', 'renovate']]
 ];
 
 /** Which jobs the changed `paths` (repo-relative, forward slashes) need. */
