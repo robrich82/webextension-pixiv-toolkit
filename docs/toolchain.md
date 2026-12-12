@@ -350,8 +350,6 @@ more explanation than fits in a comment:
 `.github/workflows/ci.yml` is the main pipeline, running on every pull request
 and on pushes to `main`. It needs no third-party signup, so it covers forks
 too, and it is what puts a status check on a PR and backs the readme badge.
-Its `renovate` job runs when `renovate.json` changes, and validates the config
-with the digest-pinned Renovate image.
 
 `jdx/mise-action` installs Node and pnpm exactly as local mise does, so CI runs
 the same versions as local development. Because `mise.lock` exists it installs
@@ -361,9 +359,9 @@ caches mise's downloads, keyed on `mise.lock`. The pnpm store is cached with
 
 To relock by hand, run `mise lock`; it keeps the platforms already in the lock.
 
-Each of the jobs below starts with `.github/actions/setup`, which does the
-above and installs the dependencies with `mise deps`. The build, test and E2E
-steps then run mise tasks:
+Each of the jobs below but `renovate` starts with `.github/actions/setup`,
+which does the above and installs the dependencies with `mise deps`. The build,
+test and E2E steps then run mise tasks:
 
 - `test` runs the `audit` and `test` tasks.
 - `build` builds for Chrome and Firefox and uploads each `dist/` directory as an
@@ -371,6 +369,7 @@ steps then run mise tasks:
 - `e2e-chrome` and `e2e-firefox` wait for `build`, download its artifact and run
   the Playwright and Firefox E2E suites against it with `--skip-deps`, so
   they don't rebuild (see `docs/testing.md`).
+- `renovate` validates `renovate.json` with the digest-pinned Renovate image.
 
 On a pull request into `main`, the `changes` job first runs
 `scripts/ciChanges.mjs`, which skips the jobs whose inputs the PR doesn't

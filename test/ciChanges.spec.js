@@ -14,10 +14,10 @@ const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts/ciChanges.mjs');
 const TRACKED = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 
-/** The jobs `jobsFor` turns on, for terse expectations. */
-/** Every job but `renovate`, which only renovate.json feeds. */
+/** Every job but `renovate`, which no shared test input feeds. */
 const SUITES = JOBS.filter(job => job !== 'renovate');
 
+/** The jobs `jobsFor` turns on, for terse expectations. */
 const on = paths =>
   Object.entries(jobsFor(paths))
     .filter(([, run]) => run)
@@ -305,6 +305,28 @@ describe('ci.yml', () => {
 
   test('the typecheck job runs the typecheck task', () => {
     expect(jobs.typecheck).toMatch(/^ {8}run: mise run typecheck$/m);
+  });
+
+  test('the renovate job validates renovate.json strictly', () => {
+    expect(jobs.renovate).toMatch(/^ {8}run: jq empty renovate\.json$/m);
+    expect(jobs.renovate).toMatch(/renovate-config-validator --strict$/m);
+  });
+
+  // Renovate bumps the validator image through this custom manager, which fails silently.
+  test("renovate.json's custom manager finds the pinned validator image in ci.yml", () => {
+    const { customManagers } = JSON.parse(fs.readFileSync(path.join(ROOT, 'renovate.json'), 'utf8'));
+    const manager = customManagers.find(({ matchStrings }) =>
+      matchStrings.some(s => s.includes('renovatebot/renovate'))
+    );
+    const pattern = new RegExp(manager.managerFilePatterns[0].slice(1, -1));
+    expect(pattern.test('.github/workflows/ci.yml')).toBe(true);
+    const matches = [...workflow.matchAll(new RegExp(manager.matchStrings[0], 'g'))];
+    expect(matches).toHaveLength(1);
+    expect(matches[0].groups).toMatchObject({
+      depName: 'ghcr.io/renovatebot/renovate',
+      currentValue: expect.stringMatching(/^\d+\.\d+\.\d+$/),
+      currentDigest: expect.stringMatching(/^sha256:[a-f0-9]{64}$/)
+    });
   });
 
   test('the E2E jobs need build, whose artifacts they test', () => {
