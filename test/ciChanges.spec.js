@@ -15,6 +15,9 @@ const SCRIPT = path.join(ROOT, 'scripts/ciChanges.mjs');
 const TRACKED = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 
 /** The jobs `jobsFor` turns on, for terse expectations. */
+/** Every job but `renovate`, which only renovate.json feeds. */
+const SUITES = JOBS.filter(job => job !== 'renovate');
+
 const on = paths =>
   Object.entries(jobsFor(paths))
     .filter(([, run]) => run)
@@ -31,7 +34,7 @@ describe('jobsFor', () => {
     ['a skill template', ['.claude/skills/add-settings-migration/template.js'], ['lint']],
     ['a skill helper in TypeScript', ['.claude/skills/x/helper.ts'], ['lint']],
     ['a nested .gitignore, which Oxlint also follows', ['.claude/skills/.gitignore', 'docs/.gitignore'], ['lint']],
-    ['Renovate config', ['renovate.json', '.github/workflows/renovate-config.yml'], []],
+    ['Renovate config', ['renovate.json'], ['renovate']],
     ['nothing', [], []],
     ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint', 'typecheck']],
     ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint', 'typecheck']],
@@ -41,9 +44,9 @@ describe('jobsFor', () => {
     ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint', 'typecheck']],
     ['another hook', ['.claude/hooks/other.js'], ['test', 'lint', 'typecheck']],
     ['the Claude settings', ['.claude/settings.json'], ['test', 'lint']],
-    ['a test fixture', ['test/fixtures/pixiv/illust.json'], JOBS],
-    ['the fixtures README', ['test/fixtures/README.md'], JOBS],
-    ['a probe helper', ['test/helpers/probeGif.mjs'], JOBS],
+    ['a test fixture', ['test/fixtures/pixiv/illust.json'], SUITES],
+    ['the fixtures README', ['test/fixtures/README.md'], SUITES],
+    ['a probe helper', ['test/helpers/probeGif.mjs'], SUITES],
     ['a Chromium E2E test', ['e2e/illust.e2e.js'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
     ['markdown in an E2E suite', ['e2e/README.md'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
     ['the Playwright config', ['playwright.config.js'], ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']],
@@ -52,10 +55,10 @@ describe('jobsFor', () => {
       ['playwright.config.ts'],
       ['test', 'build', 'e2e_chrome', 'lint', 'typecheck']
     ],
-    ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], JOBS],
-    ['the fake pixiv proxy both suites use', ['e2e-firefox/fakePixiv.mjs'], JOBS],
-    ['the shared pixiv routes in TypeScript', ['e2e/fakePixivRoutes.ts'], JOBS],
-    ['the fake pixiv proxy in TypeScript', ['e2e-firefox/fakePixiv.ts'], JOBS],
+    ['the shared pixiv routes', ['e2e/fakePixivRoutes.js'], SUITES],
+    ['the fake pixiv proxy both suites use', ['e2e-firefox/fakePixiv.mjs'], SUITES],
+    ['the shared pixiv routes in TypeScript', ['e2e/fakePixivRoutes.ts'], SUITES],
+    ['the fake pixiv proxy in TypeScript', ['e2e-firefox/fakePixiv.ts'], SUITES],
     ['a Firefox E2E test', ['e2e-firefox/downloads.test.mjs'], ['test', 'build', 'e2e_firefox', 'lint', 'typecheck']],
     [
       'docs plus a Firefox E2E test',
@@ -393,7 +396,7 @@ describe('the CLI', () => {
   test('a docs-only pull request runs nothing, whatever the base branch changed', () => {
     mergePullRequest(() => write('docs/a.md', '2'));
     expect(run().stdout).toBe(
-      'test=false\nbuild=false\ne2e_chrome=false\ne2e_firefox=false\nlint=false\ntypecheck=false\n'
+      'test=false\nbuild=false\ne2e_chrome=false\ne2e_firefox=false\nlint=false\ntypecheck=false\nrenovate=false\n'
     );
   });
 
@@ -402,17 +405,21 @@ describe('the CLI', () => {
       write('docs/a b é.md', '1');
       write('e2e-firefox/x.mjs', '1');
     });
-    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=false\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
+    expect(run().stdout).toBe(
+      'test=true\nbuild=true\ne2e_chrome=false\ne2e_firefox=true\nlint=true\ntypecheck=true\nrenovate=false\n'
+    );
   });
 
   test('moving a source file into docs/ runs everything', () => {
     mergePullRequest(() => git('mv', 'src/index.js', 'docs/index.js'));
-    expect(run().stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
+    expect(run().stdout).toBe(
+      'test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\nrenovate=true\n'
+    );
   });
 
   test('--all runs everything without looking at git', () => {
     expect(run('--all').stdout).toBe(
-      'test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\n'
+      'test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\nrenovate=true\n'
     );
   });
 
@@ -424,7 +431,9 @@ describe('the CLI', () => {
     git('commit', '-am', 'docs only, but not a merge');
     const result = run();
     expect(result.status).toBe(0);
-    expect(result.stdout).toBe('test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\n');
+    expect(result.stdout).toBe(
+      'test=true\nbuild=true\ne2e_chrome=true\ne2e_firefox=true\nlint=true\ntypecheck=true\nrenovate=true\n'
+    );
     expect(result.stderr).toMatch(/not a merge commit/);
   });
 });

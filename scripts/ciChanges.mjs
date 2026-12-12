@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint', 'typecheck'];
+export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint', 'typecheck', 'renovate'];
 const E2E = ['e2e_chrome', 'e2e_firefox'];
 
 // [pattern, jobs whose inputs it is]; the first match wins. Oxlint checks
@@ -47,8 +47,7 @@ const RULES = [
   [/^\.(gitignore|editorconfig)$/, ['lint']],
   // tsconfig*.json falls through to every job: Vite reads it when it transforms TypeScript.
   [/^(\.mcp\.json|\.git-blame-ignore-revs)$/, []],
-  // Validated by its own workflow.
-  [/^(renovate\.json|\.github\/workflows\/renovate-config\.yml)$/, []]
+  [/^renovate\.json$/, ['renovate']]
 ];
 
 /** Which jobs the changed `paths` (repo-relative, forward slashes) need. */

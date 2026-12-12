@@ -350,9 +350,8 @@ more explanation than fits in a comment:
 `.github/workflows/ci.yml` is the main pipeline, running on every pull request
 and on pushes to `main`. It needs no third-party signup, so it covers forks
 too, and it is what puts a status check on a PR and backs the readme badge.
-`.github/workflows/renovate-config.yml` runs only when `renovate.json` (or the
-workflow itself) changes, and validates the config with the digest-pinned
-Renovate image.
+Its `renovate` job runs when `renovate.json` changes, and validates the config
+with the digest-pinned Renovate image.
 
 `jdx/mise-action` installs Node and pnpm exactly as local mise does, so CI runs
 the same versions as local development. Because `mise.lock` exists it installs
