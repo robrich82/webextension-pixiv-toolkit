@@ -27,6 +27,7 @@ jobs:
       e2e_firefox: ${{ steps.changes.outputs.e2e_firefox }}
       lint: ${{ steps.changes.outputs.lint }}
       typecheck: ${{ steps.changes.outputs.typecheck }}
+      renovate: ${{ steps.changes.outputs.renovate }}
     steps:
       # Depth 2 reaches the pull request merge commit's base-branch parent.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -177,6 +178,27 @@ jobs:
           firefox --version
           mise run --skip-deps test:e2e:firefox
 
+  renovate:
+    needs: changes
+    if: needs.changes.outputs.renovate != 'false'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The validator accepts what strict JSON doesn't, such as a "\." escape.
+      - name: Parse renovate.json as strict JSON
+        run: jq empty renovate.json
+
+      # The prebuilt image rather than `pnpm dlx renovate`: Renovate's npm tree
+      # fails this repo's trustPolicy. renovate.json's custom manager bumps the
+      # tag and digest together. --strict also fails on config Renovate would
+      # migrate.
+      - name: Validate renovate.json
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          ghcr.io/renovatebot/renovate:45.30.2@sha256:7215aa08c5882b90594b9925917f2e602139596b09c519674b35b3fd7749a1e7
+          renovate-config-validator --strict
+
   # The one required check: it fails if a job in `needs` failed or was
   # cancelled. A skipped job passes; a skip means unchanged paths or a failure
   # upstream, which `needs` already reports. Add every new job to `needs`.
@@ -184,7 +206,7 @@ jobs:
   # check counts as passing.
   ci:
     if: always()
-    needs: [changes, test, lint, typecheck, build, e2e-chrome, e2e-firefox]
+    needs: [changes, test, lint, typecheck, build, e2e-chrome, e2e-firefox, renovate]
     runs-on: ubuntu-26.04
     steps:
       - name: Check no job failed

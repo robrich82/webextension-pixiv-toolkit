@@ -20,9 +20,9 @@
     },
     "customManagers": [
         {
-            "description": "The Renovate image the renovate-config workflow validates this file with.",
+            "description": "The Renovate image CI's renovate job validates this file with.",
             "customType": "regex",
-            "managerFilePatterns": ["/^\\.github/workflows/renovate-config\\.yml$/"],
+            "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
             "matchStrings": ["(?<depName>ghcr\\.io/renovatebot/renovate):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"],
             "datasourceTemplate": "docker"
         }
