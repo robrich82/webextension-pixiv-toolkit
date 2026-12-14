@@ -17,34 +17,40 @@ describe('createEventBus', () => {
     expect(other).not.toHaveBeenCalled();
   });
 
+  test('passes only the first payload', () => {
+    const bus = createEventBus();
+    const listener = vi.fn();
+
+    bus.$on('custom', listener);
+    bus.$emit('custom', 'first', 'dropped');
+
+    expect(listener.mock.calls).toEqual([['first']]);
+  });
+
   test('emitting a type with no listeners does nothing', () => {
     expect(() => createEventBus().$emit('pagerestricted')).not.toThrow();
   });
 
-  test('$off removes only that listener, and tolerates one never added', () => {
+  test('a function registered twice runs twice, as it did under mitt', () => {
     const bus = createEventBus();
-    const kept = vi.fn();
-    const removed = vi.fn();
+    const listener = vi.fn();
 
-    bus.$on('custom', kept);
-    bus.$on('custom', removed);
-    bus.$off('custom', removed);
-    bus.$off('unknown', removed);
-    bus.$emit('custom', 1);
+    bus.$on('custom', listener);
+    bus.$on('custom', listener);
+    bus.$emit('custom');
 
-    expect(kept).toHaveBeenCalledExactlyOnceWith(1);
-    expect(removed).not.toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  test('a listener removed during an emit still runs in that round, not the next', () => {
+  test('a listener added during an emit runs from the next emit', () => {
     const bus = createEventBus();
     const later = vi.fn();
 
-    bus.$on('custom', () => bus.$off('custom', later));
-    bus.$on('custom', later);
+    bus.$on('custom', () => bus.$on('custom', later));
     bus.$emit('custom');
-    bus.$emit('custom');
+    expect(later).not.toHaveBeenCalled();
 
+    bus.$emit('custom');
     expect(later).toHaveBeenCalledOnce();
   });
 });

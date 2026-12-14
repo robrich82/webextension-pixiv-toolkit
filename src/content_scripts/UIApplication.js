@@ -49,7 +49,7 @@ class UIApplication {
 
         document.body.appendChild(container);
 
-        // Vue 3 instances have no $on/$off/$emit, so the bus is its own small module.
+        // Vue 3 instances have no $on, so the bus is its own small module.
         window.$eventBus = createEventBus();
 
         const vueApp = createApp({

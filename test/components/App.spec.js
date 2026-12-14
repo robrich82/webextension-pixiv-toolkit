@@ -38,11 +38,6 @@ describe('App', () => {
   });
 });
 
-// The same bus UIApplication installs.
-const installEventBus = () => {
-  window.$eventBus = createEventBus();
-};
-
 // Answers runtime messages by action, with a value or a function of the
 // message; unlisted actions resolve to undefined.
 const respondTo = responses => {
@@ -61,7 +56,7 @@ const sentMessages = action =>
 // isVisible() would miss v-show's display: none.
 const mounted = [];
 const mountLive = (browserItems = {}) => {
-  installEventBus();
+  window.$eventBus = createEventBus();
 
   const wrapper = mount(App, {
     attachTo: document.body,
