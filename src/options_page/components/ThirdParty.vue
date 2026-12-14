@@ -105,12 +105,6 @@ export default {
           version: npm.moment,
           desc: 'Parse, validate, manipulate, and display dates in JavaScript',
           url: 'https://github.com/moment/moment'
-        },
-        {
-          name: 'mitt',
-          version: npm.mitt,
-          desc: 'Tiny functional event emitter',
-          url: 'https://github.com/developit/mitt'
         }
       ]
     };

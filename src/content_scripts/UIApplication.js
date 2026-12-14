@@ -4,7 +4,7 @@ import browser from '@/modules/Extension/browser';
 import I18n from '@/modules/I18n';
 import SuperMixin from '@/mixins/SuperMixin';
 import { createApp, h } from 'vue';
-import mitt from 'mitt';
+import { createEventBus } from './eventBus';
 
 class UIApplication {
   /**
@@ -49,21 +49,8 @@ class UIApplication {
 
         document.body.appendChild(container);
 
-        /**
-         * A bare `new Vue()` instance no longer works as an event bus under
-         * Vue 3 (no `$on`/`$off`/`$emit`). This shim covers only what the
-         * app uses today -- unlike Vue 2's bus, there's no `$once`, `$off()`
-         * with no arguments is a silent no-op (mitt's `all.get(undefined)`),
-         * and `$emit` forwards only its first payload argument (mitt is
-         * single-payload; Vue 2's `$emit` was variadic). Widen this if a
-         * future caller needs more.
-         */
-        const emitter = mitt();
-        window.$eventBus = {
-          $on: emitter.on,
-          $off: emitter.off,
-          $emit: emitter.emit
-        };
+        // Vue 3 instances have no $on/$off/$emit, so the bus is its own small module.
+        window.$eventBus = createEventBus();
 
         const vueApp = createApp({
           data() {
