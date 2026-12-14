@@ -23,7 +23,7 @@ const READ_BY = [
   [/^src\/statics\/manifest\.json$/, ['test/manifest.spec.js', 'test/releaseFirefox.spec.js']],
   [
     /^src\/(?!statics\/).*\.([cm]?[jt]s|vue)$/,
-    ['test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js']
+    ['test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js', 'test/components/iconAliases.spec.js']
   ],
   [
     /^package\.json$/,

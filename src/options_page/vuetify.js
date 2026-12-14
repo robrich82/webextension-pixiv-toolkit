@@ -69,7 +69,7 @@ const components = {
   VTooltip
 };
 
-// Icons are SVG paths, Vuetify's own and ./icons, rather than the 3.6 MB MDI webfont (#128).
+// Icons are SVG paths, Vuetify's own and ./icons, rather than the @mdi/font webfont (#128).
 const icons = { defaultSet: 'mdi', aliases: { ...aliases, ...appIcons }, sets: { mdi } };
 
 // Vuetify 4's default theme, 'system', follows the OS light/dark preference (#386).

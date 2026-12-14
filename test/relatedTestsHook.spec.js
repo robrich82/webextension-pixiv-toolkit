@@ -21,6 +21,7 @@ describe('relatedArgs', () => {
         'src/modules/Util/index.js',
         'test/i18nKeys.spec.js',
         'test/components/vuetifyRegistration.spec.js',
+        'test/components/iconAliases.spec.js',
         'test/testGlobs.spec.js'
       ]
     ],
@@ -31,6 +32,7 @@ describe('relatedArgs', () => {
         'src/modules/Util/index.ts',
         'test/i18nKeys.spec.js',
         'test/components/vuetifyRegistration.spec.js',
+        'test/components/iconAliases.spec.js',
         'test/testGlobs.spec.js'
       ]
     ],
@@ -41,6 +43,7 @@ describe('relatedArgs', () => {
         'src/types/globals.d.ts',
         'test/i18nKeys.spec.js',
         'test/components/vuetifyRegistration.spec.js',
+        'test/components/iconAliases.spec.js',
         'test/testGlobs.spec.js'
       ]
     ],
@@ -51,6 +54,7 @@ describe('relatedArgs', () => {
         'src/popup_page/App.vue',
         'test/i18nKeys.spec.js',
         'test/components/vuetifyRegistration.spec.js',
+        'test/components/iconAliases.spec.js',
         'test/testGlobs.spec.js'
       ]
     ],

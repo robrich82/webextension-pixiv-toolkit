@@ -58,6 +58,22 @@ test('the history route mounts without errors', async ({ context, extensionId })
   expect(errors).toEqual([]);
 });
 
+// Icons are SVG paths, with no icon font (#128): an unresolved name draws an empty <svg>.
+for (const url of ['options_page/index.html#/history', 'options_page/downloads.html']) {
+  test(`every icon on ${url} draws an SVG path`, async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/${url}`);
+    await expect(page.locator('.v-icon').first()).toBeVisible();
+
+    const icons = await page
+      .locator('.v-icon')
+      .evaluateAll(icons => icons.map(icon => icon.querySelector('svg path')?.getAttribute('d') ?? icon.outerHTML));
+
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.filter(d => !/^M[\d.]/.test(d))).toEqual([]);
+  });
+}
+
 test('the diagnosis page lists tracked errors without the download manager open', async ({ context, extensionId }) => {
   const errors = collectErrors(context);
   const seeder = await context.newPage();
