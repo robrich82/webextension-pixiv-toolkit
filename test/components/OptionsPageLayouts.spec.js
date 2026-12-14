@@ -6,6 +6,7 @@ import NewSettings from '@/options_page/components/NewSettings.vue';
 import Options from '@/options_page/components/Options.vue';
 import Sponsors from '@/options_page/components/Sponsors.vue';
 import ThirdParty from '@/options_page/components/ThirdParty.vue';
+import { MDI_VERSION } from '@/options_page/icons';
 
 // These pages only arrange other components; the specs pin which ones.
 const missing = (wrapper, names) => names.filter(name => !wrapper.find(`${name}-stub`).exists());
@@ -97,7 +98,7 @@ describe('ThirdParty', () => {
       Vuetify: installed('vuetify'),
       'vue-i18n': installed('vue-i18n'),
       'vue-virtual-scroller': installed('vue-virtual-scroller'),
-      'Material Design Icons': installed('@mdi/font'),
+      'Material Design Icons': MDI_VERSION,
       'Moment.js': installed('moment')
     });
   });

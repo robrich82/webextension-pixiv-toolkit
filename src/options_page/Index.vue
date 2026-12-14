@@ -3,7 +3,7 @@
     <v-app>
       <v-app-bar class="v-primary" height="56">
         <v-btn variant="text" icon @click="drawer = !drawer" v-if="drawerTemporary">
-          <v-icon>mdi-menu</v-icon>
+          <v-icon>$menu</v-icon>
         </v-btn>
         <span class="text-h6 v-primary header-title">
           Pixiv<strong>Toolkit</strong>
@@ -35,7 +35,7 @@
           <v-divider v-if="browserItems.enableSaveVisitHistory === true"></v-divider>
 
           <v-list-item ripple @click="openDownloadManager">
-            <span>{{ tl('_download_manager') }} <v-icon size="small">mdi-open-in-new</v-icon></span>
+            <span>{{ tl('_download_manager') }} <v-icon size="small">$openInNew</v-icon></span>
           </v-list-item>
 
           <v-divider></v-divider>

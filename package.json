@@ -8,7 +8,6 @@
     "preinstall": "node scripts/only-pnpm.js"
   },
   "dependencies": {
-    "@mdi/font": "^7.4.47",
     "dexie": "^4.4.7",
     "fflate": "^0.8.3",
     "gifenc": "^1.0.3",

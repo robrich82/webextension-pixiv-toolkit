@@ -3,7 +3,6 @@ import path from 'node:path';
 
 // Shipped npm packages whose installed version the Third Party page shows.
 export const THIRD_PARTY_PACKAGES = [
-  '@mdi/font',
   'dexie',
   'fflate',
   'gifenc',

@@ -19,7 +19,7 @@
       :title="tl('_close')"
       @click="$emit('close')"
     >
-      <v-icon>mdi-close</v-icon>
+      <v-icon>$close</v-icon>
     </v-btn>
   </div>
 </template>
