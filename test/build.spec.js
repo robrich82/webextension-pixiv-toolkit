@@ -239,6 +239,16 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
     expect(manifest.content_security_policy.extension_pages).not.toContain('wasm-unsafe-eval');
   });
 
+  // Icons are SVG paths (#128); the @mdi/font webfont added 3.6 MB that nothing drew.
+  it('ships no icon font', () => {
+    const files = fs.readdirSync(out, { recursive: true });
+
+    expect(files.filter(file => /\.(woff2?|ttf|eot|otf)$/.test(file))).toEqual([]);
+    expect(files.filter(file => file.endsWith('.css') && /materialdesignicons|\.mdi-/.test(read(out, file)))).toEqual(
+      []
+    );
+  });
+
   it('leaves src/statics/remote out of the package', () => {
     expect(fs.existsSync(path.join(out, 'remote'))).toBe(false);
   });

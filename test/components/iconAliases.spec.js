@@ -1,7 +1,7 @@
 /**
  * The options pages draw icons as SVG paths through Vuetify aliases, with no icon font (#128).
- * In a production build a `$name` with no alias draws nothing and a name without `$` draws an
- * empty <svg>, both without a warning, so this checks every icon name in src against the aliases.
+ * In a production build a `$name` with no alias draws no icon (a <v-icon> shows its text instead) and a
+ * name without `$` draws an invalid path, both without a warning, so this checks every icon name in src.
  */
 import fs from 'fs';
 import path from 'path';
@@ -70,7 +70,12 @@ function iconUses(src) {
 }
 
 const uses = templates.flatMap(([, src]) => iconUses(src));
-const used = new Set(uses.flatMap(use => use.names).map(name => name.slice(1)));
+const used = new Set(
+  uses
+    .flatMap(use => use.names)
+    .filter(name => name.startsWith('$'))
+    .map(name => name.slice(1))
+);
 const vuetify = createAppVuetify();
 
 test('reads icon names from bodies and props, static or bound', () => {
@@ -94,6 +99,13 @@ test('every icon src uses is an SVG alias', () => {
 
 test('every icon name in src is a $alias', () => {
   expect(uses.flatMap(use => use.names).filter(name => !/^\$\w+$/.test(name))).toEqual([]);
+});
+
+// Vuetify's own components draw these aliases, wherever no template names them.
+test('every alias is an SVG path', () => {
+  expect(
+    Object.entries(vuetify.icons.aliases).filter(([, icon]) => !Array.isArray(icon) && !icon.startsWith('svg:M'))
+  ).toEqual([]);
 });
 
 test('every app icon is used', () => {

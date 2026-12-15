@@ -58,7 +58,7 @@ test('the history route mounts without errors', async ({ context, extensionId })
   expect(errors).toEqual([]);
 });
 
-// Icons are SVG paths, with no icon font (#128): an unresolved name draws no path. `ready` is an icon
+// Icons are SVG paths, with no icon font (#128): an unresolved name draws no valid path. `ready` is an icon
 // the page draws only once its content has mounted; `open` draws a lazy panel first (Ugoira, for $info).
 for (const { url, ready, open } of [
   {
