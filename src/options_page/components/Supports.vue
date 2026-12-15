@@ -48,7 +48,7 @@
     >
       😍<span class="button-text" v-show="largeWindow">{{ tl('Sponsors') }}</span>
       <v-icon v-if="openSponsorsInNew">$openInNew</v-icon>
-      <v-icon v-else>$chevronRight</v-icon>
+      <v-icon v-else>$next</v-icon>
     </v-btn>
   </div>
 </template>

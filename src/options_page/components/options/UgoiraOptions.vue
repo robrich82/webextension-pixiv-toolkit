@@ -6,7 +6,7 @@
         <template #subtitle>{{ renameRule }}</template>
         <template #append>
           <v-btn icon ripple>
-            <v-icon>$chevronRight</v-icon>
+            <v-icon>$next</v-icon>
           </v-btn>
         </template>
       </v-list-item>
@@ -16,7 +16,7 @@
           {{ tl('pack_ugoira_frames_info') }}
           <v-tooltip location="bottom">
             <template v-slot:activator="{ props }">
-              <v-icon v-bind="props" size="small">$information</v-icon>
+              <v-icon v-bind="props" size="small">$info</v-icon>
             </template>
             <span>{{ tl('pack_ugoira_frames_info_into_tip') }}</span>
           </v-tooltip>

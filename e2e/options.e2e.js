@@ -58,12 +58,26 @@ test('the history route mounts without errors', async ({ context, extensionId })
   expect(errors).toEqual([]);
 });
 
-// Icons are SVG paths, with no icon font (#128): an unresolved name draws an empty <svg>.
-for (const url of ['options_page/index.html#/history', 'options_page/downloads.html']) {
+// Icons are SVG paths, with no icon font (#128): an unresolved name draws no path. `ready` is an icon
+// the page draws only once its content has mounted; `open` draws a lazy panel first (Ugoira, for $info).
+for (const { url, ready, open } of [
+  {
+    url: 'options_page/index.html',
+    ready: '.v-expansion-panel-text .v-icon',
+    open: async page => {
+      // A fresh install opens the changelog dialog over the page.
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('button', { name: 'Pixiv Ugoira' }).click();
+    }
+  },
+  { url: 'options_page/index.html#/history', ready: '.page-history .v-icon' },
+  { url: 'options_page/downloads.html', ready: '.v-app-bar .v-icon' }
+]) {
   test(`every icon on ${url} draws an SVG path`, async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/${url}`);
-    await expect(page.locator('.v-icon').first()).toBeVisible();
+    await open?.(page);
+    await expect(page.locator(ready).first()).toBeVisible();
 
     const icons = await page
       .locator('.v-icon')

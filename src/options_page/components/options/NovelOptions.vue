@@ -6,7 +6,7 @@
         <template #subtitle>{{ renameRule }}</template>
         <template #append>
           <v-btn icon ripple>
-            <v-icon>$chevronRight</v-icon>
+            <v-icon>$next</v-icon>
           </v-btn>
         </template>
       </v-list-item>

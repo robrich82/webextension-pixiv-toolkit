@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { mount } from '@vue/test-utils';
+import { parse } from 'vue/compiler-sfc';
 import { aliases } from 'vuetify/iconsets/mdi-svg';
 import { createAppVuetify } from '@/options_page/vuetify';
 import { appIcons } from '@/options_page/icons';
@@ -17,36 +18,70 @@ const sources = fs
   .readdirSync(SRC, { recursive: true })
   .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`))
   .map(file => [file, fs.readFileSync(path.join(SRC, file), 'utf8')]);
+// Only templates name icons: no render function or script in src draws a <v-icon>.
+const templates = sources.filter(([file]) => file.endsWith('.vue'));
+
+// Vue's template AST node types (@vue/compiler-core's NodeTypes).
+const ELEMENT = 1;
+const TEXT = 2;
+const INTERPOLATION = 5;
+const ATTRIBUTE = 6;
+const DIRECTIVE = 7;
+
+const isVuetify = tag => /^(v-[a-z-]+|V[A-Z]\w*)$/.test(tag);
+// `icon`, `prepend-icon`, `appendIcon`, ..., but not `data-icon` or `aria-icon`.
+const isIconProp = name => /^(?!data-|aria-)(\w+-)*icon$/i.test(name.replace(/\B([A-Z])/g, '-$1'));
+const stringLiterals = expression => [...expression.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)].map(m => m[2]);
 
 /**
- * Every place src names an icon: a `<v-icon>` body (`$openInNew`, `{{ on ? '$eye' : '$eyeOff' }}`)
- * and an `icon`, `prepend-icon`, ... attribute, static or bound. Each entry is the names found
- * there, and an entry with none means a name without `$`.
+ * Every icon name a template gives literally: a `<v-icon>` body (`$openInNew`, `{{ on ? '$eye' : '$eyeOff' }}`)
+ * and a Vuetify component's `icon`, `prepend-icon`, ... prop, static or bound. Each entry is the text it
+ * came from and the names in it. A bound expression with no string literal (`:icon="item.icon"`) yields
+ * no entry: dynamic names aren't checked.
  */
-const iconUses = src => [
-  ...[...src.matchAll(/<(?:v-icon|VIcon)\b[^>]*>([^<]*)<\/(?:v-icon|VIcon)>/g)].map(([, body]) => ({
-    text: body.trim(),
-    names: [...body.matchAll(/\$(\w+)/g)].map(m => m[1])
-  })),
-  ...[...src.matchAll(/<(?:v-[a-z-]+|V[A-Z]\w*)\b[^>]*/g)].flatMap(([tag]) =>
-    [...tag.matchAll(/\s:?(?:[a-z]+-)*icon="([^"]*)"/g)].map(([, value]) => ({
-      text: value,
-      names: [...value.matchAll(/\$(\w+)/g)].map(m => m[1])
-    }))
-  )
-];
+function iconUses(src) {
+  const uses = [];
+  const visit = node => {
+    if (node.type !== ELEMENT) return;
+    if (isVuetify(node.tag)) {
+      for (const prop of node.props) {
+        if (prop.type === ATTRIBUTE && isIconProp(prop.name) && prop.value) {
+          uses.push({ text: prop.value.content, names: [prop.value.content] });
+        } else if (prop.type === DIRECTIVE && prop.name === 'bind' && prop.arg && isIconProp(prop.arg.content)) {
+          const names = stringLiterals(prop.exp?.content ?? '');
+          if (names.length) uses.push({ text: prop.exp.content, names });
+        }
+      }
+    }
+    if (/^(v-icon|VIcon)$/.test(node.tag)) {
+      for (const child of node.children) {
+        if (child.type === TEXT && child.content.trim()) {
+          uses.push({ text: child.content.trim(), names: [child.content.trim()] });
+        } else if (child.type === INTERPOLATION) {
+          const names = stringLiterals(child.content.content);
+          if (names.length) uses.push({ text: child.content.content, names });
+        }
+      }
+    }
+    node.children.forEach(visit);
+  };
+  parse(src).descriptor.template?.ast.children.forEach(visit);
+  return uses;
+}
 
-const uses = sources.flatMap(([, src]) => iconUses(src)).filter(use => use.text);
-const used = new Set(uses.flatMap(use => use.names));
+const uses = templates.flatMap(([, src]) => iconUses(src));
+const used = new Set(uses.flatMap(use => use.names).map(name => name.slice(1)));
 const vuetify = createAppVuetify();
 
-test('reads icon names from bodies and attributes, and marks a name without $', () => {
+test('reads icon names from bodies and props, static or bound', () => {
   expect(
-    iconUses(`<v-icon end>$openInNew</v-icon> <v-icon>{{ on ? '$eye' : '$eyeOff' }}</v-icon> <v-icon>close</v-icon>
-      <v-btn prepend-icon="$menu" :append-icon="on ? '$eye' : '$close'" icon="chevron" /> <app-suggest icon="a.png" />`).map(
-      use => use.names
-    )
-  ).toEqual([['openInNew'], ['eye', 'eyeOff'], [], ['menu'], ['eye', 'close'], []]);
+    iconUses(`<template>
+      <v-icon end>$openInNew</v-icon> <v-icon>{{ on ? '$eye' : 'eyeOff' }}</v-icon> <VIcon>close</VIcon>
+      <v-btn icon prepend-icon='$menu' :append-icon="a > b ? '$eye' : '$close'" v-bind:icon="'$next'" />
+      <v-text-field appendInnerIcon="$info" data-icon="x" :icon="item.icon" v-bind="props" />
+      <app-suggest icon="a.png" /> <p>$notAnIcon</p>
+    </template>`).map(use => use.names)
+  ).toEqual([['$openInNew'], ['$eye', 'eyeOff'], ['close'], ['$menu'], ['$eye', '$close'], ['$next'], ['$info']]);
 });
 
 test('every icon src uses is an SVG alias', () => {
@@ -57,16 +92,18 @@ test('every icon src uses is an SVG alias', () => {
   }
 });
 
-test('every icon name in src starts with $', () => {
-  expect(uses.filter(use => use.names.length === 0).map(use => use.text)).toEqual([]);
+test('every icon name in src is a $alias', () => {
+  expect(uses.flatMap(use => use.names).filter(name => !/^\$\w+$/.test(name))).toEqual([]);
 });
 
 test('every app icon is used', () => {
   expect(Object.keys(appIcons).filter(name => !used.has(name))).toEqual([]);
 });
 
-test('no app icon replaces one of Vuetify, which its own components draw', () => {
-  expect(Object.keys(appIcons).filter(name => name in aliases)).toEqual([]);
+test('no app icon replaces or repeats one of Vuetify', () => {
+  const vuetifyPaths = new Set(Object.values(aliases));
+
+  expect(Object.entries(appIcons).filter(([name, svg]) => name in aliases || vuetifyPaths.has(svg))).toEqual([]);
 });
 
 // After a quote, `>` or space, so the `vuetify/iconsets/mdi-svg` import doesn't count.
