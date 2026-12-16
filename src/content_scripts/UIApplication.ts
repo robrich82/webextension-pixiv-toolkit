@@ -80,12 +80,10 @@ class UIApplication {
           },
 
           beforeMount(this: RootInstance) {
-            let vm = this;
-
             this.$browser.storage.onChanged.addListener(changes => {
               for (let key in changes) {
                 // Mirrors whatever key changed, setting or not.
-                (vm.globalBrowserItems as Record<string, unknown>)[key] = changes[key].newValue;
+                (this.globalBrowserItems as Record<string, unknown>)[key] = changes[key].newValue;
 
                 if (key === 'language') {
                   if (changes[key].newValue === 'default') {

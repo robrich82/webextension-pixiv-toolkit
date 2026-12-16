@@ -27,12 +27,10 @@ browser!.storage.local.get(null, (items: StoredSettings) => {
     },
 
     beforeMount(this: ComponentPublicInstance & RootData) {
-      let vm = this;
-
       browser!.storage.onChanged.addListener(items => {
         for (let key in items) {
           // Mirrors whatever key changed, setting or not.
-          (vm.appSettings as Record<string, unknown>)[key] = items[key].newValue;
+          (this.appSettings as Record<string, unknown>)[key] = items[key].newValue;
         }
       });
     }
