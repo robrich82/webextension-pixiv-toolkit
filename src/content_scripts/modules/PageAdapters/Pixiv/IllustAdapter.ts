@@ -1,37 +1,23 @@
 import { PixivIllustParser } from '@/modules/Parser';
 import { PixivIllustResource } from '@/modules/PageResource';
 import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
+import type { IllustResourceContext } from '@/modules/PageResource/Pixiv/IllustResource';
 
-/**
- * @class
- */
 class IllustAdapter extends AbstractAdapter {
-  /**
-   * @type {PixivIllustParser}
-   */
-  parser;
+  parser: PixivIllustParser | undefined;
 
-  /**
-   *
-   * @param {string} url
-   */
-  constructor(url) {
+  constructor(url: string) {
     super(url);
   }
 
-  /**
-   *
-   * @param {{url: string}} param0
-   * @returns {IllustAdapter}
-   */
-  static getAdapter({ url }) {
+  static getAdapter({ url }: { url: string }): IllustAdapter {
     return new IllustAdapter(url);
   }
 
-  async getResource() {
+  async getResource(): Promise<PixivIllustResource> {
     this.parser = PixivIllustParser.create(this.url);
     await this.parser.parseContext();
-    let context = this.parser.getContext();
+    let context = this.parser.getContext() as IllustResourceContext;
 
     /**
      * Append url to context
@@ -40,7 +26,7 @@ class IllustAdapter extends AbstractAdapter {
     return PixivIllustResource.create(context);
   }
 
-  abort() {
+  abort(): void {
     if (this.parser) {
       this.parser.abort();
     }

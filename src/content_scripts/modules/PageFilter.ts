@@ -1,31 +1,24 @@
 import { default as urlFilters } from '@/config/urlFilters';
 import { RuntimeError } from '@/errors';
 
-/**
- * @class
- */
-class PageFilter {
-  /**
-   * @type {PageFilter}
-   */
-  static default;
+/** A page this extension handles: its url, and the type `Adapter` picks an adapter by. */
+export interface PageData {
+  url: string;
+  type: string;
+}
 
-  /**
-   * @returns {PageFilter}
-   */
-  static getDefault() {
+class PageFilter {
+  static default: PageFilter | undefined;
+
+  /** Creates the default filter. Returns nothing despite its name, and nothing calls it (#622). */
+  static getDefault(): void {
     if (!PageFilter.default) {
       PageFilter.default = new PageFilter();
     }
   }
 
-  /**
-   *
-   * @param {string} url Current url
-   * @returns {{url: string, type: string}}
-   * @throws {RuntimeError}
-   */
-  getData(url) {
+  /** @throws {RuntimeError} when no filter matches the url */
+  getData(url: string): PageData {
     for (let rule of urlFilters) {
       for (let pattern of rule.patterns) {
         if (pattern.test(url)) {

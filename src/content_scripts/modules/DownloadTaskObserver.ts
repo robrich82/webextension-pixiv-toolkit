@@ -7,14 +7,23 @@
 import Event from '@/modules/Event';
 import browser from '@/modules/Extension/browser';
 
-class DownloadTaskObserver extends Event {
-  port = null;
+/** What the download manager's DownloadTaskNotifier posts: each observed task's `toJson()`. */
+export interface DownloadTasksStatusMessage {
+  downloadTasksStatus?: unknown[];
+}
 
-  downloadTaskIds = null;
+type DownloadTaskObserverEvents = { status: [message: DownloadTasksStatusMessage] };
+
+class DownloadTaskObserver extends Event<DownloadTaskObserverEvents> {
+  declare static instance: DownloadTaskObserver | undefined;
+
+  port: chrome.runtime.Port | null = null;
+
+  downloadTaskIds: string[] | null = null;
 
   channelName = 'downloadManager:observeDownloadTasks';
 
-  static getObserver() {
+  static getObserver(): DownloadTaskObserver {
     if (!DownloadTaskObserver.instance) {
       DownloadTaskObserver.instance = new DownloadTaskObserver();
     }
@@ -22,7 +31,7 @@ class DownloadTaskObserver extends Event {
     return DownloadTaskObserver.instance;
   }
 
-  getDownloadManagerPort() {
+  getDownloadManagerPort(): chrome.runtime.Port {
     if (this.port) {
       this.port.disconnect();
       this.port = null;
@@ -34,7 +43,7 @@ class DownloadTaskObserver extends Event {
       this.port = null;
     });
 
-    this.port.onMessage.addListener((message, port) => {
+    this.port.onMessage.addListener((message: DownloadTasksStatusMessage, port) => {
       if (port.name === this.channelName) {
         this.dispatch('status', [message]);
       }
@@ -43,26 +52,20 @@ class DownloadTaskObserver extends Event {
     return this.port;
   }
 
-  /**
-   * Start observing download task
-   * @param {string[]} downloadTaskIds Download task id
-   */
-  observeDownloadTasks(downloadTaskIds) {
+  /** Start observing download task */
+  observeDownloadTasks(downloadTaskIds: string[]): void {
     this.getDownloadManagerPort().postMessage({
       args: { downloadTaskIds }
     });
   }
 
-  stopObserve() {
+  stopObserve(): void {
     if (this.port) {
       this.port.disconnect();
     }
   }
 }
 
-/**
- * @type {DownloadTaskObserver}
- */
 DownloadTaskObserver.instance = undefined;
 
 export default DownloadTaskObserver;

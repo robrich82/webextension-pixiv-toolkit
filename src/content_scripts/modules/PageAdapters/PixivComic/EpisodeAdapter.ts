@@ -1,37 +1,23 @@
 import { PixivComicEpisodeParser } from '@/modules/Parser';
 import { PixivComicEpisdoeResource } from '@/modules/PageResource';
 import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
+import type { EpisodeResourceContext } from '@/modules/PageResource/PixivComic/EpisodeResource';
 
-/**
- * @class
- */
 class EpisodeAdapter extends AbstractAdapter {
-  /**
-   * @type {PixivComicEpisodeParser}
-   */
-  parser;
+  parser: PixivComicEpisodeParser | undefined;
 
-  /**
-   *
-   * @param {string} url
-   */
-  constructor(url) {
+  constructor(url: string) {
     super(url);
   }
 
-  /**
-   *
-   * @param {{url: string}} param0
-   * @returns {EpisodeAdapter}
-   */
-  static getAdapter({ url }) {
+  static getAdapter({ url }: { url: string }): EpisodeAdapter {
     return new EpisodeAdapter(url);
   }
 
-  async getResource() {
+  async getResource(): Promise<PixivComicEpisdoeResource> {
     this.parser = PixivComicEpisodeParser.create(this.url);
     await this.parser.parserContext();
-    let context = this.parser.getContext();
+    let context = this.parser.getContext() as EpisodeResourceContext;
 
     /**
      * Append url to context
@@ -40,7 +26,7 @@ class EpisodeAdapter extends AbstractAdapter {
     return PixivComicEpisdoeResource.create(context);
   }
 
-  abort() {
+  abort(): void {
     if (this.parser) {
       this.parser.abort();
     }

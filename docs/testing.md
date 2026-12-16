@@ -100,7 +100,7 @@ exists yet.
 starts with empty stores, no listeners and no recorded calls. That file also
 assigns the same fake to the `chrome`, `browser`, `self` and `window` globals,
 for the code that reaches for them directly — `chrome.i18n.getUILanguage()` in
-`UIApplication.js` and `downloads.js`, `window.chrome` in
+`UIApplication.ts` and `downloads.js`, `window.chrome` in
 `modules/Browser/Browser.ts`.
 
 ### Singletons

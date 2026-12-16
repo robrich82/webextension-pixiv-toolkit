@@ -1,37 +1,23 @@
 import { PixivNovelParser } from '@/modules/Parser';
 import { PixivNovelResource } from '@/modules/PageResource';
 import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
+import type { NovelResourceContext } from '@/modules/PageResource/Pixiv/NovelResource';
 
-/**
- * @class
- */
 class NovelAdapter extends AbstractAdapter {
-  /**
-   * @type {PixivNovelParser}
-   */
-  parser;
+  parser: PixivNovelParser | undefined;
 
-  /**
-   *
-   * @param {string} url
-   */
-  constructor(url) {
+  constructor(url: string) {
     super(url);
   }
 
-  /**
-   *
-   * @param {{url: string}} param0
-   * @returns {NovelAdapter}
-   */
-  static getAdapter({ url }) {
+  static getAdapter({ url }: { url: string }): NovelAdapter {
     return new NovelAdapter(url);
   }
 
-  async getResource() {
+  async getResource(): Promise<PixivNovelResource> {
     this.parser = PixivNovelParser.create(this.url);
     await this.parser.parseContext();
-    let context = this.parser.getContext();
+    let context = this.parser.getContext() as NovelResourceContext;
 
     /**
      * Append url to context
@@ -40,7 +26,7 @@ class NovelAdapter extends AbstractAdapter {
     return PixivNovelResource.create(context);
   }
 
-  abort() {
+  abort(): void {
     if (this.parser) {
       this.parser.abort();
     }
