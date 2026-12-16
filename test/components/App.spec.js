@@ -1,9 +1,9 @@
 import { deserialize, serialize } from 'v8';
 import { reactive } from 'vue';
-import mitt from 'mitt';
 import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import browser from '@/modules/Extension/browser';
 import App from '@/content_scripts/components/App.vue';
+import { createEventBus } from '@/content_scripts/eventBus';
 import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver';
 import { fakeResource } from '../helpers/fakeResource';
 
@@ -38,12 +38,6 @@ describe('App', () => {
   });
 });
 
-// The same mitt-backed bus UIApplication installs.
-const installEventBus = () => {
-  const emitter = mitt();
-  window.$eventBus = { $on: emitter.on, $off: emitter.off, $emit: emitter.emit };
-};
-
 // Answers runtime messages by action, with a value or a function of the
 // message; unlisted actions resolve to undefined.
 const respondTo = responses => {
@@ -62,7 +56,7 @@ const sentMessages = action =>
 // isVisible() would miss v-show's display: none.
 const mounted = [];
 const mountLive = (browserItems = {}) => {
-  installEventBus();
+  window.$eventBus = createEventBus();
 
   const wrapper = mount(App, {
     attachTo: document.body,

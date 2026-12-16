@@ -9,7 +9,6 @@ export const THIRD_PARTY_PACKAGES = [
   'gifenc',
   'jszip',
   'mediabunny',
-  'mitt',
   'moment',
   'vue',
   'vue-i18n',

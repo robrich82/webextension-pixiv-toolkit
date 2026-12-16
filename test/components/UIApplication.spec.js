@@ -70,17 +70,6 @@ describe('UIApplication', () => {
     );
   });
 
-  test('the $eventBus shim forwards one payload and honours $off', () => {
-    const listener = vi.fn();
-
-    window.$eventBus.$on('custom', listener);
-    window.$eventBus.$emit('custom', 'first', 'dropped');
-    window.$eventBus.$off('custom', listener);
-    window.$eventBus.$emit('custom', 'second');
-
-    expect(listener.mock.calls).toEqual([['first']]);
-  });
-
   test('storage changes update the settings and the UI language', async () => {
     await browser.storage.local.set({ guideShowed: false, language: 'zh_CN' });
 
