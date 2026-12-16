@@ -147,7 +147,7 @@ function targets(out) {
     {
       name: 'content script',
       outDir: path.join(out, 'content_scripts'),
-      build: iife(fromRoot('src/content_scripts/main.js'), 'app.js')
+      build: iife(fromRoot('src/content_scripts/main.ts'), 'app.js')
     },
     {
       name: 'options pages',
