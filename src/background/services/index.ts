@@ -6,6 +6,7 @@ import HistoryService from './HistoryService';
 import SettingService from './SettingService';
 import TabService from './TabService';
 import type AbstractService from './AbstractService';
+import type { ServicesByName } from '@/modules/Extension/messages';
 
 const services = {
   BadgeService,
@@ -18,15 +19,8 @@ const services = {
   // ServiceProvider looks each one up through getService(), so every name it's asked for gets the one instance.
 } satisfies Record<string, { getService(): AbstractService }>;
 
-/**
- * Each service by the name `Application.getService()`, a `'service:method'` action and a port use:
- * the class name less `Service`, first letter lower case. `ServiceProvider` capitalizes it back.
- */
-export type ServiceMap = {
-  [Class in keyof typeof services as Class extends `${infer Name}Service` ? Uncapitalize<Name> : never]: InstanceType<
-    (typeof services)[Class]
-  >;
-};
+/** The background's services by name, as `Application.getService()` and a message's action name them. */
+export type ServiceMap = ServicesByName<typeof services>;
 
 export type ServiceName = keyof ServiceMap;
 

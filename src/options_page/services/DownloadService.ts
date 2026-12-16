@@ -6,22 +6,36 @@ import MimeType from '@/modules/Util/MimeType';
 import PageResourceFactory from '@/modules/PageResource/Factory';
 import DownloadTaskExistsError from '@/errors/DownloadTaskExistsError';
 import DownloadTaskNotFoundError from '@/errors/DownloadTaskNotFoundError';
+import type AbstractDownloadTask from '../modules/DownloadTasks/AbstractDownloadTask';
+import type AbstractResource from '@/modules/PageResource/AbstractResource';
+import type { ResourceContext } from '@/modules/PageResource/AbstractResource';
+
+/** How a page asks for a download: `options` in `download:addDownload`'s args. */
+export interface AddDownloadOptions {
+  ugoiraConvertType?: string;
+  selectedIndexes?: number[];
+  /**
+   * Replace the completed or failed task with the same id. Answers `DownloadTaskExistsError` while it's still
+   * running, `DownloadTaskNotFoundError` if there's none.
+   */
+  redownload?: boolean;
+}
+
+/** What `addDownload` answers: on failure, the error's name, as the page can't receive the error itself. */
+export type AddDownloadResult = { result: true } | { result: false; errorName: string };
 
 /**
  * @class Download service
  */
 class DownloadService extends AbstractService {
-  /**
-   * @type {DownloadService}
-   */
-  static instance;
+  static instance: DownloadService | undefined;
 
-  /**
-   * @type {DownloadManager}
-   */
-  downloadManager;
+  declare static TASK_ADDED_EVENT: string;
 
-  static getService() {
+  /** Set by `initialize()`, which `ServiceProvider` calls. */
+  downloadManager!: DownloadManager;
+
+  static getService(): DownloadService {
     if (!DownloadService.instance) {
       DownloadService.instance = new DownloadService();
     }
@@ -29,22 +43,28 @@ class DownloadService extends AbstractService {
     return DownloadService.instance;
   }
 
-  initialize() {
+  initialize(): void {
     this.downloadManager = DownloadManager.getDefault();
     this.downloadManager.setMaxDownloadingTasks(this.application.settings.maxProcessDownloadTasks);
   }
 
-  checkReady() {
+  checkReady(): boolean {
     return this.downloadManager ? true : false;
   }
 
-  /**
-   * @deprecated
-   * @param {any} param0
-   * @returns
-   */
-  async download({ saveAs = false, filename, data = undefined, url = undefined }) {
-    let downloadOptions = {
+  /** @deprecated */
+  async download({
+    saveAs = false,
+    filename,
+    data = undefined,
+    url = undefined
+  }: {
+    saveAs?: boolean;
+    filename: string;
+    data?: ArrayLike<number>;
+    url?: string;
+  }): Promise<number> {
+    let downloadOptions: Partial<chrome.downloads.DownloadOptions> = {
       saveAs: !!saveAs
     };
 
@@ -64,8 +84,9 @@ class DownloadService extends AbstractService {
       downloadOptions.url = url;
     }
 
-    return new Promise(resolve => {
-      browser.downloads.download(downloadOptions, downloadId => {
+    return new Promise<number>(resolve => {
+      // Without data or a url, the browser rejects the download.
+      browser.downloads.download(downloadOptions as chrome.downloads.DownloadOptions, downloadId => {
         resolve(downloadId);
       });
     });
@@ -79,12 +100,14 @@ class DownloadService extends AbstractService {
     return this.downloadManager.flushChangedTasks();
   }
 
-  /**
-   * Receive data and add a download
-   * @param {{ unpackedResource: Object, options: any}} param0
-   * @returns {Object}
-   */
-  async addDownload({ unpackedResource, options = {} }) {
+  /** Receive data and add a download */
+  async addDownload({
+    unpackedResource,
+    options = {}
+  }: {
+    unpackedResource: ResourceContext;
+    options?: AddDownloadOptions;
+  }): Promise<AddDownloadResult> {
     try {
       let pageResource = PageResourceFactory.createPageResource(unpackedResource);
       let downloadTask = await DownloadAdapter.create().createDownloadTask(pageResource, options);
@@ -119,7 +142,7 @@ class DownloadService extends AbstractService {
 
       return {
         result: false,
-        errorName: error.name
+        errorName: (error as Error).name
       };
     }
   }
@@ -127,10 +150,8 @@ class DownloadService extends AbstractService {
   /**
    * Mark the work as downloaded once its task completes. A task that fails, is
    * deleted or never runs leaves no download history.
-   * @param {AbstractDownloadTask} downloadTask
-   * @param {AbstractResource} pageResource
    */
-  recordHistoryOnComplete(downloadTask, pageResource) {
+  recordHistoryOnComplete(downloadTask: AbstractDownloadTask, pageResource: AbstractResource): void {
     const item = {
       uid: pageResource.getUid(),
       title: pageResource.getTitle(),
@@ -152,19 +173,19 @@ class DownloadService extends AbstractService {
     });
   }
 
-  async pauseDownload(id) {
+  async pauseDownload(id: string): Promise<void> {
     this.downloadManager.pauseTask(id);
   }
 
-  async stopDownload(id) {
+  async stopDownload(id: string): Promise<void> {
     this.downloadManager.stopTask(id);
   }
 
-  async deleteDownload(id) {
+  async deleteDownload(id: string): Promise<void> {
     this.downloadManager.deleteTask(id);
   }
 
-  updateDownloadedStat({ type }) {
+  updateDownloadedStat({ type }: { type: string }): void {
     let key = '';
 
     switch (type) {
@@ -187,23 +208,31 @@ class DownloadService extends AbstractService {
         key = 'statUnkownDownloaded';
     }
 
-    let data = {};
-    data[key] = typeof this.application.settings[key] === 'number' ? ++this.application.settings[key] : 1;
+    let data: Record<string, number> = {};
+    // Counters, two of them (Comic, Unkown) not in the defaults. A non-number restarts at 1.
+    data[key] =
+      typeof (this.application.settings as Record<string, number>)[key] === 'number'
+        ? ++(this.application.settings as Record<string, number>)[key]
+        : 1;
 
     this.application.getService('setting').updateSettings(data);
   }
 
-  showInFolder(downloadId) {
+  showInFolder(downloadId: number): void {
     browser.downloads.show(downloadId);
   }
 
-  async checkIfDownloadManagerOpened() {
-    let tab = await browser.tabs.getCurrent();
+  async checkIfDownloadManagerOpened(): Promise<{
+    result: boolean | undefined;
+    data: { tabId: number; windowId: number };
+  }> {
+    // The download manager is a tab, so it has one, with an id.
+    let tab = (await browser.tabs.getCurrent())!;
 
     return {
       result: window.__CURRENT_ACTIVE_DM__,
       data: {
-        tabId: tab.id,
+        tabId: tab.id!,
         windowId: tab.windowId
       }
     };

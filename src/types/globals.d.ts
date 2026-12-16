@@ -56,6 +56,10 @@ interface Window {
   $eventBus?: import('@/content_scripts/eventBus').EventBus;
   /** The content scripts' last mounted root component; not cleared on unload. */
   $extension?: import('@/content_scripts/UIApplication').RootInstance;
+  /** The download manager's Application, which `downloads.ts` also sets as `$app`. Nothing reads it. */
+  application?: import('@/options_page/DownloadsApplication').default;
+  /** In the download manager: false at load, and true 600 ms later unless the active manager tab answered by then (#625). */
+  __CURRENT_ACTIVE_DM__?: boolean;
 }
 
 /** lib/locales.js, built from src/modules/Locales.ts, which the pages load as a classic <script>. */

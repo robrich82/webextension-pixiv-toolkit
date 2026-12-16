@@ -3,10 +3,7 @@
 import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 import type { ServiceMessage } from '@/modules/Extension/messages';
 import type { FanboxPostInfoResponse } from '@/modules/Parser/Fanbox/PostParser';
-
-type Accepts<Union, M extends Union> = M;
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-type Expect<T extends true> = T;
+import type { Accepts, Equal, Expect } from './typeAssertions';
 
 export type Routed = Accepts<BackgroundMessage, { to: 'ws'; action: 'fanbox:postInfo'; args: { postId: '1' } }>;
 export type NoArgs = Accepts<BackgroundMessage, { to: 'ws'; action: 'history:clear' }>;

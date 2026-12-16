@@ -1,9 +1,10 @@
 import Event from '@/modules/Event';
+import type Application from '../DownloadsApplication';
 
 class AbstractService extends Event {
-  application;
+  application!: Application;
 
-  setApplication(application) {
+  setApplication(application: Application): void {
     this.application = application;
   }
 }

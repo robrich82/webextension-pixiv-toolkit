@@ -1,20 +1,26 @@
 import services from '@/options_page/services';
 import { RuntimeError } from '@/errors';
+import type Application from '../DownloadsApplication';
+import type AbstractService from './AbstractService';
+
+/** A service, set up by its `initialize()` if it has one. */
+type Service = AbstractService & { initialize?(): void };
+
+/** A service class, which hands out its one instance through `getService()` if it has one. */
+type ServiceClass = { getService?(): Service; new (): Service };
+
+// Looked up by a name from a message, so any string.
+const registry: Partial<Record<string, ServiceClass>> = services;
 
 class ServiceProvider {
-  /**
-   *
-   * @param {string} serviceName
-   * @returns
-   */
-  static createService(serviceName, application) {
+  static createService(serviceName: string, application: Application): AbstractService {
     let serviceClass = serviceName.charAt(0).toUpperCase() + serviceName.substring(1) + 'Service';
 
-    if (services[serviceClass]) {
+    if (registry[serviceClass]) {
       let service =
-        typeof services[serviceClass].getService === 'function'
-          ? services[serviceClass].getService()
-          : new services[serviceClass]();
+        typeof registry[serviceClass].getService === 'function'
+          ? registry[serviceClass].getService()
+          : new registry[serviceClass]();
 
       service.setApplication(application);
 

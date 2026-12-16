@@ -3,6 +3,23 @@
 // A result crosses the messaging boundary, which Chrome JSON-serializes: plain data only, as a Map, Date or
 // class instance doesn't arrive intact.
 
+/** A message as a router receives it: `action` is `'service:method'`, and `args`, with the `sender`, is the method's parameter. */
+export interface IncomingMessage {
+  to?: unknown;
+  action?: string;
+  args?: Record<string, unknown>;
+}
+
+/**
+ * Each service in a registry, as its `getService()` hands it out, by the name `getService()`, a `'service:method'`
+ * action and a port use: the class name less `Service`, first letter lower case. `ServiceProvider` capitalizes it back.
+ */
+export type ServicesByName<Registry extends Record<string, { getService(): unknown }>> = {
+  [Class in keyof Registry as Class extends `${infer Name}Service` ? Uncapitalize<Name> : never]: ReturnType<
+    Registry[Class]['getService']
+  >;
+};
+
 /** The keys of an object whose values are methods the router can call: with one parameter at most. */
 type MethodKeys<T> = { [K in keyof T]: T[K] extends (params: never) => unknown ? K : never }[keyof T];
 

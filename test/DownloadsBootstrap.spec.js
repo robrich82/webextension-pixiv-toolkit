@@ -1,5 +1,5 @@
 /**
- * The download manager page booted the way downloads.js boots it, through
+ * The download manager page booted the way downloads.ts boots it, through
  * DownloadsBootstrap.__main__(): it listens for messages first and doesn't wait
  * for the stored settings to load.
  */

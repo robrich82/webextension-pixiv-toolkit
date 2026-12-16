@@ -1,16 +1,18 @@
 import AbstractService from './AbstractService';
 import browser from '@/modules/Extension/browser';
 import DownloadManager from '../modules/DownloadManager';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 class SettingService extends AbstractService {
-  static instance;
+  static instance: SettingService | undefined;
 
   constructor() {
     super();
 
     browser.storage.onChanged.addListener((changes, areaName) => {
       for (let key in changes) {
-        this.application.settings[key] = changes[key].newValue;
+        // Mirrors whatever key changed, setting or not.
+        (this.application.settings as Record<string, unknown>)[key] = changes[key].newValue;
 
         if (key === 'maxProcessDownloadTasks') {
           DownloadManager.getDefault().setMaxDownloadingTasks(changes[key].newValue);
@@ -19,7 +21,7 @@ class SettingService extends AbstractService {
     });
   }
 
-  static getService() {
+  static getService(): SettingService {
     if (!SettingService.instance) {
       SettingService.instance = new SettingService();
     }
@@ -27,15 +29,15 @@ class SettingService extends AbstractService {
     return SettingService.instance;
   }
 
-  getSettings() {
+  getSettings(): Promise<StoredSettings> {
     return new Promise((resolve, reject) => {
-      browser.storage.local.get(null, items => {
+      browser.storage.local.get<StoredSettings>(null, items => {
         resolve(items);
       });
     });
   }
 
-  updateSettings(settings) {
+  updateSettings(settings: StoredSettings): Promise<void> {
     return new Promise(resolve => {
       browser.storage.local.set(settings, () => {
         resolve();

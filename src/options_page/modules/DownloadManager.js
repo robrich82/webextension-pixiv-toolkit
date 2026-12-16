@@ -47,7 +47,7 @@ class DownloadManager extends Event {
 
   /**
    * Set property `maxDownloadingTasks`, max is 3 and min is 1
-   * @param {number} number
+   * @param {unknown} number Coerced to a number; anything not finite counts as 1.
    */
   setMaxDownloadingTasks(number) {
     number = Number(number);
@@ -66,7 +66,7 @@ class DownloadManager extends Event {
   /**
    * Get a download task using given id
    * @param {string} id
-   * @returns
+   * @returns {AbstractDownloadTask}
    * @throws {DownloadTaskNotFoundError}
    */
   getTask(id) {
@@ -227,7 +227,7 @@ class DownloadManager extends Event {
 
   /**
    * Delete a download task
-   * @param {number} id
+   * @param {string} id
    */
   async deleteTask(id) {
     let index = this.changedTaskIds.indexOf(id);
@@ -246,7 +246,7 @@ class DownloadManager extends Event {
 
   /**
    * Start a download task
-   * @param {number} id
+   * @param {string} id
    */
   async startTask(id) {
     let downloadTask = this.getTask(id);
@@ -264,7 +264,7 @@ class DownloadManager extends Event {
 
   /**
    * Pause a download task
-   * @param {number} id
+   * @param {string} id
    */
   async pauseTask(id) {
     try {
@@ -276,7 +276,7 @@ class DownloadManager extends Event {
 
   /**
    * Stop a download task
-   * @param {number} id
+   * @param {string} id
    */
   async stopTask(id) {
     this.getTask(id).stop();
