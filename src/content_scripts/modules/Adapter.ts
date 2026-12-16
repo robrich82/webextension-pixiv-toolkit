@@ -4,19 +4,15 @@ import {
   PixivIllustAdapter,
   PixivNovelAdapter
 } from '@/content_scripts/modules/PageAdapters';
-/** @import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter' */
+import type AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
+import type { AdapterClass } from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
+import type { PageResource } from '@/modules/PageResource';
 import { RuntimeError } from '@/errors';
 
 class Adapter {
-  /**
-   * @type {AbstractAdapter} Inner adapter
-   */
-  adapter;
+  adapter: AbstractAdapter | null | undefined;
 
-  /**
-   * @type {{ type: string, adapter: AbstractAdapter }[]}
-   */
-  typeAdapterMaps = [
+  typeAdapterMaps: { type: string; adapter: AdapterClass }[] = [
     {
       type: 'pixiv_illust',
       adapter: PixivIllustAdapter
@@ -38,7 +34,7 @@ class Adapter {
   /**
    * Abort parse context
    */
-  abort() {
+  abort(): void {
     if (this.adapter) {
       try {
         this.adapter.abort();
@@ -49,12 +45,8 @@ class Adapter {
     }
   }
 
-  /**
-   *
-   * @param {string} type
-   * @param {string} url
-   */
-  async getResource(type, url) {
+  /** Undefined when no adapter handles `type`. */
+  async getResource(type: string, url: string): Promise<PageResource | undefined> {
     this.abort();
 
     for (let map of this.typeAdapterMaps) {

@@ -41,13 +41,21 @@ declare var $_browser: 'firefox' | 'default' | undefined;
 
 interface Window {
   /**
-   * The running Application in the content scripts and the download manager. Only what this batch's
-   * code reads; the content-script and options batches of #531 widen it (`resource`, say).
+   * The running Application in the content scripts and the download manager. Only what converted
+   * code reads; the options batches of #531 widen it.
    */
   $app?: {
     /** Unset in the content scripts until storage has loaded. */
     settings?: import('@/modules/GlobalSettings').StoredSettings;
+    /** The content scripts' current page's resource; null or unset when the page has none. */
+    resource?: import('@/modules/PageResource').PageResource | null;
   };
+  /** @deprecated Always unset: Bootstrap copies `$app.settings` before storage has loaded. Nothing reads it (#622). */
+  $settings?: import('@/modules/GlobalSettings').StoredSettings;
+  /** The content scripts' event bus, replaced each time their UI is created. */
+  $eventBus?: import('@/content_scripts/eventBus').EventBus;
+  /** The content scripts' last mounted root component; not cleared on unload. */
+  $extension?: import('@/content_scripts/UIApplication').RootInstance;
 }
 
 /** lib/locales.js, built from src/modules/Locales.ts, which the pages load as a classic <script>. */

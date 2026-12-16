@@ -1,11 +1,15 @@
 import Event from '@/modules/Event';
 
-export default class ThemeDetector extends Event {
-  static default;
+type ThemeDetectorEvents = { change: [localStorage: Storage] };
+
+export default class ThemeDetector extends Event<ThemeDetectorEvents> {
+  static default: ThemeDetector | undefined;
 
   static LIGHT_THEME = 'light';
 
   static DARK_THEME = 'dark';
+
+  declare localStorage: Storage;
 
   constructor() {
     super();
@@ -13,10 +17,7 @@ export default class ThemeDetector extends Event {
     this.bindStorageEventListeners();
   }
 
-  /**
-   * @returns {ThemeDetector}
-   */
-  static getDefault() {
+  static getDefault(): ThemeDetector {
     if (!ThemeDetector.default) {
       ThemeDetector.default = new ThemeDetector();
     }
@@ -24,30 +25,22 @@ export default class ThemeDetector extends Event {
     return ThemeDetector.default;
   }
 
-  bindStorageEventListeners() {
+  bindStorageEventListeners(): void {
     window.addEventListener('storage', () => {
       this.dispatch('change', [window.localStorage]);
     });
   }
 
-  /**
-   * @returns {Boolean}
-   */
-  isDark() {
+  isDark(): boolean {
     return this.localStorage.theme === ThemeDetector.DARK_THEME;
   }
 
-  /**
-   * @returns {Boolean}
-   */
-  isLight() {
+  isLight(): boolean {
     return this.localStorage.theme === ThemeDetector.LIGHT_THEME;
   }
 
-  /**
-   * @returns {String}
-   */
-  getTheme() {
+  /** Pixiv's `theme` in localStorage; undefined when it has none. */
+  getTheme(): string | undefined {
     return this.localStorage.theme;
   }
 }

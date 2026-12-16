@@ -4,46 +4,32 @@ import PageFilter from './modules/PageFilter';
 import UIApplication from './UIApplication';
 import browser from '@/modules/Extension/browser';
 import { RestrictedPostError } from '@/errors';
+import type { BackgroundMessage } from '@/background/messages';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { PageResource } from '@/modules/PageResource';
 
 class Application {
-  /**
-   * @type {Application}
-   */
-  static instance;
+  static instance: Application | undefined;
 
-  /**
-   * @type {Detector}
-   */
-  detector;
+  // detector, pageFilter and settings are unset until storage has loaded.
+  detector: Detector | undefined;
 
-  /**
-   * @type {PageFilter}
-   */
-  pageFilter;
+  pageFilter: PageFilter | undefined;
 
-  /**
-   * @type {UIApplication}
-   */
-  UIApp;
+  UIApp: UIApplication | null | undefined;
 
-  /**
-   * @type {Object} Current page's resource
-   */
-  resource;
+  /** Current page's resource; null or unset when it has none. */
+  resource: PageResource | null | undefined;
 
-  /**
-   * @type {any}
-   */
-  settings;
+  settings: StoredSettings | undefined;
 
   /**
    * Bumped per url change, so a reply for a page the user has left is dropped
-   * @type {number}
    */
   navigationId = 0;
 
   constructor() {
-    browser.storage.local.get(null, items => {
+    browser.storage.local.get(null, (items: StoredSettings) => {
       this.settings = items;
       this.pageFilter = new PageFilter();
       this.detector = new Detector();
@@ -58,12 +44,13 @@ class Application {
 
     browser.storage.onChanged.addListener(changes => {
       for (let key in changes) {
-        this.settings[key] = changes[key].newValue;
+        // Mirrors whatever key changed, setting or not. Throws if a change lands before storage has loaded (#621).
+        (this.settings! as Record<string, unknown>)[key] = changes[key].newValue;
       }
     });
   }
 
-  static app() {
+  static app(): Application {
     if (!Application.instance) {
       Application.instance = new Application();
     }
@@ -71,11 +58,11 @@ class Application {
     return Application.instance;
   }
 
-  async urlchangeHandler(newUrl, oldUrl) {
+  async urlchangeHandler(newUrl: string, oldUrl: string | null): Promise<void> {
     const navigationId = ++this.navigationId;
 
     try {
-      let data = this.pageFilter.getData(newUrl);
+      let data = this.pageFilter!.getData(newUrl);
 
       const adapter = new Adapter();
       const resource = await adapter.getResource(data.type, data.url);
@@ -96,13 +83,13 @@ class Application {
 
       this.UIApp.loadData(data);
 
-      browser.runtime.sendMessage({ to: 'ws', action: 'badge:activeIcon' });
+      browser.runtime.sendMessage({ to: 'ws', action: 'badge:activeIcon' } satisfies BackgroundMessage);
     } catch (error) {
       if (navigationId !== this.navigationId) {
         return;
       }
 
-      browser.runtime.sendMessage({ to: 'ws', action: 'badge:deactiveAction' });
+      browser.runtime.sendMessage({ to: 'ws', action: 'badge:deactiveAction' } satisfies BackgroundMessage);
 
       this.resource = null;
 
@@ -133,6 +120,6 @@ class Application {
 
 export default Application;
 
-export function app() {
+export function app(): Application {
   return Application.app();
 }

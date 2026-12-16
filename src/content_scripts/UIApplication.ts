@@ -1,36 +1,55 @@
 import '@/core/global';
-import App from './components/App';
+import App from './components/App.vue';
 import browser from '@/modules/Extension/browser';
 import I18n from '@/modules/I18n';
 import SuperMixin from '@/mixins/SuperMixin';
 import { createApp, h } from 'vue';
 import { createEventBus } from './eventBus';
+import type { App as VueApp, ComponentPublicInstance } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { PageData } from './modules/PageFilter';
+
+/** The root component's data, which SuperMixin and the components read through `$root`. */
+interface RootData {
+  globalBrowserItems: StoredSettings;
+  isFirefox_: boolean;
+}
+
+interface RootMethods {
+  loadData(data: PageData): void;
+  unload(): void;
+  showRestricted(): void;
+  getItem<Key extends keyof StoredSettings>(offset: Key): StoredSettings[Key];
+}
+
+/** The mounted root component's public instance; `$browser` is the app's global property. */
+export interface RootInstance extends ComponentPublicInstance, RootData, RootMethods {
+  $browser: typeof chrome;
+}
+
+/** The locales with messages; any other is cast to one, and `I18n.i18n`'s `fallbackLocale: 'en'` covers it. */
+type Locale = ReturnType<typeof I18n.i18n>['global']['locale'];
 
 class UIApplication {
   /**
    * The mounted root component's public instance.
-   * @type {import('vue').ComponentPublicInstance}
    */
-  app;
+  app!: RootInstance;
 
   /**
    * The Vue App instance, kept separately because `unmount()` lives on it,
    * not on the mounted component instance.
-   * @type {import('vue').App}
    */
-  vueApp;
+  vueApp!: VueApp;
 
-  /**
-   * @type {HTMLElement}
-   */
-  container;
+  container!: HTMLElement;
 
-  createComponent() {
+  createComponent(): Promise<void> {
     return new Promise(resolve => {
       /**
        * Load settings
        */
-      browser.storage.local.get(null, items => {
+      browser.storage.local.get(null, (items: StoredSettings) => {
         let i18n = I18n.i18n(items.language, browser.i18n.getUILanguage());
 
         /**
@@ -53,25 +72,26 @@ class UIApplication {
         window.$eventBus = createEventBus();
 
         const vueApp = createApp({
-          data() {
+          data(): RootData {
             return {
               globalBrowserItems: items,
               isFirefox_: navigator.userAgent.toLowerCase().indexOf('firefox') > -1
             };
           },
 
-          beforeMount() {
+          beforeMount(this: RootInstance) {
             let vm = this;
 
             this.$browser.storage.onChanged.addListener(changes => {
               for (let key in changes) {
-                vm.globalBrowserItems[key] = changes[key].newValue;
+                // Mirrors whatever key changed, setting or not.
+                (vm.globalBrowserItems as Record<string, unknown>)[key] = changes[key].newValue;
 
                 if (key === 'language') {
                   if (changes[key].newValue === 'default') {
-                    i18n.global.locale = chrome.i18n.getUILanguage().replace('-', '_');
+                    i18n.global.locale = chrome.i18n.getUILanguage().replace('-', '_') as Locale;
                   } else {
-                    i18n.global.locale = changes[key].newValue;
+                    i18n.global.locale = changes[key].newValue as Locale;
                   }
                 }
               }
@@ -83,39 +103,36 @@ class UIApplication {
           methods: {
             /**
              * Load data
-             * @param {{url: string, type: string}} data
              */
-            loadData(data) {
-              window.$eventBus.$emit('pagechange', { url: data.url, type: data.type });
+            loadData(data: PageData): void {
+              window.$eventBus!.$emit('pagechange', { url: data.url, type: data.type });
             },
 
             /**
              * Unload
              */
-            unload() {
-              window.$eventBus.$emit('pagechange', null);
+            unload(): void {
+              window.$eventBus!.$emit('pagechange', null);
             },
 
-            showRestricted() {
-              window.$eventBus.$emit('pagerestricted');
+            showRestricted(): void {
+              window.$eventBus!.$emit('pagerestricted');
             },
 
             /**
              * Get item
-             * @param {string} offset
-             * @returns
              */
-            getItem(offset) {
+            getItem<Key extends keyof StoredSettings>(offset: Key) {
               return this.globalBrowserItems[offset];
             }
-          }
+          } satisfies RootMethods & ThisType<RootInstance>
         });
 
         vueApp.config.globalProperties.$browser = browser;
         vueApp.mixin(SuperMixin);
         vueApp.use(i18n);
 
-        window.$extension = this.app = vueApp.mount(container);
+        window.$extension = this.app = vueApp.mount(container) as RootInstance;
         this.vueApp = vueApp;
         this.container = container;
 
@@ -126,9 +143,8 @@ class UIApplication {
 
   /**
    * Create ui application
-   * @returns {UIApplication}
    */
-  static async createApp() {
+  static async createApp(): Promise<UIApplication> {
     let app = new UIApplication();
     await app.createComponent();
     return app;
@@ -136,23 +152,22 @@ class UIApplication {
 
   /**
    * Load filtered data
-   * @param {{ url: string, type: string}} data
    */
-  loadData(data) {
+  loadData(data: PageData): void {
     this.app.loadData(data);
   }
 
   /**
    * Show the panel with a "post is locked" message instead of download buttons
    */
-  showRestricted() {
+  showRestricted(): void {
     this.app.showRestricted();
   }
 
-  unload() {
+  unload(): void {
     const $el = this.container;
     this.vueApp.unmount();
-    $el.parentElement.removeChild($el);
+    $el.parentElement!.removeChild($el);
   }
 }
 

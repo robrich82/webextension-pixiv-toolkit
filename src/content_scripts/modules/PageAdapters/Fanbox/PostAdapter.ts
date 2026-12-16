@@ -1,37 +1,23 @@
 import { FanboxPostParser } from '@/modules/Parser';
 import { FanboxPostResource } from '@/modules/PageResource';
 import AbstractAdapter from '@/content_scripts/modules/PageAdapters/AbstractAdapter';
+import type { PostResourceContext } from '@/modules/PageResource/Fanbox/PostResource';
 
-/**
- * @class
- */
 class PostAdapter extends AbstractAdapter {
-  /**
-   * @type {FanboxPostParser}
-   */
-  parser;
+  parser: FanboxPostParser | undefined;
 
-  /**
-   *
-   * @param {string} url
-   */
-  constructor(url) {
+  constructor(url: string) {
     super(url);
   }
 
-  /**
-   *
-   * @param {{url: string}} param0
-   * @returns {PostAdapter}
-   */
-  static getAdapter({ url }) {
+  static getAdapter({ url }: { url: string }): PostAdapter {
     return new PostAdapter(url);
   }
 
-  async getResource() {
+  async getResource(): Promise<FanboxPostResource> {
     this.parser = FanboxPostParser.create(this.url);
     await this.parser.parseContext();
-    let context = this.parser.getContext();
+    let context = this.parser.getContext() as PostResourceContext;
 
     /**
      * Append url to context
@@ -40,7 +26,7 @@ class PostAdapter extends AbstractAdapter {
     return FanboxPostResource.create(context);
   }
 
-  abort() {
+  abort(): void {
     this.parser && this.parser.abort();
   }
 }

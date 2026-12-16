@@ -1,14 +1,11 @@
 import Event from '@/modules/Event';
 
-class Detector extends Event {
-  /**
-   * @type {string}
-   */
-  currentUrl;
+type DetectorEvents = { urlchange: [newUrl: string, oldUrl: string] };
 
-  /**
-   * @constructor
-   */
+class Detector extends Event<DetectorEvents> {
+  /** Unset until observeUrl() runs. */
+  currentUrl: string | undefined;
+
   constructor() {
     super();
   }
@@ -16,7 +13,7 @@ class Detector extends Event {
   /**
    * Observe url changes
    */
-  observeUrl() {
+  observeUrl(): void {
     let observer = new MutationObserver((mutationsList, observer) => {
       /**
        * If different page has been loaded, app should re-reject the page
@@ -25,12 +22,12 @@ class Detector extends Event {
         /**
          * Fire urlchange event
          */
-        this.dispatch('urlchange', [window.location.href, this.currentUrl]);
+        this.dispatch('urlchange', [window.location.href, this.currentUrl!]);
         this.currentUrl = window.location.href;
       }
     });
 
-    observer.observe(document.querySelector('body'), {
+    observer.observe(document.querySelector('body')!, {
       childList: true,
       subtree: true,
       attributes: true
