@@ -26,7 +26,6 @@
 
 <script>
 import cr from '@@/modules/cr';
-import { MDI_VERSION } from '@@/icons';
 
 export default {
   data() {
@@ -97,7 +96,7 @@ export default {
         },
         {
           name: 'Material Design Icons',
-          version: MDI_VERSION,
+          version: npm['@mdi/js'],
           desc: 'Icons for the Material Design Icons set',
           url: 'https://github.com/Templarian/MaterialDesign'
         },

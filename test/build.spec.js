@@ -2,6 +2,7 @@
  * Runs scripts/build.mjs for real, once per platform, into a temp directory
  * and checks the output's shape. The E2E suites load the same build in a browser.
  */
+import { mdiAbacus, mdiOpenInNew } from '@mdi/js';
 import { execFile } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -247,6 +248,17 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
     expect(files.filter(file => file.endsWith('.css') && /materialdesignicons|\.mdi-/.test(read(out, file)))).toEqual(
       []
     );
+  });
+
+  // @mdi/js exports all ~7,400 paths; a bundle that stops tree-shaking it ships them all.
+  it('bundles only the @mdi/js icons it uses', () => {
+    const scripts = fs
+      .readdirSync(out, { recursive: true })
+      .filter(file => file.endsWith('.js'))
+      .map(file => read(out, file));
+
+    expect(scripts.some(src => src.includes(mdiOpenInNew))).toBe(true);
+    expect(scripts.some(src => src.includes(mdiAbacus))).toBe(false);
   });
 
   it('leaves src/statics/remote out of the package', () => {
