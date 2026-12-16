@@ -115,12 +115,10 @@ interface RootData {
       },
 
       beforeMount(this: ComponentPublicInstance & RootData) {
-        let vm = this;
-
         browser.storage.onChanged.addListener((items, scope) => {
           for (let key in items) {
             // Mirrors whatever key changed, setting or not.
-            (vm.appSettings as Record<string, unknown>)[key] = items[key].newValue;
+            (this.appSettings as Record<string, unknown>)[key] = items[key].newValue;
 
             if (key === 'language') {
               if (items[key].newValue === 'default') {

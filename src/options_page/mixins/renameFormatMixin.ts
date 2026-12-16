@@ -20,13 +20,12 @@ export default {
 
   methods: {
     setInputCursor: function (input, holder) {
-      var self = this;
       var pos = this.inputPos + holder.length;
 
-      setTimeout(function () {
+      setTimeout(() => {
         input.focus();
         input.setSelectionRange(pos, pos);
-        self.inputPos = pos;
+        this.inputPos = pos;
       });
     },
 
