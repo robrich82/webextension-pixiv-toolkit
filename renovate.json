@@ -101,7 +101,7 @@
             "enabled": false
         },
         {
-            "description": "@mdi/js is the source of the options pages' SVG icon paths; its releases are infrequent, which alone is no reason to replace it (#128).",
+            "description": "@mdi/js supplies the options pages' SVG icon paths. It hasn't released since 2023, but it is path data with no dependencies and the icon set is still maintained (#128).",
             "matchPackageNames": ["@mdi/js"],
             "abandonmentThreshold": null
         }
