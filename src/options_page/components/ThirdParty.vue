@@ -15,7 +15,7 @@
           <template #subtitle>{{ item.desc }}</template>
           <template #append>
             <v-btn variant="text" icon>
-              <v-icon>mdi-open-in-new</v-icon>
+              <v-icon>$openInNew</v-icon>
             </v-btn>
           </template>
         </v-list-item>
@@ -96,9 +96,9 @@ export default {
         },
         {
           name: 'Material Design Icons',
-          version: npm['@mdi/font'],
-          desc: 'Icon font for the Material Design Icons set',
-          url: 'https://github.com/Templarian/MaterialDesign-Webfont'
+          version: npm['@mdi/js'],
+          desc: 'Icons for the Material Design Icons set',
+          url: 'https://github.com/Templarian/MaterialDesign'
         },
         {
           name: 'Moment.js',

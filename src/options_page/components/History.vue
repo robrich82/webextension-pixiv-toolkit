@@ -17,7 +17,7 @@
 
     <div class="history__header-action">
       <v-btn variant="text" icon @click="disableBlurOnRClicked">
-        <v-icon>{{ disableBlurOnR ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon>
+        <v-icon>{{ disableBlurOnR ? '$eye' : '$eyeOff' }}</v-icon>
       </v-btn>
     </div>
 
@@ -57,7 +57,7 @@
               {{ item.title }}
             </div>
             <div class="history-item__info-entity history-item__info-entity--sub">
-              <a :href="item.url" target="_blank">{{ item.url }}</a> <v-icon size="small">mdi-open-in-new</v-icon>
+              <a :href="item.url" target="_blank">{{ item.url }}</a> <v-icon size="small">$openInNew</v-icon>
             </div>
             <div class="history-item__info-entity history-item__info-entity--sub">{{ castDate(item.visited_at) }}</div>
           </div>

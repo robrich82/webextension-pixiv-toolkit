@@ -3,7 +3,7 @@
     <v-card-text>
       <div class="download-task__title">{{ data.title }}</div>
       <div class="download-task__url">
-        <a :href="data.url" target="_blank">{{ data.url }}</a> <v-icon size="small">mdi-open-in-new</v-icon>
+        <a :href="data.url" target="_blank">{{ data.url }}</a> <v-icon size="small">$openInNew</v-icon>
       </div>
       <div class="download-task__progress" :title="(processProgress > 0 ? processProgress : downloadProgress) + '%'">
         <v-progress-linear

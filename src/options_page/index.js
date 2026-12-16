@@ -1,5 +1,4 @@
 import 'vuetify/styles';
-import '@mdi/font/css/materialdesignicons.css';
 
 import '@/core/global';
 import Index from './Index.vue';

@@ -97,7 +97,7 @@ describe('ThirdParty', () => {
       Vuetify: installed('vuetify'),
       'vue-i18n': installed('vue-i18n'),
       'vue-virtual-scroller': installed('vue-virtual-scroller'),
-      'Material Design Icons': installed('@mdi/font'),
+      'Material Design Icons': installed('@mdi/js'),
       'Moment.js': installed('moment')
     });
   });

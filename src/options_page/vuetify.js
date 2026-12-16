@@ -1,4 +1,6 @@
 import { createVuetify } from 'vuetify';
+import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
+import { appIcons } from './icons';
 import {
   VAlert,
   VApp,
@@ -67,7 +69,10 @@ const components = {
   VTooltip
 };
 
+// Icons are SVG paths, Vuetify's own and ./icons, rather than the @mdi/font webfont (#128).
+const icons = { defaultSet: 'mdi', aliases: { ...aliases, ...appIcons }, sets: { mdi } };
+
 // Vuetify 4's default theme, 'system', follows the OS light/dark preference (#386).
 export function createAppVuetify(options) {
-  return createVuetify({ components, ...options });
+  return createVuetify({ components, icons, ...options });
 }

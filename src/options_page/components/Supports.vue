@@ -10,7 +10,7 @@
     >
       <img src="../assets/github.svg" />
       <span class="button-text" v-show="largeWindow">{{ tl('_star_it') }}</span>
-      <v-icon end>mdi-open-in-new</v-icon>
+      <v-icon end>$openInNew</v-icon>
     </v-btn>
 
     <v-btn
@@ -24,7 +24,7 @@
     >
       <img :src="reviewInfo.icon" />
       <span class="button-text" v-show="largeWindow">{{ tl('_give_5_stars') }}</span>
-      <v-icon end>mdi-open-in-new</v-icon>
+      <v-icon end>$openInNew</v-icon>
     </v-btn>
 
     <!-- <v-btn
@@ -34,7 +34,7 @@
       v-if="showPatreon" class="support-btn" @click="openInNewTab('https://www.patreon.com/leoding')">
       <img src="../assets/patreon.png">
       <span class="button-text" v-show="largeWindow">{{ tl('_support_me') }}</span>
-      <v-icon end>mdi-open-in-new</v-icon>
+      <v-icon end>$openInNew</v-icon>
     </v-btn> -->
 
     <v-btn
@@ -47,8 +47,8 @@
       @click="openSponsorsInNew ? openInNewTab(sponsorsURL) : routeTo('Sponsors')"
     >
       😍<span class="button-text" v-show="largeWindow">{{ tl('Sponsors') }}</span>
-      <v-icon v-if="openSponsorsInNew">mdi-open-in-new</v-icon>
-      <v-icon v-else>mdi-chevron-right</v-icon>
+      <v-icon v-if="openSponsorsInNew">$openInNew</v-icon>
+      <v-icon v-else>$next</v-icon>
     </v-btn>
   </div>
 </template>

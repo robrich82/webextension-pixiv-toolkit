@@ -99,6 +99,11 @@
             "matchDepTypes": ["pnpm-workspace.overrides"],
             "matchUpdateTypes": ["major"],
             "enabled": false
+        },
+        {
+            "description": "@mdi/js supplies the options pages' SVG icon paths. It hasn't released since 2023, but it is path data with no dependencies and the icon set is still maintained (#128).",
+            "matchPackageNames": ["@mdi/js"],
+            "abandonmentThreshold": null
         }
     ]
 }
