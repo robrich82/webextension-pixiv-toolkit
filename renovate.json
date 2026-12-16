@@ -85,6 +85,11 @@
             "schedule": ["* 0-5 * * 1"]
         },
         {
+            "description": "gifenc is a finished GIF encoder with no dependencies; a quiet release history alone is no reason to replace it (#128).",
+            "matchPackageNames": ["gifenc"],
+            "abandonmentThreshold": null
+        },
+        {
             "description": "Raise an engines ceiling only after CI is green on the new major (see docs/toolchain.md); a major bump of the exact pin fails install until then.",
             "matchDepTypes": ["engines"],
             "enabled": false
