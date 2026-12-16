@@ -15,7 +15,7 @@ import { createAppVuetify } from './vuetify';
 import type { ComponentPublicInstance } from 'vue';
 import type { StoredSettings } from '@/modules/GlobalSettings';
 import type { Locale } from '@/modules/I18n';
-import type { DownloadManagerResult } from './messages';
+import type { DownloadManagerMessage, DownloadManagerResult } from './messages';
 
 /** The root component's data, which SuperMixin and the components read through `$root`. */
 interface RootData {
@@ -47,8 +47,9 @@ interface RootData {
   (async () => {
     let response: DownloadManagerResult<'download:checkIfDownloadManagerOpened'> = await browser.runtime
       .sendMessage({
+        to: 'op',
         action: 'download:checkIfDownloadManagerOpened'
-      })
+      } satisfies DownloadManagerMessage)
       .catch(() => undefined);
 
     if (response && response.result) {
