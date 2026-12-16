@@ -102,8 +102,8 @@ class Application {
     /**
      * Handling incoming message which needs call service method
      */
-    // The `'op'` test is redundant: anything but `'ws'` passes the first.
-    if ((message.to !== 'ws' || (message.to as unknown) === 'op') && message.action) {
+    // Anything not for the background: `to: 'op'`, or no `to` (App.vue's addDownload).
+    if (message.to !== 'ws' && message.action) {
       (async () => {
         // DownloadsBootstrap doesn't await onBeforeBoot, so this can run before the stored settings replace the defaults.
         await this.settingsLoaded;

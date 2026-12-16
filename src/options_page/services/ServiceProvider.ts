@@ -6,8 +6,8 @@ import type AbstractService from './AbstractService';
 /** A service, set up by its `initialize()` if it has one. */
 type Service = AbstractService & { initialize?(): void };
 
-/** A service class, which hands out its one instance through `getService()` if it has one. */
-type ServiceClass = { getService?(): Service; new (): Service };
+/** A service class, which hands out its one instance. */
+type ServiceClass = { getService(): Service };
 
 // Looked up by a name from a message, so any string.
 const registry: Partial<Record<string, ServiceClass>> = services;
@@ -17,10 +17,7 @@ class ServiceProvider {
     let serviceClass = serviceName.charAt(0).toUpperCase() + serviceName.substring(1) + 'Service';
 
     if (registry[serviceClass]) {
-      let service =
-        typeof registry[serviceClass].getService === 'function'
-          ? registry[serviceClass].getService()
-          : new registry[serviceClass]();
+      let service = registry[serviceClass].getService();
 
       service.setApplication(application);
 

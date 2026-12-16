@@ -401,6 +401,24 @@ describe('what the background asks', () => {
   });
 });
 
+describe('routing', () => {
+  test("answers `to: 'op'` and a message with no `to`, and leaves `to: 'ws'` to the background", async () => {
+    const forBackground = vi.fn();
+    const answers = [];
+    const answered = new Promise(resolve => {
+      const answer = value => answers.push(value) === 2 && resolve();
+      // The background's message goes first, so a stray answer to it would land before the routed ones.
+      expect(app.onMessage({ to: 'ws', action: 'download:checkReady' }, {}, forBackground)).toBeUndefined();
+      expect(app.onMessage({ to: 'op', action: 'download:checkReady' }, {}, answer)).toBe(true);
+      expect(app.onMessage({ action: 'download:checkReady' }, {}, answer)).toBe(true);
+    });
+
+    await answered;
+    expect(answers).toEqual([true, true]);
+    expect(forBackground).not.toHaveBeenCalled();
+  });
+});
+
 // DownloadManager.vue calls these on the service directly, with a bare id.
 describe('what the manager page calls', () => {
   test('lists the tasks, flushes what changed, and pauses, stops and deletes a task by id', async () => {

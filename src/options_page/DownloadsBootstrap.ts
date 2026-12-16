@@ -17,11 +17,11 @@ class DownloadsBootstrap {
   static bindEvents(bindableInstance: Application): void {
     DownloadsBootstrap.bindableRuntimeEvents.forEach(event => {
       if (typeof bindableInstance[event] === 'function') {
-        browser.runtime[event].addListener(function () {
+        browser.runtime[event].addListener(function (...args: unknown[]) {
           // The event passes this handler its own parameters.
           const handlerResult = (bindableInstance[event] as (...args: unknown[]) => unknown).apply(
             bindableInstance,
-            arguments as unknown as unknown[]
+            args
           );
 
           /**
