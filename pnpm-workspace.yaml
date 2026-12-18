@@ -88,6 +88,10 @@ overrides:
   # minimatch (js-beautify>editorconfig, web-ext's multimatch 8;
   # dev-only): GHSA-g3hv-75wg-m249 -- DoS via globparts amplification, 11.0.1.
   'minimatch@<11.0.1': ^11.0.1
+  # css-what (web-ext>addons-linter>cheerio-select; dev-only): GHSA-4x64-245j-54h4,
+  # GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff -- selector injection and stack
+  # overflows, patched 8.1.0. 8 is ESM-only; Node's require(esm) loads it.
+  'css-what@<8.1.0': ^8.1.0
   # multimatch (web-ext): not an advisory. 6.x default-imports minimatch, which
   # v11 no longer exports, so `web-ext build` crashes (see docs/toolchain.md).
   'multimatch@<8': ^8.0.0
