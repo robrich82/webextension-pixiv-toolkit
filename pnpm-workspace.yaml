@@ -70,8 +70,8 @@ trustPolicyExclude:
 # it in for vite and for vue-router's file-based routing unplugin, which this
 # repo doesn't use, and @vue/language-core for vue-tsc, on vue-tsc's default
 # compiler-option globs. Nothing in dist/ ships it.
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     - GHSA-gcqx-w48m-w2h4
     - GHSA-fc5q-39xc-vjpf
 

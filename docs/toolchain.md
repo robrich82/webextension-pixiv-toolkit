@@ -394,7 +394,7 @@ whether anything vulnerable ships (`pnpm audit -P` checks only what does).
 
 A red audit step still needs clearing: `pnpm update`, an `overrides` floor, or
 — when the package is abandoned and there is no fixed version —
-`auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, with the reason beside it.
+`audit.ignore` in `pnpm-workspace.yaml`, with the reason beside it.
 
 The `test` task is the Vitest suite; see `docs/testing.md` for how it is
 configured and for the extension API double the specs run against.
