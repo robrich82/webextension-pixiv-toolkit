@@ -237,10 +237,14 @@ CLI). `vite.config.mjs` is its config, and holds the Vitest config. The
 `catalog` in `pnpm-workspace.yaml` pins `vite-plus` with the `vite`
 (`@voidzero-dev/vite-plus-core`), `vitest` and `@vitest/coverage-v8` versions
 it ships, and the `vite@*` and `vitest@*` overrides make every dependency
-resolve to those, so there is one copy of each. Renovate bumps only
-`vite-plus`; copy the versions it pins into the catalog in that PR, which
-`test/toolchainPins.spec.js` fails without. Code imports `vite-plus`, not `vite`
-or `vitest`.
+resolve to those, so there is one copy of each. Renovate's `group:vitePlus`
+bumps all four in one PR, majors included (`renovate.json` keeps them in it),
+each to its own latest. When a Vitest or vite-plus-core release lands before
+the vite-plus that pins it, `test/toolchainPins.spec.js` fails that PR and
+holds the whole group. Leave it: it goes green once a vite-plus pins the
+Vitest the group has reached, which can take weeks, and editing the branch
+stops Renovate from updating it. Code
+imports `vite-plus`, not `vite` or `vitest`.
 
 The `test` task is `vp test run`. The build stays a script: `vp build` builds
 one config, and `scripts/build.mjs` builds five targets with different

@@ -4,7 +4,8 @@
         "config:recommended",
         "helpers:pinGitHubActionDigestsToSemver",
         "abandonments:recommended",
-        ":configMigration"
+        ":configMigration",
+        "group:vitePlus"
     ],
     "minimumReleaseAge": "1 day",
     "prConcurrentLimit": 20,
@@ -54,9 +55,9 @@
             "groupName": "pnpm"
         },
         {
-            "description": "vite-plus pins the vite and vitest it runs, and test/toolchainPins.spec.js fails until the pnpm-workspace.yaml catalog matches them. Renovate bumps vite-plus only; copy its versions into the catalog in that PR.",
-            "matchPackageNames": ["@voidzero-dev/vite-plus-core", "vitest", "@vitest/coverage-v8"],
-            "enabled": false
+            "description": "group:vitePlus's packages must move together (test/toolchainPins.spec.js), so keep a major in the same PR instead of splitting it out.",
+            "extends": ["packages:vitePlus"],
+            "separateMajorMinor": false
         },
         {
             "description": "scripts/vue-tsc.mjs runs vue-tsc on @typescript/typescript6, a wrapper whose TypeScript 6 moves with the lockfile (docs/toolchain.md, \"TypeScript\"); bump them together.",
