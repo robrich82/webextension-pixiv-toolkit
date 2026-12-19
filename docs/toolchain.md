@@ -126,12 +126,7 @@ pinned so it survives a default flip.
 **`trustPolicy: no-downgrade`** — fail the install when a package's trust level
 drops relative to earlier releases, which is what a maintainer takeover tends to
 look like. Add an exclusion only for a confirmed false positive, pinned to the
-exact version. The one there now is `tsrs`, the exact version vite-plus pins,
-which pnpm calls a possible takeover. Every tsrs release since 0.12 is
-trusted-published with provenance (from maschwenk/tsrs up to 0.15, and
-oxc-project/tsrs since 0.16), but the name's 2024 versions came from another npm
-account. Remove the entry when vite-plus moves to
-another tsrs, and check that version's provenance before excluding it too.
+exact version.
 
 `namedRegistries` is not used: everything here comes from the public npm
 registry, so there is nothing to pin to a *different* one, and the setting is
