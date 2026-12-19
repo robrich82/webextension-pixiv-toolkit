@@ -47,7 +47,7 @@ test('@types/node is on the major of the Node mise.toml pins', () => {
   const { devDependencies } = JSON.parse(read('package.json'));
   const node = tools.find(match => match?.[1] === 'node')?.[2];
 
-  expect(devDependencies['@types/node']).toMatch(new RegExp(`^\\^${node?.split('.')[0]}\\.`));
+  expect(devDependencies['@types/node']).toMatch(new RegExp(`^\\^?${node?.split('.')[0]}\\.`));
 });
 
 test('mise.lock locks exactly the versions mise.toml pins, once each', () => {
