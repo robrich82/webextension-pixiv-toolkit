@@ -11,6 +11,7 @@ import SettingService from './SettingService';
 import Db from '@/modules/Db/Db';
 import moment from 'moment';
 import FileSystem from '@/options_page/modules/FileSystem';
+import type { DownloadManagerMessage, DownloadManagerResult } from '@/options_page/messages';
 
 class DownloadService extends AbstractService {
   static instance: DownloadService | undefined;
@@ -90,11 +91,12 @@ class DownloadService extends AbstractService {
     }
   }
 
-  async checkDownloadManagerReady(): Promise<boolean> {
-    const response = await browser.runtime.sendMessage({
+  /** Undefined when the download manager threw; rejects when none is listening. */
+  async checkDownloadManagerReady(): Promise<boolean | undefined> {
+    const response: DownloadManagerResult<'download:checkReady'> = await browser.runtime.sendMessage({
       to: 'op',
       action: 'download:checkReady'
-    });
+    } satisfies DownloadManagerMessage);
 
     return response;
   }

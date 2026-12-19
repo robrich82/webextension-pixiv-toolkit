@@ -90,7 +90,7 @@ class AbstractDownloadTask extends Event {
    * @override
    * @param {"start"|"progress"|"pause"|"stop"|"error"|"complete"|"failure"|"statechange"} eventName
    * @param {Function} listener
-   * @param {any} thisArg
+   * @param {any} [thisArg]
    */
   addListener(eventName, listener, thisArg) {
     super.addListener(eventName, listener, thisArg);

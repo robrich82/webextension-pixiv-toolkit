@@ -100,7 +100,7 @@ exists yet.
 starts with empty stores, no listeners and no recorded calls. That file also
 assigns the same fake to the `chrome`, `browser`, `self` and `window` globals,
 for the code that reaches for them directly — `chrome.i18n.getUILanguage()` in
-`UIApplication.ts` and `downloads.js`, `window.chrome` in
+`UIApplication.ts` and `downloads.ts`, `window.chrome` in
 `modules/Browser/Browser.ts`.
 
 ### Singletons
@@ -256,7 +256,7 @@ supplies both:
 - `global.mocks: { $t: key => key }` — a passthrough, not a real vue-i18n
   instance, since these specs assert behaviour, not translated copy.
 - `createAppVuetify()` (the same factory the two production entry points use,
-  in `src/options_page/vuetify.js`) is built once at module load and reused for
+  in `src/options_page/vuetify.ts`) is built once at module load and reused for
   every mount in the file. It registers Vuetify's real components, which is
   why the stubbing below matters.
 

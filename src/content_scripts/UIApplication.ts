@@ -7,6 +7,7 @@ import { createApp, h } from 'vue';
 import { createEventBus } from './eventBus';
 import type { App as VueApp, ComponentPublicInstance } from 'vue';
 import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { Locale } from '@/modules/I18n';
 import type { PageData } from './modules/PageFilter';
 
 /** The root component's data, which SuperMixin and the components read through `$root`. */
@@ -26,9 +27,6 @@ interface RootMethods {
 export interface RootInstance extends ComponentPublicInstance, RootData, RootMethods {
   $browser: typeof chrome;
 }
-
-/** The locales with messages; any other is cast to one, and `I18n.i18n`'s `fallbackLocale: 'en'` covers it. */
-type Locale = ReturnType<typeof I18n.i18n>['global']['locale'];
 
 class UIApplication {
   /**

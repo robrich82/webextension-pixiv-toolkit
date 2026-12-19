@@ -2,7 +2,7 @@ import browser from '@/modules/Extension/browser';
 import Application from './DownloadsApplication';
 
 class DownloadsBootstrap {
-  static __main__() {
+  static __main__(): void {
     const application = Application.createApp();
 
     DownloadsBootstrap.bindEvents(application);
@@ -12,13 +12,17 @@ class DownloadsBootstrap {
     application.onBooted.call(application);
   }
 
-  static bindableRuntimeEvents = ['onMessage'];
+  static bindableRuntimeEvents = ['onMessage'] as const;
 
-  static bindEvents(bindableInstance) {
+  static bindEvents(bindableInstance: Application): void {
     DownloadsBootstrap.bindableRuntimeEvents.forEach(event => {
       if (typeof bindableInstance[event] === 'function') {
-        browser.runtime[event].addListener(function () {
-          const handlerResult = bindableInstance[event].apply(bindableInstance, arguments);
+        browser.runtime[event].addListener(function (...args: unknown[]) {
+          // The event passes this handler its own parameters.
+          const handlerResult = (bindableInstance[event] as (...args: unknown[]) => unknown).apply(
+            bindableInstance,
+            args
+          );
 
           /**
            * Only keep the message channel open when the handler actually
@@ -33,7 +37,7 @@ class DownloadsBootstrap {
     });
   }
 
-  static initialApplication(application) {
+  static initialApplication(application: Application): void {
     if (typeof application.onBeforeBoot === 'function') {
       application.onBeforeBoot.call(application);
     }

@@ -12,6 +12,19 @@ import router from './router';
 import SuperMixin from '@/mixins/SuperMixin';
 import { createApp, h } from 'vue';
 import { createAppVuetify } from './vuetify';
+import type { ComponentPublicInstance } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { Locale } from '@/modules/I18n';
+import type { DownloadManagerMessage, DownloadManagerResult } from './messages';
+
+/** The root component's data, which SuperMixin and the components read through `$root`. */
+interface RootData {
+  appSettings: StoredSettings;
+  isFirefox_: boolean;
+  /** The active download manager tab's, if it answered within the boot window; 0 if none did. */
+  openedTabId: number;
+  openedWindowId: number;
+}
 
 /**
  * Make sure there is only one downloads page open. When the page first opened
@@ -32,10 +45,11 @@ import { createAppVuetify } from './vuetify';
    * if there isn't any download manager opened.
    */
   (async () => {
-    let response = await browser.runtime
+    let response: DownloadManagerResult<'download:checkIfDownloadManagerOpened'> = await browser.runtime
       .sendMessage({
+        to: 'op',
         action: 'download:checkIfDownloadManagerOpened'
-      })
+      } satisfies DownloadManagerMessage)
       .catch(() => undefined);
 
     if (response && response.result) {
@@ -81,7 +95,7 @@ import { createAppVuetify } from './vuetify';
       browser.action.setBadgeText({ text: '' });
     }
 
-    let items = await browser.storage.local.get(null);
+    let items = await browser.storage.local.get<StoredSettings>(null);
 
     const i18n = I18n.i18n(items.language, browser.i18n.getUILanguage());
 
@@ -92,7 +106,7 @@ import { createAppVuetify } from './vuetify';
     const app = createApp({
       render: () => h(Downloads),
 
-      data() {
+      data(): RootData {
         return {
           appSettings: items,
           isFirefox_: $_browser === 'firefox',
@@ -101,18 +115,17 @@ import { createAppVuetify } from './vuetify';
         };
       },
 
-      beforeMount() {
-        let vm = this;
-
+      beforeMount(this: ComponentPublicInstance & RootData) {
         browser.storage.onChanged.addListener((items, scope) => {
           for (let key in items) {
-            vm.appSettings[key] = items[key].newValue;
+            // Mirrors whatever key changed, setting or not.
+            (this.appSettings as Record<string, unknown>)[key] = items[key].newValue;
 
             if (key === 'language') {
               if (items[key].newValue === 'default') {
-                i18n.global.locale = chrome.i18n.getUILanguage().replace('-', '_');
+                i18n.global.locale = chrome.i18n.getUILanguage().replace('-', '_') as Locale;
               } else {
-                i18n.global.locale = items[key].newValue;
+                i18n.global.locale = items[key].newValue as Locale;
               }
 
               moment.locale(i18n.global.locale);

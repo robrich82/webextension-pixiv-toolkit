@@ -10,13 +10,7 @@ import { hasHostPermissions } from '@/modules/Extension/hostPermissions';
 import type { StoredSettings } from '@/modules/GlobalSettings';
 import type AbstractService from './services/AbstractService';
 import type { ServiceMap, ServiceName } from './services';
-
-/** A message for the background: `action` is `'service:method'`, and `args`, with the `sender`, is the method's parameter. */
-interface IncomingMessage {
-  to?: unknown;
-  action?: string;
-  args?: Record<string, unknown>;
-}
+import type { IncomingMessage } from '@/modules/Extension/messages';
 
 class Application {
   static instance: Application | undefined;

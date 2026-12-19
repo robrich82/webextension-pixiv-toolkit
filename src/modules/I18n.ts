@@ -33,3 +33,6 @@ export default class I18n {
     return i18n;
   }
 }
+
+/** The locales with messages; any other is cast to one, and `I18n.i18n`'s `fallbackLocale: 'en'` covers it. */
+export type Locale = ReturnType<typeof I18n.i18n>['global']['locale'];

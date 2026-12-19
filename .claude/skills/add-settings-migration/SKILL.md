@@ -7,7 +7,7 @@ description: Add a versioned settings migration under src/background/updates (re
 
 ## When one is needed
 
-Settings are read raw from `storage.local` everywhere (e.g. `background/Application.ts`, `options_page/DownloadsApplication.js`, `content_scripts/Application.ts`, `popup_page/main.ts`). Nothing merges them with `defaultSettings`.
+Settings are read raw from `storage.local` everywhere (e.g. `background/Application.ts`, `options_page/DownloadsApplication.ts`, `content_scripts/Application.ts`, `popup_page/main.ts`). Nothing merges them with `defaultSettings`.
 
 - **A new setting**: add it to `src/config/default.ts`. Fresh installs get it, but existing installs read it as `undefined`. Either fall back where it's read, or add a migration that writes the default when the key is absent.
 - **A removed, renamed, re-typed or re-shaped setting**: needs a migration, because the old value stays in storage until something rewrites it. Delete a renamed or removed key from `default.ts` rather than marking it `@deprecated`, or fresh installs will keep writing it.

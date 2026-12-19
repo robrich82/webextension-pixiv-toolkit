@@ -2,27 +2,24 @@ import { RuntimeError } from '@/errors';
 import defaultSettings from '@/config/default';
 import ServiceProvider from './services/ServiceProvider';
 import DownloadTaskNotifier from './modules/DownloadTaskNotifier';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type AbstractService from './services/AbstractService';
+import type { ServiceMap, ServiceName } from './services';
+import type { IncomingMessage } from '@/modules/Extension/messages';
 
 class Application {
-  /**
-   * @type {Application}
-   */
-  static instance;
+  static instance: Application | undefined;
 
-  /**
-   * @type {Map<string, any>}
-   */
-  serviceContainer;
+  serviceContainer: Map<string, AbstractService>;
 
-  /**
-   * @type {object} Application settings
-   */
-  settings;
+  /** Application settings: the defaults until `onBeforeBoot` reads storage, then storage as `SettingService` mirrors it. */
+  settings: StoredSettings;
 
-  /**
-   * @type {Object} Tab instance
-   */
-  tab;
+  /** Never set or read (#622). */
+  tab: unknown;
+
+  /** Settles once `onBeforeBoot` has read the stored settings; unset until it runs. */
+  declare settingsLoaded?: Promise<void>;
 
   /**
    * @constructor
@@ -40,9 +37,8 @@ class Application {
 
   /**
    * Get application instance
-   * @returns {Application}
    */
-  static app() {
+  static app(): Application {
     if (!Application.instance) {
       throw new RuntimeError("There isn't application instance, Application::createApp need to be called first.");
     }
@@ -52,30 +48,30 @@ class Application {
 
   /**
    * Create application instance
-   * @returns {Application}
    */
-  static createApp() {
+  static createApp(): Application {
     return (Application.instance = new Application());
   }
 
+  /** Get a service by its lower-case name. */
+  getService<Name extends ServiceName>(serviceName: Name): ServiceMap[Name];
   /**
-   * Get specified service
-   * @param {string} serviceName
-   * @returns {any}
+   * A name from a message, typed `AbstractService`. Its first letter can be either case: `ServiceProvider`
+   * capitalizes it. Throws a RuntimeError when there's no such service.
    */
-  getService(serviceName) {
+  getService(serviceName: string): AbstractService;
+  getService(serviceName: string): AbstractService {
     if (this.serviceContainer.has(serviceName)) {
-      return this.serviceContainer.get(serviceName);
+      return this.serviceContainer.get(serviceName)!;
     }
 
     this.serviceContainer.set(serviceName, ServiceProvider.createService(serviceName, this));
 
-    return this.serviceContainer.get(serviceName);
+    return this.serviceContainer.get(serviceName)!;
   }
 
-  async onBeforeBoot() {
+  async onBeforeBoot(): Promise<void> {
     /**
-     * @type {import('./services/SettingService').default}
      * The application's settings will be maintanced in SettingService.
      */
     let settingService = this.getService('setting');
@@ -90,29 +86,34 @@ class Application {
     await this.settingsLoaded;
   }
 
-  onBooted() {
+  onBooted(): void {
     //
   }
 
   /**
    * Fired when a message is sent from either an extension process or a content
    * script
-   * @param {*} param0
    */
-  onMessage(message, sender, sendResponse) {
+  onMessage(
+    message: IncomingMessage,
+    sender: chrome.runtime.MessageSender,
+    sendResponse: (response?: unknown) => void
+  ): true | undefined {
     /**
      * Handling incoming message which needs call service method
      */
-    if ((message.to !== 'ws' || message.to === 'op') && message.action) {
+    // Anything not for the background: `to: 'op'`, or no `to` (App.vue's addDownload).
+    if (message.to !== 'ws' && message.action) {
       (async () => {
         // DownloadsBootstrap doesn't await onBeforeBoot, so this can run before the stored settings replace the defaults.
         await this.settingsLoaded;
 
-        let [serviceName, methodName] = message.action.split(':');
+        // Checked above; the closure doesn't keep the narrowing.
+        let [serviceName, methodName] = message.action!.split(':');
 
         let service = this.getService(serviceName);
 
-        let params = { sender };
+        let params: Record<string, unknown> = { sender };
 
         if (message.args) {
           for (let name in message.args) {
@@ -120,7 +121,11 @@ class Application {
           }
         }
 
-        let result = await service[methodName].call(service, params);
+        // Whatever method the action names (#581): when it isn't one, the call throws and the catch below answers.
+        let result = await (service as unknown as Record<string, (params: object) => unknown>)[methodName].call(
+          service,
+          params
+        );
 
         sendResponse(result);
       })().catch(error => {
@@ -142,8 +147,7 @@ export default Application;
 
 /**
  * Export application helper function
- * @returns {Application}
  */
-export function app() {
+export function app(): Application {
   return Application.app();
 }
