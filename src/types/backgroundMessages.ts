@@ -3,6 +3,14 @@
 import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 import type { ServiceMessage } from '@/modules/Extension/messages';
 import type { FanboxPostInfoResponse } from '@/modules/Parser/Fanbox/PostParser';
+import type { ServiceMap } from '@/background/services';
+import type BadgeService from '@/background/services/BadgeService';
+import type DownloadFileService from '@/background/services/DownloadFileService';
+import type DownloadService from '@/background/services/DownloadService';
+import type FanboxService from '@/background/services/FanboxService';
+import type HistoryService from '@/background/services/HistoryService';
+import type SettingService from '@/background/services/SettingService';
+import type TabService from '@/background/services/TabService';
 import type { Accepts, Equal, Expect } from './typeAssertions';
 
 export type Routed = Accepts<BackgroundMessage, { to: 'ws'; action: 'fanbox:postInfo'; args: { postId: '1' } }>;
@@ -17,6 +25,22 @@ export type WrongArgs = Accepts<BackgroundMessage, { to: 'ws'; action: 'fanbox:p
 export type WrongTo = Accepts<BackgroundMessage, { to: 'op'; action: 'history:clear' }>;
 
 export type PostInfoResult = Expect<Equal<BackgroundResult<'fanbox:postInfo'>, FanboxPostInfoResponse | undefined>>;
+
+// Each name maps to its own class: a getService() typed any or inherited would widen the map without an error.
+export type Services = Expect<
+  Equal<
+    ServiceMap,
+    {
+      badge: BadgeService;
+      downloadFile: DownloadFileService;
+      download: DownloadService;
+      fanbox: FanboxService;
+      history: HistoryService;
+      setting: SettingService;
+      tab: TabService;
+    }
+  >
+>;
 
 declare class Probe {
   optional(params?: { a: number; sender: unknown }): void;

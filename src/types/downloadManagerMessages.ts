@@ -3,7 +3,9 @@
 import type { DownloadManagerMessage, DownloadManagerResult } from '@/options_page/messages';
 import type { AddDownloadResult } from '@/options_page/services/DownloadService';
 import type { ResourceContext } from '@/modules/PageResource/AbstractResource';
-import type { ServiceName } from '@/options_page/services';
+import type { ServiceMap } from '@/options_page/services';
+import type DownloadService from '@/options_page/services/DownloadService';
+import type SettingService from '@/options_page/services/SettingService';
 import type { Accepts, Equal, Expect } from './typeAssertions';
 
 export type NoArgs = Accepts<DownloadManagerMessage, { to: 'op'; action: 'download:checkReady' }>;
@@ -26,4 +28,5 @@ export type AddDownloadAnswer = Expect<
   Equal<DownloadManagerResult<'download:addDownload'>, AddDownloadResult | undefined>
 >;
 
-export type Names = Expect<Equal<ServiceName, 'download' | 'setting'>>;
+// Each name maps to its own class: a getService() typed any or inherited would widen the map without an error.
+export type Services = Expect<Equal<ServiceMap, { download: DownloadService; setting: SettingService }>>;

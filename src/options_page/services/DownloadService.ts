@@ -15,8 +15,8 @@ export interface AddDownloadOptions {
   ugoiraConvertType?: string;
   selectedIndexes?: number[];
   /**
-   * Replace the completed or failed task with the same id. Answers `DownloadTaskExistsError` while it's still
-   * running, `DownloadTaskNotFoundError` if there's none.
+   * Replace the completed or failed task with the same id. Answers `DownloadTaskExistsError` while it's in any
+   * other state (pending, downloading, paused), `DownloadTaskNotFoundError` if there's none.
    */
   redownload?: boolean;
 }
