@@ -13,6 +13,9 @@ import Application from '@/options_page/DownloadsApplication';
 import DownloadsBootstrap from '@/options_page/DownloadsBootstrap';
 import DownloadService from '@/options_page/services/DownloadService';
 import SettingService from '@/options_page/services/SettingService';
+import ServiceProvider from '@/options_page/services/ServiceProvider';
+import services from '@/options_page/services';
+import { RuntimeError } from '@/errors';
 import DownloadManager from '@/options_page/modules/DownloadManager';
 import DownloadTaskNotifier from '@/options_page/modules/DownloadTaskNotifier';
 import IllustResource from '@/modules/PageResource/Pixiv/IllustResource';
@@ -416,6 +419,46 @@ describe('routing', () => {
     await answered;
     expect(answers).toEqual([true, true]);
     expect(forBackground).not.toHaveBeenCalled();
+  });
+
+  test('answers undefined for an unknown service, an unknown method or a method that throws', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(app.getService('download'), 'checkReady').mockImplementation(() => {
+      throw new Error('broken');
+    });
+
+    try {
+      for (const action of ['nope:x', 'download:nope', 'download:checkReady']) {
+        expect(await send(action)).toBeUndefined();
+        expect(consoleError).toHaveBeenLastCalledWith(expect.stringContaining(`"${action}"`), expect.any(Error));
+      }
+      expect(consoleError).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  test('leaves a message with no action unanswered', () => {
+    const answer = vi.fn();
+
+    expect(app.onMessage({ to: 'op' }, {}, answer)).toBeUndefined();
+    expect(answer).not.toHaveBeenCalled();
+  });
+});
+
+describe('service lookup', () => {
+  test.each(Object.keys(services))('%s is one instance, whichever case its name is asked for in', className => {
+    const name = className.replace(/Service$/, '');
+    const lower = name.charAt(0).toLowerCase() + name.substring(1);
+
+    const service = app.getService(lower);
+
+    expect(app.getService(name)).toBe(service);
+    expect(services[className].getService()).toBe(service);
+  });
+
+  test('throws a RuntimeError for a service that does not exist', () => {
+    expect(() => ServiceProvider.createService('nope', app)).toThrow(RuntimeError);
   });
 });
 
