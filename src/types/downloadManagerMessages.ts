@@ -1,7 +1,7 @@
 // Fails the type check once DownloadManagerMessage stops accepting a good message or rejecting a bad one.
 // Type-level only, so nothing here runs.
 import type { DownloadManagerMessage, DownloadManagerResult } from '@/options_page/messages';
-import type { AddDownloadResult } from '@/options_page/services/DownloadService';
+import type { AddDownloadResult, SentResourceContext } from '@/options_page/services/DownloadService';
 import type { ResourceContext } from '@/modules/PageResource/AbstractResource';
 import type { ServiceMap } from '@/options_page/services';
 import type DownloadService from '@/options_page/services/DownloadService';
@@ -14,9 +14,12 @@ export type AddDownload = Accepts<
   {
     to: 'op';
     action: 'download:addDownload';
-    args: { unpackedResource: ResourceContext; options: { redownload: true } };
+    args: { unpackedResource: SentResourceContext; options: { redownload: true } };
   }
 >;
+type Unpacked = { to: 'op'; action: 'download:addDownload'; args: { unpackedResource: ResourceContext } };
+// @ts-expect-error unpack() can hold pageResolver, a function, which can't be cloned: round-trip it through JSON.
+export type FunctionInArgs = Accepts<DownloadManagerMessage, Unpacked>;
 // @ts-expect-error addDownload needs its resource.
 export type MissingArgs = Accepts<DownloadManagerMessage, { to: 'op'; action: 'download:addDownload' }>;
 // @ts-expect-error flushChangedTasks is the download manager page's own, not routed.

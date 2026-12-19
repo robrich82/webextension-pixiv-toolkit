@@ -11,8 +11,9 @@ export interface IncomingMessage {
 }
 
 /**
- * Each service in a registry, as its static `getService()` hands it out, by the name the application's
- * `getService(name)`, a `'service:method'` action and a port use: the class name less `Service`, first letter lower case. `ServiceProvider` capitalizes it back.
+ * Each service in a registry, as its static `getService()` hands it out, by the name that `getService(name)` and a
+ * `'service:method'` action use: the class name less `Service`, first letter lower case. `ServiceProvider`
+ * capitalizes it back.
  */
 export type ServicesByName<Registry extends Record<string, { getService(): unknown }>> = {
   [Class in keyof Registry as Class extends `${infer Name}Service` ? Uncapitalize<Name> : never]: ReturnType<

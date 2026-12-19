@@ -9,6 +9,7 @@ import DownloadTaskNotFoundError from '@/errors/DownloadTaskNotFoundError';
 import type AbstractDownloadTask from '../modules/DownloadTasks/AbstractDownloadTask';
 import type AbstractResource from '@/modules/PageResource/AbstractResource';
 import type { ResourceContext } from '@/modules/PageResource/AbstractResource';
+import type { BackgroundMessage } from '@/background/messages';
 
 /** How a page asks for a download: `options` in `download:addDownload`'s args. */
 export interface AddDownloadOptions {
@@ -16,10 +17,13 @@ export interface AddDownloadOptions {
   selectedIndexes?: number[];
   /**
    * Replace the completed or failed task with the same id. Answers `DownloadTaskExistsError` while it's in any
-   * other state (pending, downloading, paused), `DownloadTaskNotFoundError` if there's none.
+   * other state, `DownloadTaskNotFoundError` if there's none.
    */
   redownload?: boolean;
 }
+
+/** A resource context as a message carries it: a function can't be cloned, so `pageResolver` can't be there. */
+export type SentResourceContext = Omit<ResourceContext, 'pageResolver'> & { pageResolver?: never };
 
 /** What `addDownload` answers: on failure, the error's name, as the page can't receive the error itself. */
 export type AddDownloadResult = { result: true } | { result: false; errorName: string };
@@ -105,7 +109,7 @@ class DownloadService extends AbstractService {
     unpackedResource,
     options = {}
   }: {
-    unpackedResource: ResourceContext;
+    unpackedResource: SentResourceContext;
     options?: AddDownloadOptions;
   }): Promise<AddDownloadResult> {
     try {
@@ -168,7 +172,7 @@ class DownloadService extends AbstractService {
           to: 'ws',
           action: 'history:itemDownload',
           args: { ...item, downloaded_at: Math.floor(Date.now() / 1000) }
-        })
+        } satisfies BackgroundMessage)
         .catch(error => console.error(`Could not record download history for ${item.uid}`, error));
     });
   }
