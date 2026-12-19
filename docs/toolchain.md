@@ -241,8 +241,9 @@ resolve to those, so there is one copy of each. Renovate's `group:vitePlus`
 bumps all four in one PR, majors included (`renovate.json` keeps them in it),
 each to its own latest. When a Vitest or vite-plus-core release lands before
 the vite-plus that pins it, `test/toolchainPins.spec.js` fails that PR and
-holds the whole group. Leave it: it goes green when Renovate adds the vite-plus
-that ships it, and editing the branch stops Renovate from updating it. Code
+holds the whole group. Leave it: it goes green once a vite-plus pins the
+Vitest the group has reached, which can take weeks, and editing the branch
+stops Renovate from updating it. Code
 imports `vite-plus`, not `vite` or `vitest`.
 
 The `test` task is `vp test run`. The build stays a script: `vp build` builds
