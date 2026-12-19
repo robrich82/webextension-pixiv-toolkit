@@ -55,6 +55,11 @@
             "groupName": "pnpm"
         },
         {
+            "description": "group:vitePlus's packages must move together (test/toolchainPins.spec.js), so keep a major in the same PR instead of splitting it out.",
+            "extends": ["packages:vitePlus"],
+            "separateMajorMinor": false
+        },
+        {
             "description": "scripts/vue-tsc.mjs runs vue-tsc on @typescript/typescript6, a wrapper whose TypeScript 6 moves with the lockfile (docs/toolchain.md, \"TypeScript\"); bump them together.",
             "matchPackageNames": ["vue-tsc", "@typescript/typescript6"],
             "groupName": "vue-tsc"
