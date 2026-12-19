@@ -48,13 +48,6 @@ blockExoticSubdeps: true
 # Fail the install when a package's trust level drops relative to earlier
 # releases (a maintainer losing 2FA, a publish from an unattested source).
 trustPolicy: no-downgrade
-# A confirmed false positive, pinned to the version vite-plus pins exactly.
-# pnpm calls tsrs (vite-plus's tsc port) a "possible package takeover", but every
-# release since 0.12 is trusted-published with provenance, from maschwenk/tsrs up
-# to 0.15 and oxc-project/tsrs since 0.16; the name's 2024 versions came from
-# another npm account. Remove it when vite-plus moves off this version.
-trustPolicyExclude:
-  - 'tsrs@7.1.0-beta.tsrs4'
 
 # Advisories `pnpm audit` should not report. Each entry needs a reason, and
 # comes out once a fixed version exists.
