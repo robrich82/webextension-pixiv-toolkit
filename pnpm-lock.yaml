@@ -246,8 +246,8 @@ importers:
         version: 4.4.1(@vue/devtools-api@8.2.1)(typescript@7.1.2)(vue-i18n@11.5.2(vue@3.5.48(typescript@7.1.2)))(vue@3.5.48(typescript@7.1.2))
     devDependencies:
       '@mdn/browser-compat-data':
-        specifier: 8.1.13
-        version: 8.1.13
+        specifier: 8.1.14
+        version: 8.1.14
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -527,8 +527,8 @@ packages:
   '@mdn/browser-compat-data@8.1.10':
     resolution: {integrity: sha512-hz+rLSYXWOcBI8OF+xMzVpA1vxbtYbYSPLPiw/IhKMTiKL7L5+YuyGDPr+QKhnRsgYERxvi4MYc0J74JTakD7A==}
 
-  '@mdn/browser-compat-data@8.1.13':
-    resolution: {integrity: sha512-g1JR8GXfzPYUt7VhVAFmA+/hi9YwrLVe1ZphkICGj99WntzAvRZz1Saycfv/7DKleDGKHY0pUonJhDDAf4JQiQ==}
+  '@mdn/browser-compat-data@8.1.14':
+    resolution: {integrity: sha512-nIUMIb8iiEJMU9B/gPRTn01WAgZ0xw1Ig6QHY/4FLe/J7WpwruAZfJXwtnI/iiHPoVsMgCuZEZzNv+uff4RBeA==}
 
   '@one-ini/wasm@0.2.1':
     resolution: {integrity: sha512-TUqERXGNTifZ9y2g3wPxQrw3HpHv/02DsW3D90T9x0hhonrL1ZqpSmNrU2XkoIq0fP1N6gZfVQzy2Fw1ZvGBNg==}
@@ -3564,7 +3564,7 @@ snapshots:
 
   '@mdn/browser-compat-data@8.1.10': {}
 
-  '@mdn/browser-compat-data@8.1.13': {}
+  '@mdn/browser-compat-data@8.1.14': {}
 
   '@one-ini/wasm@0.2.1': {}
 
