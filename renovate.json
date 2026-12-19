@@ -1,10 +1,8 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": [
-        "config:recommended",
+        "config:best-practices",
         "helpers:pinGitHubActionDigestsToSemver",
-        "abandonments:recommended",
-        ":configMigration",
         "group:vitePlus"
     ],
     "minimumReleaseAge": "1 day",
@@ -32,6 +30,12 @@
         }
     ],
     "packageRules": [
+        {
+            "description": "config:best-practices waits 3 days on npm releases; keep this repo's 1 day. Version updates only: pin, replacement and lock file updates have no release timestamp, and the preset exempts them.",
+            "matchDatasources": ["npm"],
+            "matchUpdateTypes": ["major", "minor", "patch"],
+            "minimumReleaseAge": "1 day"
+        },
         {
             "description": "Automerge minor and patch updates of 1.0+ dependencies once CI passes; the renovate-approve app supplies the review the main ruleset requires.",
             "matchCurrentVersion": "!/^v?0\\./",
