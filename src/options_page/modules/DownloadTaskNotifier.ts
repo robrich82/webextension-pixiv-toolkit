@@ -70,7 +70,8 @@ class DownloadTaskNotifier {
         clearTimeout(this.downloadTasksStatusNotifyTimeout);
       }
 
-      this.downloadTaskPorts.values().forEach(downloadTaskPort => {
+      // Not values().forEach(): iterator helpers need Chrome 122 and Firefox 131.
+      Array.from(this.downloadTaskPorts.values()).forEach(downloadTaskPort => {
         const downloadTaskIds = downloadTaskPort.downloadTaskIds;
 
         if (!Array.isArray(downloadTaskIds)) {

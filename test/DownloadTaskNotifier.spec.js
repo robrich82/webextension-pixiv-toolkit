@@ -98,6 +98,22 @@ test('keeps resending the current status every 600ms', async () => {
   expect(statuses[1][0].progress).toBe(0.75);
 });
 
+test('keeps notifying where iterators have no helpers (Chrome before 122, Firefox before 131)', async () => {
+  const forEach = Iterator.prototype.forEach;
+  delete Iterator.prototype.forEach;
+
+  try {
+    seedTask('pixiv_illust:1');
+
+    const { statuses } = await observe(['pixiv_illust:1']);
+    await vi.advanceTimersByTimeAsync(600);
+
+    expect(statuses.map(statusIds)).toEqual([['pixiv_illust:1'], ['pixiv_illust:1']]);
+  } finally {
+    Iterator.prototype.forEach = forEach;
+  }
+});
+
 test('a new subscription restarts the timer rather than adding a second one', async () => {
   seedTask('pixiv_illust:1');
   const { statuses } = await observe(['pixiv_illust:1']);
