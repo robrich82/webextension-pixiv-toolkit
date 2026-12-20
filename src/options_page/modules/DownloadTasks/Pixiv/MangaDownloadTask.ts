@@ -1,4 +1,4 @@
-import MultipleDownloadTask from '../MultiplePagesDownloadTask';
+import MultipleDownloadTask, { type MultipleDownloadTaskOptions } from '../MultiplePagesDownloadTask';
 
 /**
  * @class
@@ -9,28 +9,21 @@ class MangaDownloadTask extends MultipleDownloadTask {
    */
   type = 'PIXIV_MANGA';
 
-  /**
-   *
-   * @param {import("../MultiplePagesDownloadTask").MultipleDownloadTaskOptions} options
-   */
-  constructor(options) {
+  constructor(options: MultipleDownloadTaskOptions) {
     super(options);
   }
 
   /**
    * Create a pixiv illustration download task
-   * @param {any} options
-   * @returns
    */
-  static create(options) {
+  static create(options: MultipleDownloadTaskOptions): MangaDownloadTask {
     return new MangaDownloadTask(options);
   }
 
   /**
    * @override
-   * @returns {true}
    */
-  canSaveInfo() {
+  canSaveInfo(): true {
     return true;
   }
 }

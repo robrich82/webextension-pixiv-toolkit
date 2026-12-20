@@ -1,54 +1,41 @@
-import GlobalSettings from '@/modules/GlobalSettings';
+import GlobalSettings, { type StoredSettings } from '@/modules/GlobalSettings';
+import type PostResource from '@/modules/PageResource/Fanbox/PostResource';
+import type { PostResourceContext } from '@/modules/PageResource/Fanbox/PostResource';
+import type { AddDownloadOptions } from '@/options_page/services/DownloadService';
 import { FanboxPostDownloadTask as PostDownloadTask } from '@/options_page/modules/DownloadTasks';
-/** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
-/** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
 
 class PostAdapter {
-  /**
-   * @type {string} Target page url
-   */
-  url;
+  /** Target page url */
+  url: string;
+
+  /** The resource's context, with the page's url added; set by createDownloadTask(). */
+  context!: PostResourceContext & { targetUrl?: string };
+
+  /** Never set. */
+  postId: string | undefined;
+
+  settings: StoredSettings;
 
   /**
-   * @type {object} Target context data
+   * @param url Target page url
    */
-  context;
-
-  /**
-   * @type {string}
-   */
-  postId;
-
-  /**
-   * @type {Object}
-   */
-  settings;
-
-  /**
-   * @constructor
-   * @param {string} url Target page url
-   */
-  constructor(url) {
+  constructor(url: string) {
     this.url = url;
     this.settings = GlobalSettings();
   }
 
   /**
    * Create a adapter instance
-   * @param {string} url Target page url
-   * @returns {PostAdapter}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): PostAdapter {
     return new PostAdapter(url);
   }
 
   /**
    * Create non-options setted download task instance
-   * @param {AbstractResource} resource
-   * @param {Object} options
-   * @returns {AbstractDownloadTask}
    */
-  async createDownloadTask(resource, options) {
+  async createDownloadTask(resource: PostResource, options: AddDownloadOptions): Promise<PostDownloadTask> {
     this.context = resource.getContext();
 
     /**

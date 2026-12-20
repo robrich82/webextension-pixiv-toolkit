@@ -1,56 +1,66 @@
-import Event from '@/modules/Event';
+import Event, { type Listener } from '@/modules/Event';
 import { RuntimeError } from '@/errors';
 
-abstract class AbstractDownloadTask extends Event {
-  /**
-   * @type {string} Download task type
-   */
-  type;
+export type DownloadTaskEvents = {
+  start: [];
+  /** A task's download or conversion progress, 0 to 1. */
+  progress: [progress: number];
+  pause: [];
+  stop: [];
+  error: [];
+  complete: [];
+  failure: [];
+  statechange: [];
+};
 
-  /**
-   * @type {number}
-   */
-  state;
+/** A task as `toJson()` hands it to the download manager page and the content scripts: plain data. */
+export interface DownloadTaskJson {
+  type: string;
+  id: string;
+  url: string;
+  title: string;
+  context: object;
+  state: number;
+  progress: number;
+  downloadId: number | undefined;
+  error: string | null;
+  /** An ugoira's conversion progress, 0 to 1. */
+  processProgress?: number;
+  convertType?: string;
+  /** The codec an ugoira was encoded with instead of the one asked for; null when there was no fallback. */
+  fallbackCodec?: string | null;
+}
 
-  /**
-   * @type {string}
-   */
-  id;
+abstract class AbstractDownloadTask<Context extends object = object> extends Event<DownloadTaskEvents> {
+  /** Which site and kind of work: `PIXIV_ILLUST`, `FANBOX_POST`… */
+  type!: string;
 
-  /**
-   * @type {string}
-   */
-  url;
+  state: number;
 
-  /**
-   * @type {string}
-   */
+  id!: string;
+
+  url!: string;
+
   title = '';
 
-  /**
-   * @type {any}
-   */
-  context = {};
+  context: Context = {} as Context;
 
-  /**
-   * @type {number}
-   */
   progress = 0;
 
-  /**
-   * @type {Error|string}
-   */
-  lastError;
+  /** Whatever the last failure threw. */
+  lastError: unknown;
 
-  /**
-   * @type {number}
-   */
-  lastDownloadId;
+  /** The last file saved. */
+  lastDownloadId: number | undefined;
 
-  /**
-   * @type {boolean}
-   */
   isDelete = false;
+
+  declare PENDING_STATE: 1;
+  declare DOWNLOADING_STATE: 2;
+  declare PAUSED_STATE: 3;
+  declare COMPLETE_STATE: 4;
+  declare FAILURE_STATE: -1;
+  declare PROCESSING_STATE: 99;
 
   constructor() {
     super();
@@ -64,43 +74,39 @@ abstract class AbstractDownloadTask extends Event {
     this.state = this.PENDING_STATE;
   }
 
-  isPending() {
+  isPending(): boolean {
     return this.state === this.PENDING_STATE;
   }
 
-  isDownloading() {
+  isDownloading(): boolean {
     return this.state === this.DOWNLOADING_STATE;
   }
 
-  isPaused() {
+  isPaused(): boolean {
     return this.state === this.PAUSED_STATE;
   }
 
-  isComplete() {
+  isComplete(): boolean {
     return this.state === this.COMPLETE_STATE;
   }
 
-  isFailure() {
+  isFailure(): boolean {
     return this.state === this.FAILURE_STATE;
   }
 
-  /**
-   * @inheritdoc
-   * @override
-   * @param {"start"|"progress"|"pause"|"stop"|"error"|"complete"|"failure"|"statechange"} eventName
-   * @param {Function} listener
-   * @param {any} [thisArg]
-   */
-  addListener(eventName, listener, thisArg) {
+  addListener<Name extends keyof DownloadTaskEvents>(
+    eventName: Name,
+    listener: Listener<DownloadTaskEvents[Name]>,
+    thisArg?: unknown
+  ): void {
     super.addListener(eventName, listener, thisArg);
   }
 
   /**
    * Change task's state
-   * @param {number} state
    * @fires this#statechange
    */
-  changeState(state) {
+  changeState(state: number): void {
     this.state = state;
     this.dispatch('statechange');
   }
@@ -110,7 +116,7 @@ abstract class AbstractDownloadTask extends Event {
    * saved), or a task whose final save or conversion failed. Files already saved stay.
    * @fires AbstractDownloadTask#failure
    */
-  onFailure() {
+  onFailure(): void {
     this.changeState(this.FAILURE_STATE);
     this.dispatch('failure');
   }
@@ -121,7 +127,7 @@ abstract class AbstractDownloadTask extends Event {
    * work again goes through `addDownload` with `redownload`, which replaces the task.
    * @throws {RuntimeError} The task is downloading, processing or complete.
    */
-  tryPending() {
+  tryPending(): void {
     if (this.isPending()) {
       return;
     }
@@ -137,7 +143,7 @@ abstract class AbstractDownloadTask extends Event {
   /**
    * Mark the task has been deleted
    */
-  markDelete() {
+  markDelete(): void {
     this.isDelete = true;
   }
 
@@ -154,7 +160,7 @@ abstract class AbstractDownloadTask extends Event {
    */
   abstract stop(): void;
 
-  toJson() {
+  toJson(): DownloadTaskJson {
     return {
       type: this.type,
       id: this.id,
@@ -165,7 +171,7 @@ abstract class AbstractDownloadTask extends Event {
       progress: this.progress,
       downloadId: this.lastDownloadId,
       // An Error doesn't survive the trip to the page, so send its message.
-      error: this.lastError ? this.lastError.message || String(this.lastError) : null
+      error: this.lastError ? (this.lastError as Error).message || String(this.lastError) : null
     };
   }
 }

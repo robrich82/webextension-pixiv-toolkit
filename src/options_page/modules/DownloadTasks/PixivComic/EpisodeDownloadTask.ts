@@ -5,34 +5,20 @@ import NameFormattor from '@/modules/Util/NameFormatter';
 import MimeType from '@/modules/Util/MimeType';
 import pathjoin from '@/modules/Util/pathjoin';
 import { decrypteImage } from '@/modules/Parser/PixivComic/ImageDecrypte';
-import MultipleDownloadTask from '../MultiplePagesDownloadTask';
+import MultipleDownloadTask, { type MultipleDownloadTaskOptions, type PageArgs } from '../MultiplePagesDownloadTask';
+import type { DownloaderProgress, ItemFinishData } from '@/modules/Net/Downloader';
+import type { ComicPage } from '@/modules/Parser/PixivComic/EpisodeParser';
 
-/**
- * @class
- */
-class EpisodeDownloadTask extends MultipleDownloadTask {
-  /**
-   * @inheritdoc
-   */
+class EpisodeDownloadTask extends MultipleDownloadTask<ComicPage> {
   type = 'PIXIV_COMIC_EPISODE';
 
-  options;
+  options: MultipleDownloadTaskOptions<ComicPage>;
 
-  /**
-   * @type {JSZip}
-   */
-  zip;
+  zip: JSZip;
 
-  /**
-   * @type {Downloader}
-   */
-  downloader;
+  downloader: Downloader;
 
-  /**
-   *
-   * @param {MultipleDownloadTaskOptions} options
-   */
-  constructor(options) {
+  constructor(options: MultipleDownloadTaskOptions<ComicPage>) {
     super(options);
 
     this.options = options;
@@ -47,18 +33,18 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
       processors: GlobalSettings().downloadTasksWhenDownloadingImages,
       beforeItemDownload: ({ requestOptions, downloadFile }) => {
         requestOptions.headers = {
-          'x-cobalt-thumber-parameter-gridshuffle-key': this.options.pages[downloadFile.args.index].key
+          'x-cobalt-thumber-parameter-gridshuffle-key': this.options.pages[(downloadFile.args as PageArgs).index].key
         };
       },
       // A rejection here fails the file, through Downloader.
       afterItemDownload: async ({ itemFinishData, downloadFile }) => {
         itemFinishData.blob = await decrypteImage(
-          this.options.pages[downloadFile.args.index],
-          itemFinishData.blob,
+          this.options.pages[(downloadFile.args as PageArgs).index],
+          itemFinishData.blob!,
           'blob'
         );
         // The canvas re-encodes the page, so name it by what it is now.
-        itemFinishData.mimeType = itemFinishData.blob.type;
+        itemFinishData.mimeType = itemFinishData.blob!.type;
       }
     });
     this.downloader.addListener('start', this.onStart, this);
@@ -71,7 +57,8 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
 
     if (this.options.selectedIndexes && this.options.selectedIndexes.length > 0) {
       this.options.pages.forEach((page, index) => {
-        if (this.options.selectedIndexes.indexOf(index) > -1) {
+        // Checked above; the callback doesn't keep the narrowing.
+        if (this.options.selectedIndexes!.indexOf(index) > -1) {
           this.downloader.appendFile(page.url, { index });
         }
       });
@@ -80,12 +67,7 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
     }
   }
 
-  /**
-   *
-   * @param {number|string} pageNum
-   * @returns {number|string}
-   */
-  buildPageNum(pageNum) {
+  buildPageNum(pageNum: number | string): number | string {
     if (typeof pageNum !== 'number') {
       pageNum = parseInt(pageNum);
     }
@@ -96,7 +78,8 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
 
     let pageNumberLength;
 
-    if (this.options.pageNumberLength > 1) {
+    // An unset length compares false both times: no padding.
+    if ((this.options.pageNumberLength as number) > 1) {
       pageNumberLength = this.options.pageNumberLength;
     } else if (this.options.pageNumberLength == -1) {
       pageNumberLength = `${this.context.totalPages}`.length;
@@ -116,27 +99,25 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
   /**
    * Handle downloader `onStart` event
    */
-  onStart() {
+  onStart(): void {
     //
   }
 
   /**
    * Handle downloader `onProgress` event
-   * @param {{progress: number, successCount: number, failCount: number}} param0
    * @fires MultipleDownloadTask#progress
    */
-  onProgress({ progress, successCount, failCount }) {
+  onProgress({ progress, successCount, failCount }: DownloaderProgress): void {
     this.progress = progress;
     this.dispatch('progress', [this.progress]);
   }
 
   /**
-   *
-   * @param {*} param0
+   * Save a decrypted page, or add it to the zip.
    * @fires MultipleDownloadTask#progress
    */
-  async onItemFinish({ blob, args, mimeType }) {
-    let pageNum = this.buildPageNum(args.index);
+  async onItemFinish({ blob, args, mimeType }: ItemFinishData): Promise<void> {
+    let pageNum = this.buildPageNum((args as PageArgs).index);
     let nameFormatter = NameFormattor.getFormatter({
       context: Object.assign({}, this.context, { pageNum })
     });
@@ -146,9 +127,9 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
       const file =
         nameFormatter.format(this.options.renameImageRule, `p${pageNum}`) + `.${MimeType.getExtenstion(mimeType)}`;
-      this.zip.file(file, blob, { date: now });
+      this.zip.file(file, blob!, { date: now });
     } else {
-      let url = URL.createObjectURL(blob);
+      let url = URL.createObjectURL(blob!);
       let downloadId;
 
       try {
@@ -173,7 +154,7 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
    * Save the zip, if pages are zipped. The base class's onFinish() completes or fails the task.
    * @override
    */
-  async saveRest() {
+  async saveRest(): Promise<void> {
     if (this.shouldZipFile()) {
       const nameFormatter = NameFormattor.getFormatter({ context: Object.assign({}, this.context) });
       const url = URL.createObjectURL(await this.zip.generateAsync({ type: 'blob' }));
@@ -195,11 +176,9 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
   }
 
   /**
-   *
-   * @param {*} error
    * @fires MultipleDownloadTask#error
    */
-  onItemError(error) {
+  onItemError(error: unknown): void {
     this.lastError = error;
     this.dispatch('error');
   }
@@ -207,25 +186,22 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
   /**
    * @fires MultipleDownloadTask#pause
    */
-  onPause() {
+  onPause(): void {
     //
   }
 
   /**
    * Create a pixiv illustration download task
-   * @param {MultipleDownloadTaskOptions} options
-   * @returns {EpisodeDownloadTask}
    */
-  static create(options) {
+  static create(options: MultipleDownloadTaskOptions<ComicPage>): EpisodeDownloadTask {
     return new EpisodeDownloadTask(options);
   }
 
   /**
    * @override
    * @fires MultipleDownloadTask#start
-   * @param {bollean} reset
    */
-  start(reset = false) {
+  start(reset = false): void {
     if (reset) {
       this.downloader.reset();
     }
@@ -240,7 +216,7 @@ class EpisodeDownloadTask extends MultipleDownloadTask {
   /**
    * @override
    */
-  stop() {
+  stop(): void {
     this.downloader.pause();
   }
 }

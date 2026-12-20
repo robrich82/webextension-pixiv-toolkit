@@ -1,4 +1,4 @@
-import MultipleDownloadTask from '../MultiplePagesDownloadTask';
+import MultipleDownloadTask, { type MultipleDownloadTaskOptions } from '../MultiplePagesDownloadTask';
 
 /**
  * @class
@@ -9,20 +9,14 @@ class PostDownloadTask extends MultipleDownloadTask {
    */
   type = 'FANBOX_POST';
 
-  /**
-   *
-   * @param {import("../MultiplePagesDownloadTask").MultipleDownloadTa1skOptions} options
-   */
-  constructor(options) {
+  constructor(options: MultipleDownloadTaskOptions) {
     super(options);
   }
 
   /**
    * Create a pixiv illustration download task
-   * @param {any} options
-   * @returns
    */
-  static create(options) {
+  static create(options: MultipleDownloadTaskOptions): PostDownloadTask {
     return new PostDownloadTask(options);
   }
 }

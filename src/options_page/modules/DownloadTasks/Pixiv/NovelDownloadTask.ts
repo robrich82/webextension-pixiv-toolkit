@@ -3,33 +3,23 @@ import GlobalSettings from '@/modules/GlobalSettings';
 import FileSystem from '../../FileSystem';
 import NameFormatter from '@/modules/Util/NameFormatter';
 import pathjoin from '@/modules/Util/pathjoin';
+import type { NovelContext } from '@/modules/Parser/Pixiv/NovelParser';
 
-/**
- * @typedef NovelDownloadTaskOptions
- * @property {string} id
- * @property {string} url
- * @property {string} renameRule
- * @property {boolean} includeDescription
- * @property {any} context
- *
- * @class
- */
-class NovelDownloadTask extends AbstractDownloadTask {
-  /**
-   * @inheritdoc
-   */
+/** The settings are read as stored, so either can be missing on an install that never saved it. */
+export interface NovelDownloadTaskOptions {
+  id: string;
+  url: string;
+  renameRule?: string;
+  includeDescription?: boolean;
+  context: NovelContext;
+}
+
+class NovelDownloadTask extends AbstractDownloadTask<NovelContext> {
   type = 'PIXIV_NOVEL';
 
-  /**
-   * @type {NovelDownloadTaskOptions}
-   */
-  options;
+  options: NovelDownloadTaskOptions;
 
-  /**
-   *
-   * @param {NovelDownloadTaskOptions} options
-   */
-  constructor(options) {
+  constructor(options: NovelDownloadTaskOptions) {
     super();
 
     this.id = options.id;
@@ -42,15 +32,13 @@ class NovelDownloadTask extends AbstractDownloadTask {
 
   /**
    * Create a pixiv illustration download task
-   * @param {NovelDownloadTaskOptions} options
-   * @returns {NovelDownloadTask}
    */
-  static create(options) {
+  static create(options: NovelDownloadTaskOptions): NovelDownloadTask {
     return new NovelDownloadTask(options);
   }
 
-  async makeTxtBook() {
-    let contentParts = [];
+  async makeTxtBook(): Promise<void> {
+    let contentParts: string[] = [];
 
     contentParts.push(this.url);
     contentParts.push(this.context.userName);
@@ -69,11 +57,7 @@ class NovelDownloadTask extends AbstractDownloadTask {
     await this.saveBook(new Blob([content], { type: 'text/plain' }), 'txt');
   }
 
-  /**
-   * @param {Blob} blob
-   * @param {string} extension
-   */
-  async saveBook(blob, extension) {
+  async saveBook(blob: Blob, extension: string): Promise<void> {
     let url = URL.createObjectURL(blob);
     let nameFormatter = NameFormatter.getFormatter({ context: this.context });
     let downloadId;
@@ -98,7 +82,7 @@ class NovelDownloadTask extends AbstractDownloadTask {
    * Builds and saves the book. Only a pending task starts.
    * @override
    */
-  async start() {
+  async start(): Promise<void> {
     if (!this.isPending()) {
       return;
     }
@@ -123,14 +107,14 @@ class NovelDownloadTask extends AbstractDownloadTask {
   /**
    * @override
    */
-  pause() {
+  pause(): void {
     //
   }
 
   /**
    * @override
    */
-  stop() {
+  stop(): void {
     //
   }
 }

@@ -14,7 +14,7 @@ declare class JSZip {
 
 declare namespace JSZip {
   interface JSZipObject {
-    async(type: 'uint8array'): Promise<Uint8Array>;
+    async(type: 'uint8array'): Promise<Uint8Array<ArrayBuffer>>;
   }
 }
 

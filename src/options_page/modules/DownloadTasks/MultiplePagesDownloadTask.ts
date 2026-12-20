@@ -6,52 +6,60 @@ import NameFormattor from '@/modules/Util/NameFormatter';
 import MimeType from '@/modules/Util/MimeType';
 import pathjoin from '@/modules/Util/pathjoin';
 import { fixFilename } from '@/modules/Util';
+import type { DownloaderProgress, ItemFinishData } from '@/modules/Net/Downloader';
+import type { ComicPage } from '@/modules/Parser/PixivComic/EpisodeParser';
 
-/**
- * @typedef MultipleDownloadTaskOptions
- * @property {string} id
- * @property {string} url
- * @property {string[]} pages
- * @property {number[]} selectedIndexes
- * @property {string} [renameRule]
- * @property {string} [renameImageRule]
- * @property {number} pageNumberStartWithOne
- * @property {number} pageNumberLength
- * @property {any} context
- *
- * @class
- */
-class MultipleDownloadTask extends AbstractDownloadTask {
-  /**
-   * @inheritdoc
-   */
+/** What a task with pages reads from its work's context. */
+export interface MultipleDownloadTaskContext {
+  id: string | number;
+  title: string;
+  totalPages?: number;
+}
+
+/** The settings are read as stored, so any of them can be missing on an install that never saved it. */
+export interface MultipleDownloadTaskOptions<Page extends string | ComicPage = string> {
+  id: string;
+  url: string;
+  /** The image urls; Pixiv Comic's scrambled pages for an episode. */
+  pages: Page[];
+  /** Which pages to download; empty or unset, all of them. */
+  selectedIndexes?: number[];
+  renameRule?: string;
+  renameImageRule?: string;
+  /** 1 numbers the pages from 1. */
+  pageNumberStartWithOne?: number;
+  /** The digits to pad page numbers to; -1 for as many as the page count has. */
+  pageNumberLength?: number;
+  context: MultipleDownloadTaskContext;
+}
+
+/** What `appendFile` was given with each page: its index in `pages`. */
+export interface PageArgs {
+  index: number;
+}
+
+class MultipleDownloadTask<
+  Page extends string | ComicPage = string
+> extends AbstractDownloadTask<MultipleDownloadTaskContext> {
   type = 'UNDEFINED';
 
-  /**
-   * @type {MultipleDownloadTaskOptions}
-   */
-  options;
+  options: MultipleDownloadTaskOptions<Page>;
 
-  /**
-   * @type {JSZip}
-   */
-  zip;
+  zip: JSZip;
 
-  /**
-   * @type {Downloader}
-   */
-  downloader;
+  downloader: Downloader;
 
-  /**
-   * @type {boolean} Every page is in, and info.json and the zip are being saved.
-   */
+  /** Every page is in, and info.json and the zip are being saved. */
   savingRest = false;
 
-  /**
-   *
-   * @param {MultipleDownloadTaskOptions} options
-   */
-  constructor(options) {
+  /** Now, as local time in UTC: the zip's entries are dated with it. */
+  declare now: Date;
+  declare zipMultipleImages: number | undefined;
+  declare downloadSaveMode: number | undefined;
+  /** Set once a lone archive page is saved as it is: nothing is left to save. */
+  declare singleArchivePageSaved?: boolean;
+
+  constructor(options: MultipleDownloadTaskOptions<Page>) {
     super();
 
     this.now = new Date();
@@ -79,21 +87,19 @@ class MultipleDownloadTask extends AbstractDownloadTask {
 
     if (this.options.selectedIndexes && this.options.selectedIndexes.length > 0) {
       this.options.pages.forEach((page, index) => {
-        if (this.options.selectedIndexes.indexOf(index) > -1) {
-          this.downloader.appendFile(page, { index });
+        // Checked above; the callback doesn't keep the narrowing.
+        if (this.options.selectedIndexes!.indexOf(index) > -1) {
+          // An episode's pages are objects: EpisodeDownloadTask replaces this downloader with its own.
+          this.downloader.appendFile(page as string, { index });
         }
       });
     } else {
-      this.options.pages.forEach((page, index) => this.downloader.appendFile(page, { index }));
+      this.options.pages.forEach((page, index) => this.downloader.appendFile(page as string, { index }));
     }
   }
 
-  /**
-   *
-   * @param {number|string} pageNum
-   * @returns {number|string}
-   */
-  buildPageNum(pageNum) {
+  /** The page number, from 1 if the task says so, padded to the task's length. */
+  buildPageNum(pageNum: number | string): number | string {
     if (typeof pageNum !== 'number') {
       pageNum = parseInt(pageNum);
     }
@@ -104,7 +110,8 @@ class MultipleDownloadTask extends AbstractDownloadTask {
 
     let pageNumberLength;
 
-    if (this.options.pageNumberLength > 1) {
+    // An unset length compares false both times: no padding.
+    if ((this.options.pageNumberLength as number) > 1) {
       pageNumberLength = this.options.pageNumberLength;
     } else if (this.options.pageNumberLength == -1) {
       pageNumberLength = `${this.context.totalPages}`.length;
@@ -124,21 +131,20 @@ class MultipleDownloadTask extends AbstractDownloadTask {
   /**
    * Handle downloader `onStart` event
    */
-  onStart() {
+  onStart(): void {
     //
   }
 
   /**
    * Handle downloader `onProgress` event
-   * @param {{progress: number, successCount: number, failCount: number}} param0
    * @fires MultipleDownloadTask#progress
    */
-  onProgress({ progress, successCount, failCount }) {
+  onProgress({ progress, successCount, failCount }: DownloaderProgress): void {
     this.progress = progress;
     this.dispatch('progress', [this.progress]);
   }
 
-  shouldZipFile() {
+  shouldZipFile(): boolean {
     if (this.downloadSaveMode !== 0) {
       return false;
     }
@@ -158,11 +164,8 @@ class MultipleDownloadTask extends AbstractDownloadTask {
    * attachment URLs are signed CDN links (`...archive.zip?X-Amz-...`), so
    * the query string is stripped first - otherwise the "extension" would be
    * `zip?X-Amz-Signature=...`.
-   * @param {string} mimeType
-   * @param {string} pageUrl
-   * @returns {string}
    */
-  resolveExtension(mimeType, pageUrl) {
+  resolveExtension(mimeType: string | null, pageUrl: string): string {
     return MimeType.getExtenstion(mimeType) || MimeType.getFileExtension(pageUrl.split(/[?#]/)[0]);
   }
 
@@ -171,11 +174,8 @@ class MultipleDownloadTask extends AbstractDownloadTask {
    * archive (e.g. a Fanbox post whose attachment is a .zip file). Such
    * content shouldn't be re-zipped or dropped into a per-post work folder -
    * it should just be saved as `<post name>.<ext>` directly.
-   * @param {string} mimeType
-   * @param {string} pageUrl
-   * @returns {boolean}
    */
-  isSingleArchivePage(mimeType, pageUrl) {
+  isSingleArchivePage(mimeType: string | null, pageUrl: string): boolean {
     return this.downloader.files.length === 1 && this.resolveExtension(mimeType, pageUrl) === 'zip';
   }
 
@@ -189,9 +189,8 @@ class MultipleDownloadTask extends AbstractDownloadTask {
    * to plug in, so that segment is dropped rather than left as a literal,
    * unresolved `{pageNum}` token - which, since the rule contains a `/`,
    * would otherwise split into a bogus subfolder around it.
-   * @returns {string}
    */
-  formatPostName() {
+  formatPostName(): string {
     const rule = (this.options.renameRule || '')
       .split(/[/\\]/)
       .filter(segment => !/\{pageNum\}/i.test(segment))
@@ -200,7 +199,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
     return NameFormattor.getFormatter({ context: Object.assign({}, this.context) }).format(rule, this.context.id);
   }
 
-  dontCreateWorkFolder() {
+  dontCreateWorkFolder(): boolean {
     if (this.downloadSaveMode !== 1) {
       return false;
     }
@@ -217,24 +216,24 @@ class MultipleDownloadTask extends AbstractDownloadTask {
   /**
    * Pages saved one by one go in a folder named after the post, unless the settings say not
    * to make one. Manga always gets one.
-   * @returns {boolean}
    */
-  savesInWorkFolder() {
+  savesInWorkFolder(): boolean {
     return this.type === 'PIXIV_MANGA' || !this.dontCreateWorkFolder();
   }
 
   /**
-   *
-   * @param {*} param0
+   * Save a downloaded page, or add it to the zip.
    * @fires MultipleDownloadTask#progress
    */
-  async onItemFinish({ blob, args, mimeType }) {
-    let pageNum = this.buildPageNum(args.index);
-    let pageUrl = this.options.pages[args.index];
+  async onItemFinish({ blob, args, mimeType }: ItemFinishData): Promise<void> {
+    let pageNum = this.buildPageNum((args as PageArgs).index);
+    // A string for every task that reaches here: EpisodeDownloadTask has its own onItemFinish().
+    let pageUrl = this.options.pages[(args as PageArgs).index] as string;
     let nameFormatter = NameFormattor.getFormatter({
       context: Object.assign({}, this.context, { pageNum })
     });
-    let url = URL.createObjectURL(blob);
+    // Downloader asks the background for blobs, so a finished file has one.
+    let url = URL.createObjectURL(blob!);
     let downloadId;
 
     try {
@@ -253,7 +252,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
         const file =
           nameFormatter.format(this.options.renameImageRule, `p${pageNum}`) +
           `.${this.resolveExtension(mimeType, pageUrl)}`;
-        this.zip.file(fixFilename(file), blob, { date: this.now });
+        this.zip.file(fixFilename(file), blob!, { date: this.now });
       } else {
         let filename = GlobalSettings().downloadRelativeLocation;
 
@@ -291,13 +290,12 @@ class MultipleDownloadTask extends AbstractDownloadTask {
 
   /**
    * Override in download task
-   * @returns {boolean}
    */
-  canSaveInfo() {
+  canSaveInfo(): boolean {
     return false;
   }
 
-  async saveInfo() {
+  async saveInfo(): Promise<void> {
     const metaFilename = 'info.json';
     const blob = new Blob([JSON.stringify(this.options.context)], {
       type: 'application/json'
@@ -327,7 +325,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
    * @fires MultipleDownloadTask#complete
    * @fires MultipleDownloadTask#failure
    */
-  async onFinish() {
+  async onFinish(): Promise<void> {
     this.savingRest = true;
 
     try {
@@ -345,7 +343,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
     this.dispatch('complete');
   }
 
-  async saveRest() {
+  async saveRest(): Promise<void> {
     if (this.singleArchivePageSaved) {
       return;
     }
@@ -371,11 +369,9 @@ class MultipleDownloadTask extends AbstractDownloadTask {
   }
 
   /**
-   *
-   * @param {*} error
    * @fires MultipleDownloadTask#error
    */
-  onItemError(error) {
+  onItemError(error: unknown): void {
     this.lastError = error;
     this.dispatch('error');
   }
@@ -383,25 +379,22 @@ class MultipleDownloadTask extends AbstractDownloadTask {
   /**
    * @fires MultipleDownloadTask#pause
    */
-  onPause() {
+  onPause(): void {
     //
   }
 
   /**
    * Create a pixiv illustration download task
-   * @param {MultipleDownloadTaskOptions} options
-   * @returns {MultipleDownloadTask}
    */
-  static create(options) {
+  static create(options: MultipleDownloadTaskOptions<string | ComicPage>): MultipleDownloadTask<string | ComicPage> {
     return new MultipleDownloadTask(options);
   }
 
   /**
    * @override
    * @fires MultipleDownloadTask#start
-   * @param {bollean} reset
    */
-  start(reset = false) {
+  start(reset = false): void {
     if (reset) {
       this.downloader.reset();
     }
@@ -418,7 +411,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
    * happens: a resume would find nothing left to download and save the zip a second time.
    * @override
    */
-  pause() {
+  pause(): void {
     if (!(this.isPending() || this.isDownloading()) || this.savingRest) {
       return;
     }
@@ -430,7 +423,7 @@ class MultipleDownloadTask extends AbstractDownloadTask {
   /**
    * @override
    */
-  stop() {
+  stop(): void {
     this.downloader.pause();
   }
 }

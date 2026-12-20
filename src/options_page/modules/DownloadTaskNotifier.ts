@@ -1,5 +1,19 @@
 import browser from '@/modules/Extension/browser';
 import DownloadManager from './DownloadManager';
+import type { DownloadTaskJson } from './DownloadTasks/AbstractDownloadTask';
+
+type Port = chrome.runtime.Port;
+
+/** What a content script's DownloadTaskObserver posts: the ids of the tasks it wants to follow. */
+export interface ObserveDownloadTasksMessage {
+  args?: { downloadTaskIds?: string[] };
+}
+
+/** A content script's port, and the tasks it follows. */
+interface DownloadTaskPort {
+  port: Port;
+  downloadTaskIds: string[];
+}
 
 /*
  * @Author: Leo Ding <leoding86@msn.com>
@@ -8,19 +22,17 @@ import DownloadManager from './DownloadManager';
  * @LastEditTime: 2024-08-08 15:10:06
  */
 class DownloadTaskNotifier {
-  downloadTaskPorts = new Map();
+  declare static instance: DownloadTaskNotifier | undefined;
+  declare static channelName: string;
 
-  downloadTasksStatusNotifyTimeout;
+  downloadTaskPorts: Map<Port, DownloadTaskPort> = new Map();
 
-  /**
-   * @type {DownloadManager}
-   */
-  downloadManager;
+  downloadTasksStatusNotifyTimeout: ReturnType<typeof setTimeout> | undefined;
 
-  /**
-   * @returns {DownloadTaskNotifier}
-   */
-  static getDefault() {
+  /** Set by initialize(). */
+  downloadManager!: DownloadManager;
+
+  static getDefault(): DownloadTaskNotifier {
     if (!DownloadTaskNotifier.instance) {
       DownloadTaskNotifier.instance = new DownloadTaskNotifier();
     }
@@ -28,7 +40,7 @@ class DownloadTaskNotifier {
     return DownloadTaskNotifier.instance;
   }
 
-  initialize() {
+  initialize(): void {
     this.downloadManager = DownloadManager.getDefault();
 
     browser.runtime.onConnect.addListener(port => {
@@ -46,7 +58,7 @@ class DownloadTaskNotifier {
         /**
          * Listener download resource data from content script which want to kown the task progress
          */
-        port.onMessage.addListener((message, port) => {
+        port.onMessage.addListener((message: ObserveDownloadTasksMessage, port: Port) => {
           if (port.name !== DownloadTaskNotifier.channelName) {
             return;
           }
@@ -64,7 +76,7 @@ class DownloadTaskNotifier {
     });
   }
 
-  notifyDownloadTaskStatus() {
+  notifyDownloadTaskStatus(): void {
     try {
       if (this.downloadTasksStatusNotifyTimeout) {
         clearTimeout(this.downloadTasksStatusNotifyTimeout);
@@ -78,7 +90,7 @@ class DownloadTaskNotifier {
           return;
         }
 
-        const downloadTasksStatus = [];
+        const downloadTasksStatus: DownloadTaskJson[] = [];
 
         downloadTaskIds.forEach(id => {
           try {
@@ -104,36 +116,36 @@ class DownloadTaskNotifier {
     }
   }
 
-  createDownloadTaskPort(port) {
+  createDownloadTaskPort(port: Port): DownloadTaskPort {
     return {
       port,
       downloadTaskIds: []
     };
   }
 
-  hasDownloadTaskPort(port) {
+  hasDownloadTaskPort(port: Port): boolean {
     return this.downloadTaskPorts.has(port);
   }
 
-  appendDownloadTaskPort(port) {
+  appendDownloadTaskPort(port: Port): void {
     if (!this.downloadTaskPorts.has(port)) {
       this.downloadTaskPorts.set(port, this.createDownloadTaskPort(port));
     }
   }
 
-  deleteDownloadTaskPort(port) {
+  deleteDownloadTaskPort(port: Port): void {
     if (this.hasDownloadTaskPort(port)) {
       this.downloadTaskPorts.delete(port);
     }
   }
 
-  getDownloadTaskPort(port) {
+  getDownloadTaskPort(port: Port): DownloadTaskPort | undefined {
     if (this.hasDownloadTaskPort(port)) {
       return this.downloadTaskPorts.get(port);
     }
   }
 
-  updatePortDownloadTask(port, { downloadTaskIds }) {
+  updatePortDownloadTask(port: Port, { downloadTaskIds }: { downloadTaskIds: string[] }): void {
     const downloadTaskPort = this.getDownloadTaskPort(port);
 
     if (downloadTaskPort) {
@@ -142,9 +154,6 @@ class DownloadTaskNotifier {
   }
 }
 
-/**
- * @type {DownloadTaskNotifier}
- */
 DownloadTaskNotifier.instance = undefined;
 
 DownloadTaskNotifier.channelName = 'downloadManager:observeDownloadTasks';

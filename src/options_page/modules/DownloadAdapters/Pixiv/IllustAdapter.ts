@@ -1,58 +1,46 @@
-import GlobalSettings from '@/modules/GlobalSettings';
+import GlobalSettings, { type StoredSettings } from '@/modules/GlobalSettings';
+import type IllustResource from '@/modules/PageResource/Pixiv/IllustResource';
+import type { IllustResourceContext } from '@/modules/PageResource/Pixiv/IllustResource';
+import type AbstractDownloadTask from '../../DownloadTasks/AbstractDownloadTask';
+import type { AddDownloadOptions } from '@/options_page/services/DownloadService';
 import {
   PixivIllustDownloadTask as IllustDownloadTask,
   PixivMangaDownloadTask as MangaDownloadTask,
   PixivUgoiraDownloadTask as UgoiraDownloadTask
 } from '@/options_page/modules/DownloadTasks';
-/** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
-/** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
-/** @import IllustResource from "@/modules/PageResource/Pixiv/IllustResource" */
 import { VIDEO_CONTAINERS, codecSettingKey } from '@/options_page/modules/UgoiraEncoders/video';
 
 class IllustAdapter {
-  /**
-   * @type {Object}
-   */
-  settings;
+  settings: StoredSettings;
+
+  /** Target page url */
+  url: string;
+
+  /** The resource's context, with the page's url added; set by createDownloadTask(). */
+  context!: IllustResourceContext & { targetUrl?: string };
 
   /**
-   * @type {string} Target page url
+   * @param url Target page url
    */
-  url;
-
-  /**
-   * @type {object} Target context data
-   */
-  context;
-
-  /**
-   * @constructor
-   * @param {string} url Target page url
-   */
-  constructor(url) {
+  constructor(url: string) {
     this.settings = GlobalSettings();
     this.url = url;
   }
 
   /**
    * Create a adapter instance
-   * @param {string} url Target page url
-   * @returns {IllustAdapter}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): IllustAdapter {
     return new IllustAdapter(url);
   }
 
-  /**
-   * @param {AbstractResource} resource
-   * @param {Object} options
-   * @returns {IllustDownloadTask}
-   */
-  createIllustDownloadTask(resource, options) {
+  createIllustDownloadTask(resource: IllustResource, options: AddDownloadOptions): IllustDownloadTask {
     return IllustDownloadTask.create({
       id: resource.getUid(),
       url: this.url,
-      pages: this.context.pages,
+      // An illust's or manga's context has its pages.
+      pages: this.context.pages!,
       selectedIndexes: options.selectedIndexes,
       renameRule: this.settings.illustRenameRule,
       renameImageRule: this.settings.illustRenameImageRule,
@@ -68,16 +56,12 @@ class IllustAdapter {
     });
   }
 
-  /**
-   * @param {AbstractResource} resource
-   * @param {Object} options
-   * @returns {MangaDownloadTask}
-   */
-  createMangaDownloadTask(resource, options) {
+  createMangaDownloadTask(resource: IllustResource, options: AddDownloadOptions): MangaDownloadTask {
     return MangaDownloadTask.create({
       id: resource.getUid(),
       url: this.url,
-      pages: this.context.pages,
+      // An illust's or manga's context has its pages.
+      pages: this.context.pages!,
       selectedIndexes: options.selectedIndexes,
       renameRule: this.settings.mangaRenameRule,
       renameImageRule: this.settings.mangaRenameImageRule,
@@ -93,12 +77,7 @@ class IllustAdapter {
     });
   }
 
-  /**
-   * @param {AbstractResource} resource
-   * @param {Object} options
-   * @returns {UgoiraDownloadTask}
-   */
-  createUgoiraDownloadTask(resource, options) {
+  createUgoiraDownloadTask(resource: IllustResource, options: AddDownloadOptions): UgoiraDownloadTask {
     const convertType = options?.ugoiraConvertType;
     const isVideo = Object.hasOwn(VIDEO_CONTAINERS, convertType ?? '');
     const known =
@@ -107,7 +86,7 @@ class IllustAdapter {
         UgoiraDownloadTask.ZIP_CONVERT_TYPE,
         UgoiraDownloadTask.GIF_CONVERT_TYPE,
         UgoiraDownloadTask.APNG_CONVERT_TYPE
-      ].includes(convertType);
+      ].includes(convertType!);
 
     if (!known) {
       throw new Error(`Unknown ugoira convert type: ${convertType}`);
@@ -115,15 +94,17 @@ class IllustAdapter {
 
     const downloadTask = UgoiraDownloadTask.create({
       uid: resource.getUid(),
-      id: resource.getDownloadTaskId(convertType),
+      // Checked above: one of the formats.
+      id: resource.getDownloadTaskId(convertType as Parameters<IllustResource['getDownloadTaskId']>[0]),
       url: this.url,
-      resource: this.context.illustOriginalSrc,
-      frames: this.context.illustFrames,
+      // An ugoira's context has its zip and frames.
+      resource: this.context.illustOriginalSrc!,
+      frames: this.context.illustFrames!,
       packAnimationJsonType: this.settings.animationJsonFormat,
       renameRule: this.settings.ugoiraRenameRule,
       context: this.context,
-      convertType,
-      codec: isVideo ? this.settings[codecSettingKey(convertType)] : undefined
+      convertType: convertType!,
+      codec: isVideo ? (this.settings as Record<string, string | undefined>)[codecSettingKey(convertType!)] : undefined
     });
 
     return downloadTask;
@@ -131,11 +112,11 @@ class IllustAdapter {
 
   /**
    * Create non-options setted download task instance
-   * @param {IllustResource} resource
-   * @param {Object} options
-   * @returns {AbstractDownloadTask}
    */
-  async createDownloadTask(resource, options) {
+  async createDownloadTask(
+    resource: IllustResource,
+    options: AddDownloadOptions
+  ): Promise<AbstractDownloadTask | undefined> {
     this.context = resource.getContext();
 
     /**
