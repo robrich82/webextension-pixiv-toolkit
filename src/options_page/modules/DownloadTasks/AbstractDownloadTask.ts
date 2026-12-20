@@ -1,8 +1,7 @@
-import NotImplementedError from '@/errors/NotImplementedError';
 import Event from '@/modules/Event';
 import { RuntimeError } from '@/errors';
 
-class AbstractDownloadTask extends Event {
+abstract class AbstractDownloadTask extends Event {
   /**
    * @type {string} Download task type
    */
@@ -146,20 +145,14 @@ class AbstractDownloadTask extends Event {
    * Before you start a download, call tryPending first to make sure the download
    * can start.
    */
-  async start() {
-    throw new NotImplementedError();
-  }
+  abstract start(reset?: boolean): void | Promise<void>;
 
-  async pause() {
-    throw new NotImplementedError();
-  }
+  abstract pause(): void;
 
   /**
    * Must call stop method before delete the task
    */
-  async stop() {
-    throw new NotImplementedError();
-  }
+  abstract stop(): void;
 
   toJson() {
     return {
