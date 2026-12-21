@@ -1,12 +1,10 @@
-import GlobalSettings from '@/modules/GlobalSettings';
+import GlobalSettings, { type StoredSettings } from '@/modules/GlobalSettings';
+import type EpisodeResource from '@/modules/PageResource/PixivComic/EpisodeResource';
+import type { EpisodeResourceContext } from '@/modules/PageResource/PixivComic/EpisodeResource';
+import type { AddDownloadOptions } from '@/options_page/services/DownloadService';
 import { PixivComicEpisodeDownloadTask as EpisodeDownloadTask } from '@/options_page/modules/DownloadTasks';
-/** @import AbstractDownloadTask from "../../DownloadTasks/AbstractDownloadTask" */
-/** @import AbstractResource from "@/modules/PageResource/AbstractResource" */
 
 class EpisodeAdapter {
-  /**
-   * @type {string} yek
-   */
   yek =
     'm' +
     'A' +
@@ -73,41 +71,34 @@ class EpisodeAdapter {
     'z' +
     'T';
 
-  /**
-   * @type {string} Target page url
-   */
-  url;
+  /** Target page url */
+  url: string;
+
+  declare settings: StoredSettings;
+
+  /** The resource's context, with the page's url added; set by createDownloadTask(). */
+  context!: EpisodeResourceContext & { targetUrl?: string };
 
   /**
-   * @type {object} Target context data
+   * @param url Target page url
    */
-  context;
-
-  /**
-   * @constructor
-   * @param {string} url Target page url
-   */
-  constructor(url) {
+  constructor(url: string) {
     this.url = url;
     this.settings = GlobalSettings();
   }
 
   /**
    * Create a adapter instance
-   * @param {string} url Target page url
-   * @returns {EpisodeAdapter}
+   * @param url Target page url
    */
-  static create(url) {
+  static create(url: string): EpisodeAdapter {
     return new EpisodeAdapter(url);
   }
 
   /**
    * Create non-options setted download task instance
-   * @param {AbstractResource} resource
-   * @param {Object} options
-   * @returns {AbstractDownloadTask}
    */
-  async createDownloadTask(resource, options) {
+  async createDownloadTask(resource: EpisodeResource, options: AddDownloadOptions): Promise<EpisodeDownloadTask> {
     this.context = resource.getContext();
     this.context.targetUrl = this.url;
 

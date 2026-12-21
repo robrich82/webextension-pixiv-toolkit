@@ -1,5 +1,5 @@
 let common = {
-  isBrowser(browser) {
+  isBrowser(browser: string): boolean {
     if (browser === 'edge') {
       browser = 'edg';
     }

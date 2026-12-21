@@ -7,16 +7,17 @@ import pathjoin from '@/modules/Util/pathjoin';
 import { VIDEO_CONTAINERS, encodeVideo } from '../../UgoiraEncoders/video';
 import { encodeGif } from '../../UgoiraEncoders/gif';
 import { encodeApng } from '../../UgoiraEncoders/apng';
+import type { DownloaderProgress, ItemFinishData } from '@/modules/Net/Downloader';
+import type { DownloadTaskJson } from '../AbstractDownloadTask';
+import type { IllustContext, UgoiraFrame } from '@/modules/Parser/Pixiv/IllustParser';
 
+/** The frames zips downloaded, by work, for the work's other formats to reuse. */
 class ZipRepo {
-  /**
-   * @type {ZipRepo}
-   */
-  static instance;
+  static instance: ZipRepo | undefined;
 
-  container = new Map();
+  container: Map<string, Blob> = new Map();
 
-  static getDefault() {
+  static getDefault(): ZipRepo {
     if (!ZipRepo.instance) {
       ZipRepo.instance = new ZipRepo();
     }
@@ -24,11 +25,11 @@ class ZipRepo {
     return ZipRepo.instance;
   }
 
-  storeZip(uid, data) {
+  storeZip(uid: string, data: Blob): void {
     this.container.set(uid, data);
   }
 
-  getZip(uid) {
+  getZip(uid: string): Blob | undefined {
     const zip = this.container.get(uid);
 
     if (zip) {
@@ -36,66 +37,77 @@ class ZipRepo {
     }
   }
 
-  removeZip(uid) {
+  removeZip(uid: string): void {
     this.container.delete(uid);
   }
 }
 
-/**
- * @typedef UgoiraDownloadTaskOptions
- * @property {string} uid
- * @property {string} id
- * @property {string} url
- * @property {string} resource
- * @property {any[]} frames
- * @property {string} renameRule
- * @property {0|1|2} packAnimationJsonType
- * @property {any} context
- * @property {string} convertType A button's format: 'zip' saves the frames zip, and the others encode in
- *   the browser
- * @property {string} [codec] For a video format, the codec to try first; unset, the container's default
- *
- * @class
- */
-class UgoiraDownloadTask extends AbstractDownloadTask {
-  /**
-   * @inheritdoc
-   */
+/** A frame as an encoder takes it. */
+interface EncodeFrame {
+  image: Blob;
+  delay: number;
+}
+
+/** What encodeFrames() hands an encoder. */
+interface EncodeOptions {
+  frames: EncodeFrame[];
+  signal: AbortSignal;
+  onProgress: (progress: number) => void;
+}
+
+/** What an encoder answers. */
+interface Encoded {
+  data: ArrayBuffer | Uint8Array;
+  mimeType: string;
+  extension: string;
+}
+
+export interface UgoiraDownloadTaskOptions {
+  /** The work's uid, which its tasks in every format share. */
+  uid: string;
+  id: string;
+  url: string;
+  /** The frames zip's url. */
+  resource: string;
+  frames: UgoiraFrame[];
+  renameRule?: string;
+  /** 1 or 2 packs animation.json into a saved frames zip, in one of two shapes; read as stored, so may be unset. */
+  packAnimationJsonType?: number;
+  context: IllustContext;
+  /** A button's format: 'zip' saves the frames zip, and the others encode in the browser. */
+  convertType: string;
+  /** For a video format, the codec to try first; unset, the container's default. */
+  codec?: string;
+}
+
+class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
   type = 'PIXIV_UGOIRA';
 
-  /**
-   * @type {UgoiraDownloadTaskOptions}
-   */
-  options;
+  options: UgoiraDownloadTaskOptions;
 
-  /**
-   * @type {Downloader}
-   */
-  downloader;
+  downloader: Downloader;
 
-  /**
-   * @type {Blob} Download data
-   */
-  data;
+  /** The frames zip, once downloaded or read from the cache. */
+  data: Blob | undefined;
 
-  /**
-   * @type {number} Conversion progress
-   */
+  /** Conversion progress, 0 to 1. */
   processProgress = 0;
 
-  zip;
+  /** Set when the frames zip arrives or comes from the cache, before anything reads it. */
+  zip!: JSZip;
 
-  /**
-   * The codec encoded instead of the one asked for; null when there was no fallback
-   * @type {string|null}
-   */
-  fallbackCodec = null;
+  /** The codec encoded instead of the one asked for; null when there was no fallback. */
+  fallbackCodec: string | null = null;
 
-  /**
-   * Counts the start() calls that leave pending, so a load that a pause and a restart overtook doesn't go on
-   * @type {number}
-   */
+  /** Counts the start() calls that leave pending, so a load that a pause and a restart overtook doesn't go on. */
   startRun = 0;
+
+  declare uid: string;
+  /** Settles once `zip` has loaded the frames zip. */
+  declare zipLoaded: Promise<JSZip>;
+  /** Aborts the encoding in progress; unset or null when none is. */
+  declare encodeController: AbortController | null | undefined;
+  declare zipRepo: ZipRepo;
 
   /**
    * The convertType of a task that saves the frames zip and converts nothing
@@ -112,11 +124,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    */
   static APNG_CONVERT_TYPE = 'apng';
 
-  /**
-   *
-   * @param {UgoiraDownloadTaskOptions} options
-   */
-  constructor(options) {
+  constructor(options: UgoiraDownloadTaskOptions) {
     super();
 
     this.uid = options.uid;
@@ -140,22 +148,22 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
   /**
    * Handle downloader `onStart` event
    */
-  onStart() {
+  onStart(): void {
     //
   }
 
   /**
    * Handle downloader `onProgress` event
-   * @param {{progress: number, successCount: number, failCount: number}} param0
    * @fires UgoiraDownloadTask#progress
    */
-  onProgress({ progress, successCount, failCount }) {
+  onProgress({ progress, successCount, failCount }: DownloaderProgress): void {
     this.progress = progress;
 
     this.dispatch('progress', [this.progress]);
   }
 
-  makeAnimationJsonContent(type) {
+  /** animation.json in one of its two shapes: 1, the frames; 2, pixiv's ugokuIllustData. Undefined for another type. */
+  makeAnimationJsonContent(type: number): string | undefined {
     if (type == 1) {
       return JSON.stringify(this.context.illustFrames);
     } else if (type == 2) {
@@ -171,11 +179,10 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
   }
 
   /**
-   * @param {string} name A frame's file name, from the work's frame list
-   * @returns {Promise<Uint8Array>}
+   * @param name A frame's file name, from the work's frame list
    * @throws {Error} The zip has no file of that name
    */
-  readFrame(name) {
+  readFrame(name: string): Promise<Uint8Array<ArrayBuffer>> {
     const file = this.zip.file(name);
 
     if (!file) {
@@ -186,17 +193,17 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
   }
 
   /**
-   *
-   * @param {*} param0
+   * Load the downloaded frames zip, save info.json, and cache the zip.
    * @fires UgoiraDownloadTask#progress
    */
-  async onItemFinish({ blob }) {
-    this.data = blob;
+  async onItemFinish({ blob }: ItemFinishData): Promise<void> {
+    // Downloader asks the background for blobs, so a finished file has one.
+    this.data = blob!;
 
     let nameFormatter = NameFormatter.getFormatter({ context: this.context });
 
     this.zip = new JSZip();
-    this.zipLoaded = this.zip.loadAsync(blob);
+    this.zipLoaded = this.zip.loadAsync(blob!);
     await this.zipLoaded;
 
     // Deleted while the zip arrived or loaded; with no info.json saved, the zip isn't cached either (#468).
@@ -230,7 +237,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     }
 
     // Cached for the work's other tasks only once info.json saved, so a retry after it failed downloads again.
-    ZipRepo.getDefault().storeZip(this.uid, blob);
+    ZipRepo.getDefault().storeZip(this.uid, blob!);
   }
 
   /**
@@ -239,7 +246,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    * @fires UgoiraDownloadTask#complete
    * @fires UgoiraDownloadTask#failure
    */
-  async onFinish() {
+  async onFinish(): Promise<void> {
     this.changeState(this.PROCESSING_STATE);
 
     try {
@@ -275,16 +282,16 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    * Stops a deleted task before its next step; onFinish() swallows the error.
    * @throws {Error} The task was deleted.
    */
-  throwIfDeleted() {
+  throwIfDeleted(): void {
     if (this.isDelete) {
       throw new Error(`Ugoira task ${this.id} was deleted`);
     }
   }
 
   /**
-   * @returns {boolean} the task saves the frames zip rather than converting them
+   * @returns the task saves the frames zip rather than converting them
    */
-  isZipOnly() {
+  isZipOnly(): boolean {
     return this.options.convertType === UgoiraDownloadTask.ZIP_CONVERT_TYPE;
   }
 
@@ -293,11 +300,12 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    * processing at once, which is what marks the content script's button done.
    * @fires UgoiraDownloadTask#progress
    */
-  async saveZip() {
+  async saveZip(): Promise<void> {
     await this.zipLoaded;
 
-    if (this.options.packAnimationJsonType > 0) {
-      this.zip.file('animation.json', this.makeAnimationJsonContent(this.options.packAnimationJsonType));
+    // Unset compares false. Another type would leave the content undefined: the setting is 0, 1 or 2.
+    if ((this.options.packAnimationJsonType as number) > 0) {
+      this.zip.file('animation.json', this.makeAnimationJsonContent(this.options.packAnimationJsonType!)!);
     }
 
     const zipBlob = await this.zip.generateAsync({ type: 'blob' });
@@ -321,16 +329,17 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     this.dispatch('progress', [this.processProgress]);
   }
 
-  async convert() {
+  async convert(): Promise<void> {
     const format = this.options.convertType?.toLowerCase();
-    let encoded;
+    let encoded: Encoded;
 
     if (format === UgoiraDownloadTask.GIF_CONVERT_TYPE) {
       encoded = await this.encodeFrames(encodeGif);
     } else if (format === UgoiraDownloadTask.APNG_CONVERT_TYPE) {
       encoded = await this.encodeFrames(encodeApng);
     } else if (Object.hasOwn(VIDEO_CONTAINERS, format ?? '')) {
-      encoded = await this.encodeVideo(format);
+      // A key of VIDEO_CONTAINERS, so set.
+      encoded = await this.encodeVideo(format!);
     } else {
       throw new Error(`Unknown ugoira convert type: ${this.options.convertType}`);
     }
@@ -341,10 +350,9 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
 
   /**
    * Encodes the frames as a video through WebCodecs, each frame lasting its own delay.
-   * @param {string} container A key of VIDEO_CONTAINERS
-   * @returns {Promise<{ data: ArrayBuffer, mimeType: string, extension: string }>}
+   * @param container A key of VIDEO_CONTAINERS
    */
-  encodeVideo(container) {
+  encodeVideo(container: string): Promise<Encoded> {
     this.fallbackCodec = null;
 
     return this.encodeFrames(options =>
@@ -362,11 +370,8 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
 
   /**
    * Passes the frames and their delays to an encoder; stop() aborts it.
-   * @template T
-   * @param {(options: { frames: { image: Blob, delay: number }[], signal: AbortSignal, onProgress: (progress: number) => void }) => Promise<T>} encode
-   * @returns {Promise<T>}
    */
-  async encodeFrames(encode) {
+  async encodeFrames<T>(encode: (options: EncodeOptions) => Promise<T>): Promise<T> {
     this.encodeController = new AbortController();
     // A retry starts from nothing, not from the failed attempt's progress.
     this.processProgress = 0;
@@ -396,13 +401,9 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     }
   }
 
-  /**
-   * @param {ArrayBuffer|Uint8Array} data
-   * @param {string} mimeType
-   * @param {string} extension
-   */
-  async saveAnimation(data, mimeType, extension) {
-    let animationFileUrl = URL.createObjectURL(new Blob([data], { type: mimeType }));
+  async saveAnimation(data: ArrayBuffer | Uint8Array, mimeType: string, extension: string): Promise<void> {
+    // The encoders' arrays are backed by an ArrayBuffer, never a SharedArrayBuffer.
+    let animationFileUrl = URL.createObjectURL(new Blob([data as BlobPart], { type: mimeType }));
     let nameFormatter = NameFormatter.getFormatter({ context: this.context });
     let downloadId;
 
@@ -420,11 +421,9 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
   }
 
   /**
-   *
-   * @param {*} error
    * @fires UgoiraDownloadTask#error
    */
-  onItemError(error) {
+  onItemError(error: unknown): void {
     this.lastError = error;
 
     this.dispatch('error');
@@ -434,25 +433,22 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    * Handle downloader abort event
    * @fires UgoiraDownloadTask#pause
    */
-  onPause() {
+  onPause(): void {
     this.dispatch('pause');
   }
 
   /**
-   * Create a pixiv illustration download task
-   * @param {UgoiraDownloadTaskOptions} options
-   * @returns {UgoiraDownloadTask}
+   * Create a pixiv ugoira download task
    */
-  static create(options) {
+  static create(options: UgoiraDownloadTaskOptions): UgoiraDownloadTask {
     return new UgoiraDownloadTask(options);
   }
 
   /**
    * @override
    * @fires UgoiraDownloadTask#start
-   * @param {boolean} reset
    */
-  async start(reset = false) {
+  async start(reset = false): Promise<void> {
     if (reset) {
       this.downloader.reset();
     }
@@ -504,7 +500,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
     }
   }
 
-  abortProcess() {
+  abortProcess(): void {
     if (this.downloader) {
       this.downloader.pause();
     }
@@ -519,7 +515,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
    * If the task is start to generate animation, then it can be stopped.
    * @override
    */
-  pause() {
+  pause(): void {
     if (this.state !== this.PROCESSING_STATE) {
       this.changeState(this.PAUSED_STATE);
       this.abortProcess();
@@ -529,15 +525,14 @@ class UgoiraDownloadTask extends AbstractDownloadTask {
   /**
    * @override
    */
-  stop() {
+  stop(): void {
     this.abortProcess();
   }
 
   /**
    * Convert task instance to json object
-   * @return {object}
    */
-  toJson() {
+  toJson(): DownloadTaskJson {
     return Object.assign({}, super.toJson(), {
       processProgress: this.processProgress,
       convertType: this.options.convertType,

@@ -6,10 +6,12 @@
  */
 import Event from '@/modules/Event';
 import browser from '@/modules/Extension/browser';
+import type { DownloadTaskJson } from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
+import type { ObserveDownloadTasksMessage } from '@/options_page/modules/DownloadTaskNotifier';
 
 /** What the download manager's DownloadTaskNotifier posts: each observed task's `toJson()`. */
 export interface DownloadTasksStatusMessage {
-  downloadTasksStatus?: unknown[];
+  downloadTasksStatus?: DownloadTaskJson[];
 }
 
 type DownloadTaskObserverEvents = { status: [message: DownloadTasksStatusMessage] };
@@ -56,7 +58,7 @@ class DownloadTaskObserver extends Event<DownloadTaskObserverEvents> {
   observeDownloadTasks(downloadTaskIds: string[]): void {
     this.getDownloadManagerPort().postMessage({
       args: { downloadTaskIds }
-    });
+    } satisfies ObserveDownloadTasksMessage);
   }
 
   stopObserve(): void {

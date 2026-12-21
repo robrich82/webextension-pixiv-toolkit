@@ -1,20 +1,15 @@
 import browser from '@/modules/Extension/browser';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 
-/**
- * @typedef SaveFileOptions
- * @property {string} url
- * @property {string} filename
- */
+export interface SaveFileOptions {
+  url: string;
+  filename: string;
+}
+
 class FileSystem {
-  /**
-   * @type {FileSystem}
-   */
-  static instance;
+  static instance: FileSystem | undefined;
 
-  /**
-   * @returns {FileSystem}
-   */
-  static getDefault() {
+  static getDefault(): FileSystem {
     if (!FileSystem.instance) {
       FileSystem.instance = new FileSystem();
     }
@@ -24,9 +19,9 @@ class FileSystem {
 
   /**
    * Save file
-   * @param {SaveFileOptions} options
+   * @returns The download id
    */
-  saveFile(options) {
+  saveFile(options: SaveFileOptions): Promise<number> {
     return new Promise((resolve, reject) => {
       browser.downloads.download(
         {
@@ -65,17 +60,16 @@ class FileSystem {
    * Done means complete, erased, gone, or interrupted and not paused. Firefox
    * pauses by cancelling, so a paused download there reports `interrupted`
    * and still needs the url to resume.
-   * @param {number|undefined} downloadId The save's answer; without one, revokes at once
-   * @param {string} url
-   * @returns {Promise<void>} Settles once the url is revoked; never rejects
+   * @param downloadId The save's answer; without one, revokes at once
+   * @returns Settles once the url is revoked; never rejects
    */
-  revokeWhenSaved(downloadId, url) {
+  revokeWhenSaved(downloadId: number | null | undefined, url: string): Promise<void> {
     if (downloadId === undefined || downloadId === null) {
       URL.revokeObjectURL(url);
       return Promise.resolve();
     }
 
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
       let revoked = false;
 
       const revoke = () => {
@@ -103,13 +97,13 @@ class FileSystem {
           }
         );
 
-      const onChanged = delta => {
+      const onChanged = (delta: chrome.downloads.DownloadDelta) => {
         if (delta.id === downloadId && (delta.state || delta.paused)) {
           check();
         }
       };
 
-      const onErased = id => {
+      const onErased = (id: number) => {
         if (id === downloadId) {
           revoke();
         }
@@ -125,19 +119,18 @@ class FileSystem {
 
   /**
    * Save file in background
-   * @param {SaveFileOptions} options
-   * @returns {Promise<number>} The download id
+   * @returns The download id
    * @throws {Error} The background couldn't save it: it answers that with no download id.
    */
-  async saveFileInBackground(options) {
-    const downloadId = await browser.runtime.sendMessage({
+  async saveFileInBackground(options: SaveFileOptions): Promise<number> {
+    const downloadId: BackgroundResult<'download:saveFile'> = await browser.runtime.sendMessage({
       to: 'ws',
       action: 'download:saveFile',
       args: {
         url: options.url,
         filename: options.filename
       }
-    });
+    } satisfies BackgroundMessage);
 
     if (downloadId === undefined || downloadId === null) {
       throw new Error(`Could not save "${options.filename}"`);

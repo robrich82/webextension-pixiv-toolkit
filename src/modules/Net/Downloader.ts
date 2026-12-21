@@ -427,7 +427,7 @@ class Downloader extends Event<DownloaderEvents> {
    * Queue a file for download.
    * @param args Handed back with the file, in its ItemFinishData.
    */
-  appendFile(file: string, args: unknown): void {
+  appendFile(file: string, args?: unknown): void {
     let seq = this.counter;
     this.counter++;
 

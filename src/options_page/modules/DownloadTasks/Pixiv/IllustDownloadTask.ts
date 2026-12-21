@@ -5,7 +5,7 @@
  * @LastEditTime: 2024-09-22 13:05:04
  * @FilePath: \webextension-pixiv-toolkit\src\options_page\modules\DownloadTasks\Pixiv\IllustDownloadTask.js
  */
-import MultipleDownloadTask from '../MultiplePagesDownloadTask';
+import MultipleDownloadTask, { type MultipleDownloadTaskOptions } from '../MultiplePagesDownloadTask';
 
 /**
  * @class
@@ -16,28 +16,21 @@ class IllustDownloadTask extends MultipleDownloadTask {
    */
   type = 'PIXIV_ILLUST';
 
-  /**
-   *
-   * @param {import("../MultiplePagesDownloadTask").MultipleDownloadTaskOptions} options
-   */
-  constructor(options) {
+  constructor(options: MultipleDownloadTaskOptions) {
     super(options);
   }
 
   /**
    * Create a pixiv illustration download task
-   * @param {any} options
-   * @returns
    */
-  static create(options) {
+  static create(options: MultipleDownloadTaskOptions): IllustDownloadTask {
     return new IllustDownloadTask(options);
   }
 
   /**
    * @override
-   * @returns {true}
    */
-  canSaveInfo() {
+  canSaveInfo(): true {
     return true;
   }
 }

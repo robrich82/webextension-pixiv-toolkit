@@ -1,43 +1,32 @@
-/** @import AbstractDownloadTask from './DownloadTasks/AbstractDownloadTask' */
 import DownloadTaskExistsError from '@/errors/DownloadTaskExistsError';
 import DownloadTaskNotFoundError from '@/errors/DownloadTaskNotFoundError';
 import Event from '@/modules/Event';
+import type AbstractDownloadTask from './DownloadTasks/AbstractDownloadTask';
+import type { DownloadTaskJson } from './DownloadTasks/AbstractDownloadTask';
+
+export type DownloadManagerEvents = {
+  /** The ids of the tasks changed since the last flushChangedTasks(). */
+  update: [changedTaskIds: string[]];
+  error: [error: unknown];
+};
 
 /**
  * @class Manage download tasks
  */
-class DownloadManager extends Event {
-  /**
-   * @type {DownloadManager}
-   */
-  static defaultInstance;
+class DownloadManager extends Event<DownloadManagerEvents> {
+  static defaultInstance: DownloadManager | undefined;
 
-  /**
-   * Download tasks collection
-   * @type {Map<string,AbstractDownloadTask>}
-   */
-  tasks = new Map();
+  /** The tasks, by id. */
+  tasks: Map<string, AbstractDownloadTask> = new Map();
 
-  /**
-   * @type {string[]}
-   */
-  changedTaskIds = [];
+  changedTaskIds: string[] = [];
 
-  /**
-   * @type {number}
-   */
   maxDownloadingTasks = 3;
 
-  /**
-   * @type {Error}
-   */
-  lastError = null;
+  /** What the last start or pause that failed threw; null until one has. */
+  lastError: unknown = null;
 
-  /**
-   *
-   * @returns {DownloadManager}
-   */
-  static getDefault() {
+  static getDefault(): DownloadManager {
     if (!DownloadManager.defaultInstance) {
       DownloadManager.defaultInstance = new DownloadManager();
     }
@@ -47,16 +36,16 @@ class DownloadManager extends Event {
 
   /**
    * Set property `maxDownloadingTasks`, max is 3 and min is 1
-   * @param {unknown} number Coerced to a number; anything not finite counts as 1.
+   * @param number Coerced to a number; anything not finite counts as 1.
    */
-  setMaxDownloadingTasks(number) {
+  setMaxDownloadingTasks(number: unknown): void {
     number = Number(number);
     // NaN (a cleared field, which Firefox's storage keeps) would lift the cap.
-    number = Number.isFinite(number) ? Math.min(3, Math.max(1, number)) : 1;
+    number = Number.isFinite(number) ? Math.min(3, Math.max(1, number as number)) : 1;
 
-    let increaseProcessed = this.maxDownloadingTasks < number;
+    let increaseProcessed = this.maxDownloadingTasks < (number as number);
 
-    this.maxDownloadingTasks = number;
+    this.maxDownloadingTasks = number as number;
 
     if (increaseProcessed) {
       this.startTasks();
@@ -65,19 +54,17 @@ class DownloadManager extends Event {
 
   /**
    * Get a download task using given id
-   * @param {string} id
-   * @returns {AbstractDownloadTask}
    * @throws {DownloadTaskNotFoundError}
    */
-  getTask(id) {
+  getTask(id: string): AbstractDownloadTask {
     if (!this.tasks.has(id)) {
       throw new DownloadTaskNotFoundError();
     }
 
-    return this.tasks.get(id);
+    return this.tasks.get(id)!;
   }
 
-  tasksUpdate(id) {
+  tasksUpdate(id: string): void {
     if (this.changedTaskIds.indexOf(id) < 0) {
       this.changedTaskIds.push(id);
     }
@@ -85,12 +72,12 @@ class DownloadManager extends Event {
     this.dispatch('update', [this.changedTaskIds]);
   }
 
-  getAllTasks() {
+  getAllTasks(): Map<string, AbstractDownloadTask> {
     return this.tasks;
   }
 
-  getAvaliableTasksJson() {
-    let dataset = [];
+  getAvaliableTasksJson(): DownloadTaskJson[] {
+    let dataset: DownloadTaskJson[] = [];
 
     Array.from(this.tasks).forEach(item => {
       let task = item[1];
@@ -105,10 +92,8 @@ class DownloadManager extends Event {
 
   /**
    * Flush the updated tasks
-   * @param {boolean} json
-   * @returns {any[]}
    */
-  flushChangedTasks(json = true) {
+  flushChangedTasks(json = true): DownloadTaskJson[] {
     let changedTaskIds = this.changedTaskIds;
     this.changedTaskIds = [];
 
@@ -120,11 +105,7 @@ class DownloadManager extends Event {
     return tasks.map(task => task[1].toJson());
   }
 
-  /**
-   *
-   * @param {AbstractDownloadTask} task
-   */
-  listenTaskEvents(task) {
+  listenTaskEvents(task: AbstractDownloadTask): void {
     task.addListener('statechange', () => {
       this.tasksUpdate(task.id);
     });
@@ -148,34 +129,27 @@ class DownloadManager extends Event {
     });
   }
 
-  /**
-   * @returns {AbstractDownloadTask[]}
-   */
-  get downloadingTasks() {
+  /** The downloading tasks, as `[id, task]` entries. */
+  get downloadingTasks(): [string, AbstractDownloadTask][] {
     return Array.from(this.tasks).filter(item => item[1].isDownloading());
   }
 
   /**
    * @fires DownloadManager#error
-   * @param {Error} error
    */
-  setLastError(error) {
+  setLastError(error: unknown): void {
     this.lastError = error;
     this.dispatch('error', [error]);
   }
 
-  /**
-   *
-   * @returns {boolean}
-   */
-  reachDownloadingTasksLimit() {
+  reachDownloadingTasksLimit(): boolean {
     return this.downloadingTasks.length >= this.maxDownloadingTasks;
   }
 
   /**
    * Resume every paused task and retry every failed one, as many at once as the limit allows.
    */
-  startAll() {
+  startAll(): void {
     for (const task of this.tasks.values()) {
       if (task.isPaused() || task.isFailure()) {
         task.tryPending();
@@ -188,7 +162,7 @@ class DownloadManager extends Event {
   /**
    * Find which download task ready for starting and start it.
    */
-  startTasks() {
+  startTasks(): void {
     let tasks = Array.from(this.tasks);
     let index = 0;
 
@@ -209,11 +183,11 @@ class DownloadManager extends Event {
 
   /**
    * Add a download task to manager, throw error if it has the same id.
-   * @param {any} task
    * @throws {DownloadTaskExistsError}
    */
-  async addTask(task) {
-    let id = task[task.idKey ? task.idKey : 'id'];
+  async addTask(task: AbstractDownloadTask & { idKey?: string }): Promise<void> {
+    // No task sets idKey, so this is its id.
+    let id = (task as unknown as Record<string, string>)[task.idKey ? task.idKey : 'id'];
 
     if (this.tasks.has(id)) {
       throw new DownloadTaskExistsError();
@@ -227,9 +201,8 @@ class DownloadManager extends Event {
 
   /**
    * Delete a download task
-   * @param {string} id
    */
-  async deleteTask(id) {
+  async deleteTask(id: string): Promise<void> {
     let index = this.changedTaskIds.indexOf(id);
 
     if (index > -1) {
@@ -246,9 +219,8 @@ class DownloadManager extends Event {
 
   /**
    * Start a download task
-   * @param {string} id
    */
-  async startTask(id) {
+  async startTask(id: string): Promise<void> {
     let downloadTask = this.getTask(id);
 
     try {
@@ -264,9 +236,8 @@ class DownloadManager extends Event {
 
   /**
    * Pause a download task
-   * @param {string} id
    */
-  async pauseTask(id) {
+  async pauseTask(id: string): Promise<void> {
     try {
       this.getTask(id).pause();
     } catch (error) {
@@ -276,9 +247,8 @@ class DownloadManager extends Event {
 
   /**
    * Stop a download task
-   * @param {string} id
    */
-  async stopTask(id) {
+  async stopTask(id: string): Promise<void> {
     this.getTask(id).stop();
   }
 }
