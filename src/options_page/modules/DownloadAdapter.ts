@@ -10,16 +10,21 @@ import type AbstractDownloadTask from './DownloadTasks/AbstractDownloadTask';
 import type AbstractResource from '@/modules/PageResource/AbstractResource';
 import type { AddDownloadOptions } from '@/options_page/services/DownloadService';
 
-/** A site's download adapter: each one takes its own resource class, which the map pairs it with. */
-interface SiteAdapterClass {
+/** A site's download adapter, taking resources of type R. */
+interface SiteAdapterClass<R = never> {
   create(url: string): {
-    createDownloadTask(resource: never, options: AddDownloadOptions): Promise<AbstractDownloadTask | undefined>;
+    // Property syntax, so the parameter is checked contravariantly.
+    createDownloadTask: (resource: R, options: AddDownloadOptions) => Promise<AbstractDownloadTask | undefined>;
   };
 }
 
+/** Each resource class's adapter; set() only pairs a class with an adapter that takes its resources. */
+interface AdapterMap extends Map<Function, SiteAdapterClass> {
+  set<R>(resourceClass: abstract new (...args: never) => R, adapter: SiteAdapterClass<R>): this;
+}
+
 class DownloadAdapter {
-  /** Each resource class's adapter. */
-  adapterMaps: Map<Function, SiteAdapterClass> = new Map();
+  adapterMaps: AdapterMap = new Map();
 
   constructor() {
     this.adapterMaps.set(FanboxPostResource, FanboxPostAdapter);

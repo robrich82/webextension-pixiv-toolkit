@@ -105,8 +105,8 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
   declare uid: string;
   /** Settles once `zip` has loaded the frames zip. */
   declare zipLoaded: Promise<JSZip>;
-  /** Aborts the encoding in progress; null when none is. */
-  declare encodeController: AbortController | null;
+  /** Aborts the encoding in progress; unset or null when none is. */
+  declare encodeController: AbortController | null | undefined;
   declare zipRepo: ZipRepo;
 
   /**
@@ -438,7 +438,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
   }
 
   /**
-   * Create a pixiv illustration download task
+   * Create a pixiv ugoira download task
    */
   static create(options: UgoiraDownloadTaskOptions): UgoiraDownloadTask {
     return new UgoiraDownloadTask(options);

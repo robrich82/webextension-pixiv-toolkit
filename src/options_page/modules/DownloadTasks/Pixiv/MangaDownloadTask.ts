@@ -14,7 +14,7 @@ class MangaDownloadTask extends MultipleDownloadTask {
   }
 
   /**
-   * Create a pixiv illustration download task
+   * Create a pixiv manga download task
    */
   static create(options: MultipleDownloadTaskOptions): MangaDownloadTask {
     return new MangaDownloadTask(options);

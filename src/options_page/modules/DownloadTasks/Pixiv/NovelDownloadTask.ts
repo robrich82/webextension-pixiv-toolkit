@@ -31,7 +31,7 @@ class NovelDownloadTask extends AbstractDownloadTask<NovelContext> {
   }
 
   /**
-   * Create a pixiv illustration download task
+   * Create a pixiv novel download task
    */
   static create(options: NovelDownloadTaskOptions): NovelDownloadTask {
     return new NovelDownloadTask(options);

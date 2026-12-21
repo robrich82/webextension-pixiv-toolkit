@@ -14,7 +14,7 @@ class PostDownloadTask extends MultipleDownloadTask {
   }
 
   /**
-   * Create a pixiv illustration download task
+   * Create a Fanbox post download task
    */
   static create(options: MultipleDownloadTaskOptions): PostDownloadTask {
     return new PostDownloadTask(options);

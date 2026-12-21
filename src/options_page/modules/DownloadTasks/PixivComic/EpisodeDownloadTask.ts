@@ -191,7 +191,7 @@ class EpisodeDownloadTask extends MultipleDownloadTask<ComicPage> {
   }
 
   /**
-   * Create a pixiv illustration download task
+   * Create a pixiv comic episode download task
    */
   static create(options: MultipleDownloadTaskOptions<ComicPage>): EpisodeDownloadTask {
     return new EpisodeDownloadTask(options);

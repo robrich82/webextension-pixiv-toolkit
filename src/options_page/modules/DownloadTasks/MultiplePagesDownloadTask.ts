@@ -52,7 +52,7 @@ class MultipleDownloadTask<
   /** Every page is in, and info.json and the zip are being saved. */
   savingRest = false;
 
-  /** Now, as local time in UTC: the zip's entries are dated with it. */
+  /** Now, shifted so its UTC fields read as local time: the zip's entries are dated with it. */
   declare now: Date;
   declare zipMultipleImages: number | undefined;
   declare downloadSaveMode: number | undefined;
@@ -384,7 +384,7 @@ class MultipleDownloadTask<
   }
 
   /**
-   * Create a pixiv illustration download task
+   * Create a multiple pages download task
    */
   static create(options: MultipleDownloadTaskOptions<string | ComicPage>): MultipleDownloadTask<string | ComicPage> {
     return new MultipleDownloadTask(options);
