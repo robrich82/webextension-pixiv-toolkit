@@ -47,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 test('getDefault hands back one shared notifier, bound to the default manager', () => {
@@ -99,8 +100,9 @@ test('keeps resending the current status every 600ms', async () => {
 });
 
 test('keeps notifying where iterators have no helpers (Chrome before 122, Firefox before 131)', async () => {
-  const forEach = Iterator.prototype.forEach;
-  delete Iterator.prototype.forEach;
+  const helpers = ['forEach', 'map', 'filter', 'reduce', 'some', 'every', 'find', 'flatMap', 'take', 'drop', 'toArray'];
+  const descriptors = helpers.map(name => [name, Object.getOwnPropertyDescriptor(Iterator.prototype, name)]);
+  helpers.forEach(name => delete Iterator.prototype[name]);
 
   try {
     seedTask('pixiv_illust:1');
@@ -110,8 +112,33 @@ test('keeps notifying where iterators have no helpers (Chrome before 122, Firefo
 
     expect(statuses.map(statusIds)).toEqual([['pixiv_illust:1'], ['pixiv_illust:1']]);
   } finally {
-    Iterator.prototype.forEach = forEach;
+    descriptors.forEach(([name, descriptor]) => Object.defineProperty(Iterator.prototype, name, descriptor));
   }
+});
+
+test('drops a port that throws when sent to, and keeps polling the others', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  seedTask('pixiv_illust:1');
+  const { statuses } = await observe(['pixiv_illust:1']);
+
+  // A port that disconnected before its onDisconnect listener ran, ahead of the live one.
+  const deadPort = {
+    postMessage() {
+      throw new Error('Attempting to use a disconnected port object');
+    }
+  };
+  notifier.downloadTaskPorts = new Map([
+    [deadPort, { port: deadPort, downloadTaskIds: ['pixiv_illust:1'] }],
+    ...notifier.downloadTaskPorts
+  ]);
+
+  await vi.advanceTimersByTimeAsync(600);
+  await vi.advanceTimersByTimeAsync(600);
+
+  expect(statuses).toHaveLength(3);
+  expect(notifier.downloadTaskPorts.has(deadPort)).toBe(false);
+  expect(notifier.downloadTaskPorts.size).toBe(1);
+  expect(warn).toHaveBeenCalledOnce();
 });
 
 test('a new subscription restarts the timer rather than adding a second one', async () => {

@@ -77,11 +77,11 @@ class DownloadTaskNotifier {
   }
 
   notifyDownloadTaskStatus(): void {
-    try {
-      if (this.downloadTasksStatusNotifyTimeout) {
-        clearTimeout(this.downloadTasksStatusNotifyTimeout);
-      }
+    if (this.downloadTasksStatusNotifyTimeout) {
+      clearTimeout(this.downloadTasksStatusNotifyTimeout);
+    }
 
+    try {
       // Not values().forEach(): iterator helpers need Chrome 122 and Firefox 131.
       Array.from(this.downloadTaskPorts.values()).forEach(downloadTaskPort => {
         const downloadTaskIds = downloadTaskPort.downloadTaskIds;
@@ -102,17 +102,24 @@ class DownloadTaskNotifier {
         });
 
         if (downloadTasksStatus.length > 0) {
-          downloadTaskPort.port.postMessage({
-            downloadTasksStatus
-          });
+          try {
+            downloadTaskPort.port.postMessage({
+              downloadTasksStatus
+            });
+          } catch (error) {
+            // A port can disconnect before its onDisconnect listener runs.
+            console.warn('Dropping a download task observer that could not be sent to', error);
+            this.deleteDownloadTaskPort(downloadTaskPort.port);
+          }
         }
       });
-
+    } catch (error) {
+      console.error('Could not send the download tasks status', error);
+    } finally {
+      // Whatever threw, keep polling: a stopped poll freezes every page's progress.
       this.downloadTasksStatusNotifyTimeout = setTimeout(() => {
         this.notifyDownloadTaskStatus();
       }, 600);
-    } catch (error) {
-      // console.error(error);
     }
   }
 
