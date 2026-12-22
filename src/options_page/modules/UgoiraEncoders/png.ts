@@ -36,22 +36,21 @@ interface FoundChunks {
   colorChunks: ColorChunk[];
 }
 
-/** How the image's samples are stored, and the RGBA `pixels` they go to. */
+/** How the image's samples are stored. */
 interface PixelFormat {
   colorType: number;
   depth: number;
   /** Set for colour type 3. */
   palette: Uint8Array | undefined;
   transparency: Uint8Array | undefined;
-  pixels: Uint8Array;
 }
 
 /** One of an interlaced image's passes, or the only one of any other. */
 interface Pass {
-  /** The first pixel. */
+  /** The first pixel's x, then y. */
   x0: number;
   y0: number;
-  /** The step between pixels. */
+  /** The step between pixels, across then down. */
   dx: number;
   dy: number;
   passWidth: number;
@@ -65,7 +64,13 @@ export const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 /** Colour type → the bit depths PNG allows with it. */
-const DEPTHS: Record<number, number[]> = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+const DEPTHS: Record<number, number[] | undefined> = {
+  0: [1, 2, 4, 8, 16],
+  2: [8, 16],
+  3: [1, 2, 4, 8],
+  4: [8, 16],
+  6: [8, 16]
+};
 
 /** Adam7's passes: x and y of the first pixel, then the step between pixels. */
 const ADAM7 = [
@@ -82,7 +87,7 @@ const ADAM7 = [
 export const MAX_PIXELS = 4096 * 4096;
 
 /** The chunks that say how to read the colours. */
-const COLOR_CHUNKS = ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'];
+const COLOR_CHUNKS: readonly string[] = ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'] satisfies ColorChunk['type'][];
 
 export const isPng = (bytes: Uint8Array): boolean => SIGNATURE.every((byte, i) => bytes[i] === byte);
 
@@ -181,7 +186,7 @@ function readChunks(
       } else if (type === 'IDAT') {
         found.idat.push(data);
       } else if (COLOR_CHUNKS.includes(type) && !found.palette) {
-        found.colorChunks.push({ type, data: data.slice() });
+        found.colorChunks.push({ type, data: data.slice() } as ColorChunk);
       }
     },
     type => until(type, found)
@@ -258,7 +263,7 @@ async function inflate(
     // The browsers' DecompressionStream refuses bytes after the zlib stream, a bad or missing
     // checksum and a stream with no final block, dropping output it hasn't handed over yet.
     // libpng stops once the image is filled; fflate here stops between 16 KB pushes.
-    const refused = (error as Error)?.message || (error as Error)?.name || String(error);
+    const refused = (error as Error | undefined)?.message || (error as Error | undefined)?.name || String(error);
     let data: Uint8Array;
 
     try {
@@ -487,7 +492,15 @@ export async function decodePng(bytes: Uint8Array<ArrayBuffer>): Promise<Decoded
 function writePasses(
   data: Uint8Array,
   passes: Pass[],
-  { width, bpp, colorType, depth, palette, transparency, pixels }: PixelFormat & { width: number; bpp: number }
+  {
+    width,
+    bpp,
+    colorType,
+    depth,
+    palette,
+    transparency,
+    pixels
+  }: PixelFormat & { width: number; bpp: number; pixels: Uint8Array }
 ): void {
   const writePixel = pixelWriter({ colorType, depth, palette, transparency, pixels });
   let at = 0;
@@ -520,7 +533,7 @@ function writePasses(
   }
 }
 
-/** Reads the `index`th sample of the row starting at `row`, as stored. */
+/** A function reading the `index`th sample of the row starting at `row`, as stored. */
 function sampleReader(depth: number): (rows: Uint8Array, row: number, index: number) => number {
   if (depth === 16) {
     return (rows, row, index) => (rows[row + index * 2] << 8) | rows[row + index * 2 + 1];
@@ -538,7 +551,7 @@ function sampleReader(depth: number): (rows: Uint8Array, row: number, index: num
   };
 }
 
-/** Scales a sample to 8 bits, rounding. */
+/** A function scaling a sample to 8 bits, rounding. */
 function scaleTo8(depth: number): (value: number) => number {
   if (depth === 16) {
     return value => ((value + 128) / 257) | 0;
@@ -552,14 +565,14 @@ function scaleTo8(depth: number): (value: number) => number {
   return value => (value * 255) / max;
 }
 
-/** Writes the `x`th pixel of the row starting at `row` as RGBA at `to`. */
+/** A function writing the `x`th pixel of the row starting at `row` as RGBA at `to`. */
 function pixelWriter({
   colorType,
   depth,
   palette,
   transparency,
   pixels
-}: PixelFormat): (rows: Uint8Array, row: number, x: number, to: number) => void {
+}: PixelFormat & { pixels: Uint8Array }): (rows: Uint8Array, row: number, x: number, to: number) => void {
   const sample = sampleReader(depth);
   const to8 = scaleTo8(depth);
   const max = (1 << depth) - 1;

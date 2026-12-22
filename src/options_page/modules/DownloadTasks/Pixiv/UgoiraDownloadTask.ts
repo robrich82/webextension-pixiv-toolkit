@@ -351,7 +351,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
   /**
    * Passes the frames and their delays to an encoder; stop() aborts it.
    */
-  async encodeFrames<T>(encode: (options: EncodeOptions) => Promise<T>): Promise<T> {
+  async encodeFrames(encode: (options: EncodeOptions) => Promise<EncodedFile>): Promise<EncodedFile> {
     this.encodeController = new AbortController();
     // A retry starts from nothing, not from the failed attempt's progress.
     this.processProgress = 0;

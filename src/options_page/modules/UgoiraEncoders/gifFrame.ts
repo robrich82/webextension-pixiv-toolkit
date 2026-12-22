@@ -76,7 +76,7 @@ function opaquePixels(rgba: Pixels): Uint8Array | null {
  * a palette entry of their own and quantises the rest to 255. The first frame also writes the GIF's
  * header, screen size and loop-forever extension, so frames encode independently and joinGif()
  * puts them together.
- * @param rgba Not premultiplied, and starting on a multiple of 4 bytes in its buffer;
+ * @param rgba Not premultiplied, and filling its whole buffer, as gifenc reads all of it;
  *   alpha under 128 is transparent and the rest opaque
  */
 export function encodeGifFrame(

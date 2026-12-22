@@ -3,14 +3,17 @@
  * test/ugoiraVideoEncoder.spec.js fails if this table drifts from Mediabunny's formats.
  */
 
-/** A codec the ugoira settings offer. */
-export type UgoiraCodec = 'avc' | 'hevc' | 'vp9' | 'av1' | 'vp8';
-
 /** A video format ugoira convert to. */
 export type VideoContainer = 'webm' | 'mp4' | 'mov' | 'mkv';
 
+/** What a ugoira downloads as. */
+export type UgoiraFormat = VideoContainer | 'gif' | 'apng' | 'zip';
+
 /** The codecs offered, in the order a fallback tries them. */
-export const VIDEO_CODECS: readonly UgoiraCodec[] = ['avc', 'vp9', 'av1', 'hevc', 'vp8'];
+export const VIDEO_CODECS = ['avc', 'vp9', 'av1', 'hevc', 'vp8'] as const;
+
+/** A codec the ugoira settings offer. */
+export type UgoiraCodec = (typeof VIDEO_CODECS)[number];
 
 /** Each video format's offered codecs, in VIDEO_CODECS order, and the one it uses by default. */
 export const VIDEO_FORMAT_CODECS: Record<
@@ -32,8 +35,8 @@ export const CODEC_LABELS: Record<UgoiraCodec, string> = {
 };
 
 /** The setting holding the codec the container tries first. */
-export const codecSettingKey = <Container extends VideoContainer>(container: Container) =>
-  `ugoira${container.toUpperCase() as Uppercase<Container>}Codec` as const;
+export const codecSettingKey = (container: VideoContainer) =>
+  `ugoira${container.toUpperCase() as Uppercase<VideoContainer>}Codec` as const;
 
 /**
  * The codec strings Mediabunny asks for at 1920x1080 (test/ugoiraCodecs.spec.js pins them). It
@@ -54,7 +57,7 @@ const PROBE_CODEC_STRINGS: Record<UgoiraCodec, string> = {
  */
 export async function encodableCodecs(): Promise<Record<UgoiraCodec, boolean>> {
   const entries = await Promise.all(
-    VIDEO_CODECS.map(async codec => {
+    VIDEO_CODECS.map(async (codec): Promise<[UgoiraCodec, boolean]> => {
       try {
         const { supported } = await globalThis.VideoEncoder.isConfigSupported({
           codec: PROBE_CODEC_STRINGS[codec],

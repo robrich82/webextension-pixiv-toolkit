@@ -3,8 +3,7 @@ import { decodePng, isPng } from './png';
 import type { DecodedPng } from './png';
 import type { ApngJob, ApngResult, Pixels, Size, WorkerAnswer } from './types';
 
-/** A frame's RGBA pixels, and when fflate inflated a PNG's image data, why the browser refused to. */
-type DecodedFrame = Size & { pixels: Pixels } & Pick<DecodedPng, 'refused'>;
+type DecodedFrame = Size & { pixels: Pixels };
 
 async function decodeInBrowser(image: Blob, colorSpaceConversion: 'none' | 'default'): Promise<DecodedFrame> {
   const bitmap = await createImageBitmap(image, { colorSpaceConversion });

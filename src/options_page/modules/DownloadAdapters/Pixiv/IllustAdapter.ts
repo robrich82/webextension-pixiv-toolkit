@@ -9,7 +9,7 @@ import {
   PixivUgoiraDownloadTask as UgoiraDownloadTask
 } from '@/options_page/modules/DownloadTasks';
 import { VIDEO_CONTAINERS, codecSettingKey } from '@/options_page/modules/UgoiraEncoders/video';
-import type { VideoContainer } from '@/options_page/modules/UgoiraEncoders/codecs';
+import type { UgoiraFormat, VideoContainer } from '@/options_page/modules/UgoiraEncoders/codecs';
 
 class IllustAdapter {
   settings: StoredSettings;
@@ -96,7 +96,7 @@ class IllustAdapter {
     const downloadTask = UgoiraDownloadTask.create({
       uid: resource.getUid(),
       // Checked above: one of the formats.
-      id: resource.getDownloadTaskId(convertType as Parameters<IllustResource['getDownloadTaskId']>[0]),
+      id: resource.getDownloadTaskId(convertType as UgoiraFormat),
       url: this.url,
       // An ugoira's context has its zip and frames.
       resource: this.context.illustOriginalSrc!,

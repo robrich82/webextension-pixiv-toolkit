@@ -8,7 +8,7 @@ declare module 'gifenc' {
     palette?: Color[] | null;
     /** Milliseconds, rounded to 10. */
     delay?: number;
-    /** With `auto: false`, whether to write the screen size and the loop extension. */
+    /** With `auto: false`, whether to write the screen size, the global palette and the loop extension. */
     first?: boolean;
     /** -1 plays once, 0 forever, and more that many times again. */
     repeat?: number;
@@ -26,6 +26,7 @@ declare module 'gifenc' {
   }
 
   export function GIFEncoder(options?: { auto?: boolean; initialCapacity?: number }): Encoder;
+  /** Reads the whole of rgba.buffer, ignoring a view's offset and length, as applyPalette does. */
   export function quantize(
     rgba: Uint8Array | Uint8ClampedArray,
     maxColors: number,

@@ -1,4 +1,4 @@
-import type { WorkerAnswer } from './types';
+import type { EncodeOptions, WorkerAnswer } from './types';
 
 /** The most workers encoding at once; each holds a few decoded 1080p frames while it encodes. */
 const MAX_WORKERS = 4;
@@ -10,7 +10,7 @@ export function workerCount(frames: number, cores = globalThis.navigator?.hardwa
   return Math.max(1, Math.min(MAX_WORKERS, (cores || 2) - 1, frames));
 }
 
-interface PoolOptions<Job> {
+interface PoolOptions<Job> extends Pick<EncodeOptions, 'onProgress' | 'signal'> {
   /** The format, for errors. */
   name: string;
   /** How many frames there are. */
@@ -18,10 +18,6 @@ interface PoolOptions<Job> {
   /** What to send a worker for frame `index`. */
   message: (index: number) => Job;
   createWorker: () => Worker;
-  /** Called with the share of frames encoded, 0 to 1. */
-  onProgress?: (progress: number) => void;
-  /** Cancels the encoding, which then rejects. */
-  signal?: AbortSignal;
 }
 
 /**
@@ -73,7 +69,8 @@ export function encodeInWorkers<Job, Result>({
     };
     const onMessage = (worker: Worker, data: WorkerAnswer<Result>) => {
       if (data.error !== undefined) {
-        fail(new Error(`Could not encode ${name} frame ${data.index + 1}: ${data.error}`));
+        // Every job sent has an index, so every answer does.
+        fail(new Error(`Could not encode ${name} frame ${data.index! + 1}: ${data.error}`));
         return;
       }
 

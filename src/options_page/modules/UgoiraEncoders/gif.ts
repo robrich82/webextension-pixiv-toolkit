@@ -1,6 +1,6 @@
 import { gifDelays, joinGif } from './gifFrame';
 import { encodeInWorkers } from './pool';
-import type { EncodeOptions, EncodedFile, GifJob } from './types';
+import type { EncodeOptions, EncodedFile, GifJob, GifResult } from './types';
 
 const createGifWorker = () => new Worker(new URL('./gif.worker.ts', import.meta.url));
 
@@ -16,7 +16,7 @@ export async function encodeGif({
   createWorker = createGifWorker
 }: EncodeOptions & { createWorker?: () => Worker }): Promise<EncodedFile<Uint8Array<ArrayBuffer>>> {
   const delays = gifDelays(frames.map(frame => frame.delay));
-  const chunks = await encodeInWorkers<GifJob, Uint8Array<ArrayBuffer>>({
+  const chunks = await encodeInWorkers<GifJob, GifResult>({
     name: 'GIF',
     count: frames.length,
     message: index => ({ index, image: frames[index].image, delay: delays[index], first: index === 0 }),

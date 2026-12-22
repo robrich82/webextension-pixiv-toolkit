@@ -155,7 +155,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
     expect(read(out, 'background/background.js')).not.toMatch(/globalThis\.(Dexie|Vue|VueI18n|locales)\b/);
   });
 
-  // The settings page lists the ugoira codecs from codecs.js; only the download manager encodes.
+  // The settings page lists the ugoira codecs from codecs.ts; only the download manager encodes.
   it('leaves Mediabunny out of every chunk the settings page can load', () => {
     /** The chunks a page loads, following static and dynamic imports. */
     const reachable = page => {

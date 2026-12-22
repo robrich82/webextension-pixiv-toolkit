@@ -1,7 +1,7 @@
 /** The types the encoders, their worker pool and their workers share. */
 
 /** One frame of a ugoira. */
-export interface UgoiraImage {
+export interface EncodeFrame {
   /** A JPEG or a PNG, the same size as the work's other frames. */
   image: Blob;
   /** Milliseconds. */
@@ -10,7 +10,7 @@ export interface UgoiraImage {
 
 /** What every encoder takes. */
 export interface EncodeOptions {
-  frames: UgoiraImage[];
+  frames: EncodeFrame[];
   /** Called with the share of frames encoded, 0 to 1. */
   onProgress?: (progress: number) => void;
   /** Cancels the encoding, which then rejects. */
@@ -36,12 +36,12 @@ export interface Area extends Size {
   y: number;
 }
 
-/** RGBA, 4 bytes a pixel. */
+/** RGBA, 4 bytes a pixel, starting on a multiple of 4 bytes in its buffer. */
 export type Pixels = Uint8Array | Uint8ClampedArray;
 
 /** A PNG chunk that says how to read the colours. */
 export interface ColorChunk {
-  type: string;
+  type: 'cHRM' | 'gAMA' | 'iCCP' | 'sRGB' | 'cICP';
   data: Uint8Array;
 }
 
@@ -54,6 +54,9 @@ export interface GifJob {
   /** The first frame also writes the GIF's header. */
   first: boolean;
 }
+
+/** What gif.worker.ts answers: the frame's GIF chunk. */
+export type GifResult = Uint8Array<ArrayBuffer>;
 
 /** What apng.ts sends apng.worker.ts for each frame. */
 export interface ApngJob {
@@ -78,7 +81,7 @@ export interface ApngResult extends ApngFrame {
   frameHeight: number;
 }
 
-/** A worker's answer to a job: the frame's result, or why it has none. */
+/** A worker's answer to a job: the frame's result, or why it has none, without an index when the job was empty. */
 export type WorkerAnswer<Result> =
   | { index: number; result: Result; error?: undefined }
-  | { index: number; error: string };
+  | { index?: number; error: string };

@@ -1,8 +1,7 @@
 import { encodeGifFrame } from './gifFrame';
-import type { GifJob, WorkerAnswer } from './types';
+import type { GifJob, GifResult, WorkerAnswer } from './types';
 
-/** @returns The frame's GIF chunk */
-async function encode({ image, delay, first }: GifJob): Promise<Uint8Array<ArrayBuffer>> {
+async function encode({ image, delay, first }: GifJob): Promise<GifResult> {
   const bitmap = await createImageBitmap(image);
   const { width, height } = bitmap;
   const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!;
@@ -23,12 +22,12 @@ async function encode({ image, delay, first }: GifJob): Promise<Uint8Array<Array
 self.onmessage = ({ data }: MessageEvent<GifJob>) =>
   encode(data)
     .then(chunk =>
-      self.postMessage({ index: data.index, result: chunk } satisfies WorkerAnswer<Uint8Array>, [chunk.buffer])
+      self.postMessage({ index: data.index, result: chunk } satisfies WorkerAnswer<GifResult>, [chunk.buffer])
     )
     .catch(error => {
       console.error('Could not encode GIF frame', data?.index, error);
       // "EncodingError: The source image cannot be decoded."
-      self.postMessage({ index: data?.index, error: String(error) } satisfies WorkerAnswer<Uint8Array>);
+      self.postMessage({ index: data?.index, error: String(error) } satisfies WorkerAnswer<GifResult>);
     })
     .catch(error => reportError(error));
 
