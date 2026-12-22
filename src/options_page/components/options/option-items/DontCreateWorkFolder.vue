@@ -37,7 +37,7 @@ export default defineComponent({
   },
 
   watch: {
-    value(value, oldValue) {
+    value(value: StoredSettings['dontCreateWorkFolder'], oldValue: StoredSettings['dontCreateWorkFolder']) {
       if ([0, 1, 2, 3].indexOf(value!) > -1) {
         browser.storage.local.set({ dontCreateWorkFolder: value } satisfies StoredSettings);
       } else {

@@ -164,19 +164,19 @@ export default defineComponent({
   },
 
   watch: {
-    autoActivateDownloadPanel(val) {
+    autoActivateDownloadPanel(val: StoredSettings['autoActivateDownloadPanel']) {
       browser.storage.local.set({
         autoActivateDownloadPanel: !!val
       } satisfies StoredSettings);
     },
 
-    showReloadInPopup(val) {
+    showReloadInPopup(val: StoredSettings['showReloadInPopup']) {
       browser.storage.local.set({
         showReloadInPopup: val
       } satisfies StoredSettings);
     },
 
-    showPixivOmina(val) {
+    showPixivOmina(val: StoredSettings['showPixivOmina']) {
       browser.storage.local.set({
         showPixivOmina: val
       } satisfies StoredSettings);

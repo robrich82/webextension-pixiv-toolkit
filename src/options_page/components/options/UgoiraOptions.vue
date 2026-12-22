@@ -150,7 +150,7 @@ export default defineComponent({
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['ugoiraRenameRule']) {
       if (val === '') {
         val = this.defaultRenameRule;
         this.renameRule = val;
@@ -161,7 +161,7 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    animationJsonFormat(val) {
+    animationJsonFormat(val: StoredSettings['animationJsonFormat']) {
       browser.storage.local.set({
         animationJsonFormat: val
       } satisfies StoredSettings);

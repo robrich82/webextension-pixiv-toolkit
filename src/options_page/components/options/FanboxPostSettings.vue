@@ -189,7 +189,7 @@ export default defineComponent({
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['fanboxPostRenameRule']) {
       if (val === '') {
         this.renameRule = this.defaultRenameRule;
       }
@@ -199,19 +199,19 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['fanboxPostRenameImageRule']) {
       browser.storage.local.set({
         fanboxPostRenameImageRule: val === '' ? this.defaultRenameImageRule : val
       } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['fanboxPostPageNumberStartWithOne']) {
       browser.storage.local.set({
         fanboxPostPageNumberStartWithOne: val
       } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['fanboxPostPageNumberLength']) {
       browser.storage.local.set({
         fanboxPostPageNumberLength: val
       } satisfies StoredSettings);

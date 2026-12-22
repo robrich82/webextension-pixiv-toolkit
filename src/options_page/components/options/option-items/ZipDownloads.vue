@@ -51,7 +51,7 @@ export default defineComponent({
   },
 
   watch: {
-    value(value, oldValue) {
+    value(value: StoredSettings['globalZipMultipleImages'], oldValue: StoredSettings['globalZipMultipleImages']) {
       if ([0, 1, 2, 3].indexOf(value!) > -1) {
         browser.storage.local.set({ globalZipMultipleImages: value } satisfies StoredSettings);
       } else {

@@ -43,7 +43,7 @@ export default defineComponent({
   },
 
   watch: {
-    value(value, oldValue) {
+    value(value: StoredSettings['downloadSaveMode'], oldValue: StoredSettings['downloadSaveMode']) {
       if ([0, 1].indexOf(value!) > -1) {
         browser.storage.local.set({ downloadSaveMode: value } satisfies StoredSettings);
       } else {

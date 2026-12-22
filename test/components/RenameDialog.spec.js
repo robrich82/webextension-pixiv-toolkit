@@ -1,6 +1,14 @@
 import { flushPromises } from '@vue/test-utils';
+import { ref } from 'vue';
+import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
+import FanboxPostSettings from '@/options_page/components/options/FanboxPostSettings.vue';
+import IllustrationOptions from '@/options_page/components/options/IllustrationOptions.vue';
+import MangaOptions from '@/options_page/components/options/MangaOptions.vue';
+import NovelOptions from '@/options_page/components/options/NovelOptions.vue';
+import PixivComicOptions from '@/options_page/components/options/PixivComicOptions.vue';
 import RenameDialog from '@/options_page/components/options/RenameDialog.vue';
+import UgoiraOptions from '@/options_page/components/options/UgoiraOptions.vue';
 
 const metas = [
   { title: 'Id', holder: '{id}' },
@@ -126,6 +134,53 @@ describe('RenameDialog', () => {
       await pick('Id');
 
       expect(input.value).toBe('foo{id}_bar');
+    });
+  });
+
+  describe('in the settings that open it', () => {
+    let wrapper;
+
+    afterEach(() => {
+      wrapper.unmount();
+    });
+
+    const lastPick = () => [...document.body.querySelectorAll('.v-overlay button')].at(-1).textContent.trim();
+
+    test.each([
+      ['illustRenameRule', IllustrationOptions, 0, '_day'],
+      ['illustRenameImageRule', IllustrationOptions, 1, '_page_num'],
+      ['mangaRenameRule', MangaOptions, 0, '_day'],
+      ['mangaRenameImageRule', MangaOptions, 1, '_page_num'],
+      ['novelRenameRule', NovelOptions, 0, '_series_order'],
+      ['ugoiraRenameRule', UgoiraOptions, 0, '_day'],
+      ['pixivComicEpisodeRenameRule', PixivComicOptions, 0, '_work_title'],
+      ['pixivComicEpisodeRenameImageRule', PixivComicOptions, 1, '_page_num'],
+      ['fanboxPostRenameRule', FanboxPostSettings, 0, '_day'],
+      ['fanboxPostRenameImageRule', FanboxPostSettings, 1, '_page_num']
+    ])('%s: stores an edit, and the quick picks follow the language', async (key, Component, index, last) => {
+      const locale = ref('en');
+      wrapper = mountOption(Component, {
+        browserItems: { [key]: 'old' },
+        mocks: { $t: message => `${locale.value}:${message}` },
+        attachTo: document.body
+      });
+      await wrapper.findAll('.v-list-item')[index].trigger('click');
+      await flushPromises();
+
+      expect(lastPick()).toBe(`en:${last}.message`);
+
+      const input = document.body.querySelector('.v-overlay input');
+      input.value = 'new';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new FocusEvent('blur'));
+      await flushPromises();
+
+      expect(browser.storage.local.items[key]).toBe('new');
+
+      locale.value = 'zh_CN';
+      await flushPromises();
+
+      expect(lastPick()).toBe(`zh_CN:${last}.message`);
     });
   });
 });

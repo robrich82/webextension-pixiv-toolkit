@@ -33,7 +33,7 @@ export default defineComponent({
   },
 
   watch: {
-    enablePtkSearch(val) {
+    enablePtkSearch(val: StoredSettings['enablePtkSearch']) {
       browser.storage.local.set({
         enablePtkSearch: !!val
       } satisfies StoredSettings);

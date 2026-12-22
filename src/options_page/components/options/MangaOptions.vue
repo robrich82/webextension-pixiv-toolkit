@@ -189,7 +189,7 @@ export default defineComponent({
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['mangaRenameRule']) {
       if (val === '') {
         val = this.defaultRenameRule;
       }
@@ -199,7 +199,7 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['mangaRenameImageRule']) {
       if (val === '') {
         val = this.defaultRenameImageRule;
       }
@@ -209,13 +209,13 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['mangaPageNumberStartWithOne']) {
       browser.storage.local.set({
         mangaPageNumberStartWithOne: val
       } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['mangaPageNumberLength']) {
       browser.storage.local.set({
         mangaPageNumberLength: val
       } satisfies StoredSettings);

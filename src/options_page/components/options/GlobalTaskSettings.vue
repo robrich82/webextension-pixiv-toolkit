@@ -109,19 +109,21 @@ export default defineComponent({
   },
 
   watch: {
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['globalTaskPageNumberStartWithOne']) {
       browser.storage.local.set({
         globalTaskPageNumberStartWithOne: val
       } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['globalTaskPageNumberLength']) {
       browser.storage.local.set({
         globalTaskPageNumberLength: val
       } satisfies StoredSettings);
     },
 
-    combinWRRuleAndIRRuleWhenDontCreateWorkFolder(val) {
+    combinWRRuleAndIRRuleWhenDontCreateWorkFolder(
+      val: StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']
+    ) {
       browser.storage.local.set({
         combinWRRuleAndIRRuleWhenDontCreateWorkFolder: val
       } satisfies StoredSettings);

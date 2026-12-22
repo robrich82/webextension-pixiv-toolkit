@@ -191,7 +191,7 @@ export default defineComponent({
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['illustRenameRule']) {
       if (val === '') {
         val = this.defaultRenameRule;
       }
@@ -201,7 +201,7 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['illustRenameImageRule']) {
       if (val === '') {
         val = this.defaultRenameImageRule;
       }
@@ -211,19 +211,19 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['illustrationPageNumberStartWithOne']) {
       browser.storage.local.set({
         illustrationPageNumberStartWithOne: val
       } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['illustrationPageNumberLength']) {
       browser.storage.local.set({
         illustrationPageNumberLength: val
       } satisfies StoredSettings);
     },
 
-    location(val) {
+    location(val: StoredSettings['illustrationRelativeLocation']) {
       browser.storage.local.set({
         illustrationRelativeLocation: val
       } satisfies StoredSettings);

@@ -1,3 +1,5 @@
+import { flushPromises } from '@vue/test-utils';
+import { VSelect } from 'vuetify/components';
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import InterfaceOptions from '@/options_page/components/options/InterfaceOptions.vue';
@@ -110,5 +112,18 @@ describe('InterfaceOptions', () => {
     await browser._fake.flush();
 
     expect(browser.storage.local.items.downloadPanelStyle).toBe(1);
+  });
+
+  test.each([
+    [0, 'language', 'en'],
+    [1, 'downloadPanelPosition', 'right'],
+    [2, 'downloadPanelStyle', 1]
+  ])('picking in select %i stores %s', async (index, key, value) => {
+    const wrapper = mountOption(InterfaceOptions, { browserItems });
+
+    wrapper.findAllComponents(VSelect)[index].vm.$emit('update:modelValue', value);
+    await flushPromises();
+
+    expect(browser.storage.local.items[key]).toBe(value);
   });
 });

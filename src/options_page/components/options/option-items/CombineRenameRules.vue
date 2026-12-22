@@ -23,7 +23,7 @@ export default defineComponent({
   },
 
   watch: {
-    value(val) {
+    value(val: StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']) {
       browser.storage.local.set({ combinWRRuleAndIRRuleWhenDontCreateWorkFolder: val } satisfies StoredSettings);
     }
   },

@@ -97,15 +97,15 @@ export default defineComponent({
   },
 
   watch: {
-    modelValue(val) {
+    modelValue(val: string) {
       this.renameFormat = val;
     },
 
-    show(val) {
+    show(val: boolean) {
       this.showDialog = val;
     },
 
-    showDialog(val) {
+    showDialog(val: boolean) {
       this.$emit('update:show', val);
     }
   },
@@ -117,7 +117,10 @@ export default defineComponent({
   methods: {
     pickMeta: function (meta: RenameMeta) {
       this.updateFormat(meta.holder);
-      this.setInputCursor((this.$refs.renameInput as ComponentPublicInstance).$el.querySelector('input'), meta.holder);
+      this.setInputCursor(
+        ((this.$refs.renameInput as ComponentPublicInstance).$el as HTMLElement).querySelector('input')!,
+        meta.holder
+      );
     },
 
     updateRenameFormat() {

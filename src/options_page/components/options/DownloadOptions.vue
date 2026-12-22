@@ -156,13 +156,16 @@ export default defineComponent({
   },
 
   watch: {
-    downloadSaveAs(val) {
+    downloadSaveAs(val: boolean) {
       browser.storage.local.set({
         downloadSaveAs: val
       } satisfies StoredSettings);
     },
 
-    maxProcessDownloadTasks(val, oldVal) {
+    maxProcessDownloadTasks(
+      val: DownloadOptionsData['maxProcessDownloadTasks'],
+      oldVal: DownloadOptionsData['maxProcessDownloadTasks']
+    ) {
       val = parseInt(String(val));
 
       // An emptied field, or a page that read storage before the install defaults landed.
@@ -179,13 +182,13 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    multipleDownloadsGapTime(val) {
+    multipleDownloadsGapTime(val: DownloadOptionsData['multipleDownloadsGapTime']) {
       browser.storage.local.set({
         multipleDownloadsGapTime: parseInt(String(val))
       } satisfies StoredSettings);
     },
 
-    enableDownloadMetadata(val) {
+    enableDownloadMetadata(val: boolean) {
       browser.storage.local.set({
         enableDownloadMetadata: !!val
       } satisfies StoredSettings);
@@ -215,6 +218,7 @@ export default defineComponent({
     },
 
     onDownloadRelativeLocationFieldBlurHandler() {
+      // null or undefined is tested as that word, which fails for want of a trailing slash.
       if (this.locationRegex.test(this.downloadRelativeLocation as string)) {
         browser.storage.local.set({
           downloadRelativeLocation: this.downloadRelativeLocation

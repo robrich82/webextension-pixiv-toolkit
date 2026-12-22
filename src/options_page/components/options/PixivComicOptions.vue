@@ -185,7 +185,7 @@ export default defineComponent({
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['pixivComicEpisodeRenameRule']) {
       if (val === '') {
         this.renameRule = this.defaultRenameRule;
       }
@@ -195,19 +195,19 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['pixivComicEpisodeRenameImageRule']) {
       browser.storage.local.set({
         pixivComicEpisodeRenameImageRule: val
       } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['pixivComicEpisodePageNumberStartWithOne']) {
       browser.storage.local.set({
         pixivComicEpisodePageNumberStartWithOne: val
       } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['pixivComicEpisodePageNumberLength']) {
       browser.storage.local.set({
         pixivComicEpisodePageNumberLength: val
       } satisfies StoredSettings);

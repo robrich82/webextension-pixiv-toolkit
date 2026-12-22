@@ -180,31 +180,32 @@ export default defineComponent({
   },
 
   watch: {
-    enableSaveVisitHistory(val) {
+    enableSaveVisitHistory(val: StoredSettings['enableSaveVisitHistory']) {
       browser.storage.local.set({
         enableSaveVisitHistory: !!val
       } satisfies StoredSettings);
     },
 
-    enableSaveDownloadHistory(val) {
+    enableSaveDownloadHistory(val: StoredSettings['enableSaveDownloadHistory']) {
       browser.storage.local.set({
         enableSaveDownloadHistory: val
       } satisfies StoredSettings);
     },
 
-    displayWorkTypeLabel(val) {
+    displayWorkTypeLabel(val: StoredSettings['displayWorkTypeLabel']) {
       browser.storage.local.set({
         displayWorkTypeLabel: !!val
       } satisfies StoredSettings);
     },
 
-    notSaveNSFWWorkInHistory(val) {
+    notSaveNSFWWorkInHistory(val: StoredSettings['notSaveNSFWWorkInHistory']) {
       browser.storage.local.set({
         notSaveNSFWWorkInHistory: !!val
       } satisfies StoredSettings);
     },
 
-    maxHistoryItems(val) {
+    maxHistoryItems(val: StoredSettings['maxHistoryItems']) {
+      // A number, or a string once the field has been edited: the test and the comparison both coerce it.
       if (/^\d+$/.test(val as string) && (val as number) > 0) {
         browser.storage.local.set({
           maxHistoryItems: val
@@ -214,7 +215,7 @@ export default defineComponent({
       }
     },
 
-    workCoverSize(val) {
+    workCoverSize(val: StoredSettings['workCoverSize']) {
       browser.storage.local.set({
         workCoverSize: val! - 0
       } satisfies StoredSettings);

@@ -107,7 +107,7 @@ export default defineComponent({
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['novelRenameRule']) {
       if (val === '') {
         val = this.renameRule = this.defaultRenameRule;
       }
@@ -117,7 +117,7 @@ export default defineComponent({
       } satisfies StoredSettings);
     },
 
-    novelIncludeDescription(val) {
+    novelIncludeDescription(val: StoredSettings['novelIncludeDescription']) {
       /**
        * Prevent updating setting after component is created every time
        */

@@ -20,7 +20,7 @@ export default defineComponent({
   },
 
   watch: {
-    disableDownloadsShelf(val) {
+    disableDownloadsShelf(val: boolean) {
       this.updateSettings({ disableDownloadsShelf: !!val });
     }
   },
