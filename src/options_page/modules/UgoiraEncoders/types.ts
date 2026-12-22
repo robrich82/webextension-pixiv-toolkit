@@ -81,7 +81,7 @@ export interface ApngResult extends ApngFrame {
   frameHeight: number;
 }
 
-/** A worker's answer to a job: the frame's result, or why it has none, without an index when the job was empty. */
+/** A worker's answer to a job: the frame's result, or why it has none. An error has no index when the job was empty. */
 export type WorkerAnswer<Result> =
   | { index: number; result: Result; error?: undefined }
   | { index?: number; error: string };

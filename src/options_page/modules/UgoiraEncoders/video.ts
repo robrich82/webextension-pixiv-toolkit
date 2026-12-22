@@ -95,7 +95,8 @@ export interface EncodeVideoOptions extends EncodeOptions {
   container: VideoContainer;
   /**
    * The codec to try first (chooseCodec picks another if the browser can't encode it): any string,
-   * as it comes from a stored setting. The container's default when unset, or when it can't hold it.
+   * as it comes from a stored setting. The container's default when unset, or when the container
+   * can't hold it.
    */
   codec?: string;
   /**

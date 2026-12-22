@@ -10,7 +10,7 @@ export function workerCount(frames: number, cores = globalThis.navigator?.hardwa
   return Math.max(1, Math.min(MAX_WORKERS, (cores || 2) - 1, frames));
 }
 
-interface PoolOptions<Job> extends Pick<EncodeOptions, 'onProgress' | 'signal'> {
+interface PoolOptions<Job extends { index: number }> extends Pick<EncodeOptions, 'onProgress' | 'signal'> {
   /** The format, for errors. */
   name: string;
   /** How many frames there are. */
@@ -25,7 +25,7 @@ interface PoolOptions<Job> extends Pick<EncodeOptions, 'onProgress' | 'signal'> 
  * A worker is sent `message(index)` and answers with a WorkerAnswer.
  * @returns Every frame's result, in order
  */
-export function encodeInWorkers<Job, Result>({
+export function encodeInWorkers<Job extends { index: number }, Result>({
   name,
   count,
   message,
