@@ -69,10 +69,11 @@
 </template>
 
 <script>
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -221,5 +222,5 @@ export default {
     this.pageNumberStartWithOne = this.browserItems.fanboxPostPageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.fanboxPostPageNumberLength;
   }
-};
+});
 </script>

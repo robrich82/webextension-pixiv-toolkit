@@ -14,8 +14,9 @@
 -->
 <script>
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'ZipDownloads',
 
   data() {
@@ -68,7 +69,7 @@ export default {
       }
     });
   }
-};
+});
 </script>
 
 <template>

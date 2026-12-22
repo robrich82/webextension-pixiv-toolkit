@@ -70,15 +70,16 @@
 </template>
 
 <script>
-import GlobalTaskSettings from '@@/components/options/GlobalTaskSettings';
-import UgoiraOptions from '@@/components/options/UgoiraOptions';
-import IllustrationOptions from '@@/components/options/IllustrationOptions';
-import MangaOptions from '@@/components/options/MangaOptions';
-import NovelOptions from '@@/components/options/NovelOptions';
-import PixivComicOptions from '@@/components/options/PixivComicOptions';
-import FanboxPostSettings from '@@/components/options/FanboxPostSettings';
+import GlobalTaskSettings from '@@/components/options/GlobalTaskSettings.vue';
+import UgoiraOptions from '@@/components/options/UgoiraOptions.vue';
+import IllustrationOptions from '@@/components/options/IllustrationOptions.vue';
+import MangaOptions from '@@/components/options/MangaOptions.vue';
+import NovelOptions from '@@/components/options/NovelOptions.vue';
+import PixivComicOptions from '@@/components/options/PixivComicOptions.vue';
+import FanboxPostSettings from '@@/components/options/FanboxPostSettings.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'download-task-settings',
 
   components: {
@@ -90,7 +91,7 @@ export default {
     'pixiv-comic-options': PixivComicOptions,
     'fanbox-post-settings': FanboxPostSettings
   }
-};
+});
 </script>
 
 <style lang="scss">

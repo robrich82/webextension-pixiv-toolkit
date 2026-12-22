@@ -17,7 +17,10 @@
 </template>
 
 <script>
-export default {
+import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+
+export default defineComponent({
   data() {
     return {
       enablePtkSearch: true
@@ -35,5 +38,5 @@ export default {
       });
     }
   }
-};
+});
 </script>

@@ -81,12 +81,13 @@
 </template>
 
 <script>
-import GrantPermissionsBtn from '@@/components/options/GrantPermissionsBtn';
-import DownloadsShelfOption from '@@/components/options/DownloadsShelfOption';
+import GrantPermissionsBtn from '@@/components/options/GrantPermissionsBtn.vue';
+import DownloadsShelfOption from '@@/components/options/DownloadsShelfOption.vue';
 import browser from '@/modules/Extension/browser';
 import defaultSettings from '@/config/default';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'grant-permissions-btn': GrantPermissionsBtn,
     'downloads-shelf-option': DownloadsShelfOption
@@ -140,7 +141,7 @@ export default {
     },
 
     maxProcessDownloadTasks(val, oldVal) {
-      val = parseInt(val);
+      val = parseInt(String(val));
 
       // An emptied field, or a page that read storage before the install defaults landed.
       if (Number.isNaN(val)) {
@@ -158,7 +159,7 @@ export default {
 
     multipleDownloadsGapTime(val) {
       browser.storage.local.set({
-        multipleDownloadsGapTime: parseInt(val)
+        multipleDownloadsGapTime: parseInt(String(val))
       });
     },
 
@@ -179,11 +180,11 @@ export default {
     this.downloadSaveAs = !!this.browserItems.downloadSaveAs;
     this.downloadTasksWhenDownloadingImages = this.browserItems.downloadTasksWhenDownloadingImages;
     // Missing before the install defaults land; null (Chrome) or NaN (Firefox) if a NaN was saved.
-    const maxProcessDownloadTasks = parseInt(this.browserItems.maxProcessDownloadTasks);
+    const maxProcessDownloadTasks = parseInt(String(this.browserItems.maxProcessDownloadTasks));
     this.maxProcessDownloadTasks = Number.isNaN(maxProcessDownloadTasks)
       ? defaultSettings.maxProcessDownloadTasks
       : maxProcessDownloadTasks;
-    this.multipleDownloadsGapTime = parseInt(this.browserItems.multipleDownloadsGapTime) || 150;
+    this.multipleDownloadsGapTime = parseInt(String(this.browserItems.multipleDownloadsGapTime)) || 150;
   },
 
   methods: {
@@ -202,5 +203,5 @@ export default {
       }
     }
   }
-};
+});
 </script>

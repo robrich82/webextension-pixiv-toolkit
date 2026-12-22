@@ -84,10 +84,10 @@
 </template>
 
 <script>
-import defaultSettings from '@/config/default';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   data() {
     return {
       autoActivateDownloadPanel: false,
@@ -197,9 +197,9 @@ export default {
 
     onDownloadPanelStyleChangeHandler(val) {
       browser.storage.local.set({
-        downloadPanelStyle: parseInt(val)
+        downloadPanelStyle: Number(val)
       });
     }
   }
-};
+});
 </script>

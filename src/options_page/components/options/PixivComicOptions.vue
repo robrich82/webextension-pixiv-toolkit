@@ -69,10 +69,11 @@
 </template>
 
 <script>
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -98,6 +99,42 @@ export default {
   },
 
   computed: {
+    renameMetas() {
+      return [
+        {
+          holder: '{id}',
+          title: this.tl('_id')
+        },
+        {
+          holder: '{title}',
+          title: this.tl('_title')
+        },
+        {
+          holder: '{subTitle}',
+          title: this.tl('_sub_title')
+        },
+        {
+          holder: '{numberingTitle}',
+          title: this.tl('_numbering_title')
+        },
+        {
+          holder: '{workId}',
+          title: this.tl('_work_id')
+        },
+        {
+          holder: '{workTitle}',
+          title: this.tl('_work_title')
+        }
+      ];
+    },
+
+    renameImageMetas() {
+      return this.renameMetas.concat({
+        holder: '{pageNum}',
+        title: this.tl('_page_num')
+      });
+    },
+
     pageNumberLengthOptions() {
       return [
         {
@@ -176,42 +213,10 @@ export default {
   },
 
   created() {
-    this.renameMetas = [
-      {
-        holder: '{id}',
-        title: this.tl('_id')
-      },
-      {
-        holder: '{title}',
-        title: this.tl('_title')
-      },
-      {
-        holder: '{subTitle}',
-        title: this.tl('_sub_title')
-      },
-      {
-        holder: '{numberingTitle}',
-        title: this.tl('_numbering_title')
-      },
-      {
-        holder: '{workId}',
-        title: this.tl('_work_id')
-      },
-      {
-        holder: '{workTitle}',
-        title: this.tl('_work_title')
-      }
-    ];
-
-    this.renameImageMetas = this.renameMetas.concat({
-      holder: '{pageNum}',
-      title: this.tl('_page_num')
-    });
-
     this.renameRule = this.browserItems.pixivComicEpisodeRenameRule;
     this.renameImageRule = this.browserItems.pixivComicEpisodeRenameImageRule;
     this.pageNumberStartWithOne = this.browserItems.pixivComicEpisodePageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.pixivComicEpisodePageNumberLength;
   }
-};
+});
 </script>

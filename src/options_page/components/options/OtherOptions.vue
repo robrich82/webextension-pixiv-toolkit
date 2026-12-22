@@ -42,9 +42,11 @@
 </template>
 
 <script>
+import browser from '@/modules/Extension/browser';
 import defaultSettings from '@/config/default';
 import repairMangaRenameRule from '@/config/repairMangaRenameRule';
 import versionCompare from '@/modules/Util/versionCompare';
+import { defineComponent } from 'vue';
 
 function isNumericString(value) {
   return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
@@ -92,7 +94,7 @@ function isPreV6Backup(backup) {
   return typeof backup.version === 'string' && versionCompare(backup.version, '6.0.0') < 0;
 }
 
-export default {
+export default defineComponent({
   methods: {
     exportSettings() {
       let blob = new Blob([JSON.stringify(this.browserItems)], { type: 'application/json' });
@@ -164,5 +166,5 @@ export default {
       this.$router.push({ name: 'DiagnosisMessages' });
     }
   }
-};
+});
 </script>

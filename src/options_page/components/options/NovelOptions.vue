@@ -31,9 +31,11 @@
 </template>
 
 <script>
-import RenameDialog from '@@/components/options/RenameDialog';
+import browser from '@/modules/Extension/browser';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -50,52 +52,56 @@ export default {
     };
   },
 
+  computed: {
+    renameMetas() {
+      return [
+        {
+          title: this.tl('id'),
+          holder: '{id}'
+        },
+        {
+          title: this.tl('title'),
+          holder: '{title}'
+        },
+        {
+          title: this.tl('_author'),
+          holder: '{author}'
+        },
+        {
+          title: this.tl('_author_id'),
+          holder: '{authorId}'
+        },
+        {
+          title: this.tl('_year'),
+          holder: '{year}'
+        },
+        {
+          title: this.tl('_month'),
+          holder: '{month}'
+        },
+        {
+          title: this.tl('_day'),
+          holder: '{day}'
+        },
+        {
+          title: this.tl('_series_id'),
+          holder: '{seriesId}'
+        },
+        {
+          title: this.tl('_series_title'),
+          holder: '{seriesTitle}'
+        },
+        {
+          title: this.tl('_series_order'),
+          holder: '{seriesOrder}'
+        }
+      ];
+    }
+  },
+
   created() {
     this.renameRule = this.browserItems.novelRenameRule;
     this.novelIncludeDescription = this.browserItems.novelIncludeDescription;
-
-    this.renameMetas = [
-      {
-        title: this.tl('id'),
-        holder: '{id}'
-      },
-      {
-        title: this.tl('title'),
-        holder: '{title}'
-      },
-      {
-        title: this.tl('_author'),
-        holder: '{author}'
-      },
-      {
-        title: this.tl('_author_id'),
-        holder: '{authorId}'
-      },
-      {
-        title: this.tl('_year'),
-        holder: '{year}'
-      },
-      {
-        title: this.tl('_month'),
-        holder: '{month}'
-      },
-      {
-        title: this.tl('_day'),
-        holder: '{day}'
-      },
-      {
-        title: this.tl('_series_id'),
-        holder: '{seriesId}'
-      },
-      {
-        title: this.tl('_series_title'),
-        holder: '{seriesTitle}'
-      },
-      {
-        title: this.tl('_series_order'),
-        holder: '{seriesOrder}'
-      }
-    ];
   },
 
   watch: {
@@ -126,5 +132,5 @@ export default {
       this.showRenameDialog = true;
     }
   }
-};
+});
 </script>

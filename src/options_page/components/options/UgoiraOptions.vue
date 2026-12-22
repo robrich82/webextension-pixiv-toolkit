@@ -63,10 +63,11 @@
 
 <script>
 import browser from '@/modules/Extension/browser';
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
 import { CODEC_LABELS, VIDEO_FORMAT_CODECS, codecSettingKey, encodableCodecs } from '@@/modules/UgoiraEncoders/codecs';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -94,6 +95,39 @@ export default {
   },
 
   computed: {
+    renameMetas() {
+      return [
+        {
+          title: this.tl('_id'),
+          holder: '{id}'
+        },
+        {
+          title: this.tl('_title'),
+          holder: '{title}'
+        },
+        {
+          title: this.tl('_author'),
+          holder: '{author}'
+        },
+        {
+          title: this.tl('_author_id'),
+          holder: '{authorId}'
+        },
+        {
+          title: this.tl('_year'),
+          holder: '{year}'
+        },
+        {
+          title: this.tl('_month'),
+          holder: '{month}'
+        },
+        {
+          title: this.tl('_day'),
+          holder: '{day}'
+        }
+      ];
+    },
+
     animationJsonFormatOptions() {
       return [
         {
@@ -146,37 +180,6 @@ export default {
     encodableCodecs().then(encodable => {
       this.encodable = encodable;
     });
-
-    this.renameMetas = [
-      {
-        title: this.tl('_id'),
-        holder: '{id}'
-      },
-      {
-        title: this.tl('_title'),
-        holder: '{title}'
-      },
-      {
-        title: this.tl('_author'),
-        holder: '{author}'
-      },
-      {
-        title: this.tl('_author_id'),
-        holder: '{authorId}'
-      },
-      {
-        title: this.tl('_year'),
-        holder: '{year}'
-      },
-      {
-        title: this.tl('_month'),
-        holder: '{month}'
-      },
-      {
-        title: this.tl('_day'),
-        holder: '{day}'
-      }
-    ];
   },
 
   methods: {
@@ -202,5 +205,5 @@ export default {
       browser.storage.local.set({ [codecSettingKey(format)]: codec });
     }
   }
-};
+});
 </script>

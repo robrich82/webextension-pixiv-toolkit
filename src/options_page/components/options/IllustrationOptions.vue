@@ -70,9 +70,10 @@
 
 <script>
 import browser from '@/modules/Extension/browser';
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -100,6 +101,46 @@ export default {
   },
 
   computed: {
+    renameMetas() {
+      return [
+        {
+          title: this.tl('_id'),
+          holder: '{id}'
+        },
+        {
+          title: this.tl('_author_id'),
+          holder: '{authorId}'
+        },
+        {
+          title: this.tl('_title'),
+          holder: '{title}'
+        },
+        {
+          title: this.tl('_author'),
+          holder: '{author}'
+        },
+        {
+          title: this.tl('_year'),
+          holder: '{year}'
+        },
+        {
+          title: this.tl('_month'),
+          holder: '{month}'
+        },
+        {
+          title: this.tl('_day'),
+          holder: '{day}'
+        }
+      ];
+    },
+
+    renameImageMetas() {
+      return this.renameMetas.concat({
+        title: this.tl('_page_num'),
+        holder: '{pageNum}'
+      });
+    },
+
     pageNumberLengthOptions() {
       return [
         {
@@ -193,42 +234,6 @@ export default {
     this.pageNumberStartWithOne = this.browserItems.illustrationPageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.illustrationPageNumberLength;
     this.location = this.browserItems.illustrationRelativeLocation;
-
-    this.renameMetas = [
-      {
-        title: this.tl('_id'),
-        holder: '{id}'
-      },
-      {
-        title: this.tl('_author_id'),
-        holder: '{authorId}'
-      },
-      {
-        title: this.tl('_title'),
-        holder: '{title}'
-      },
-      {
-        title: this.tl('_author'),
-        holder: '{author}'
-      },
-      {
-        title: this.tl('_year'),
-        holder: '{year}'
-      },
-      {
-        title: this.tl('_month'),
-        holder: '{month}'
-      },
-      {
-        title: this.tl('_day'),
-        holder: '{day}'
-      }
-    ];
-
-    this.renameImageMetas = this.renameMetas.concat({
-      title: this.tl('_page_num'),
-      holder: '{pageNum}'
-    });
   }
-};
+});
 </script>

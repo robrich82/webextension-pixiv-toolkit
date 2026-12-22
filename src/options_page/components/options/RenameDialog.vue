@@ -8,7 +8,7 @@
           <v-btn
             size="small"
             v-for="meta in metas"
-            :key="meta.value"
+            :key="meta.holder"
             :ripple="false"
             color="info"
             @click="pickMeta(meta)"
@@ -37,8 +37,9 @@
 
 <script>
 import renameFormatMixin from '@@/mixins/renameFormatMixin';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'rename-dialog',
 
   mixins: [renameFormatMixin],
@@ -81,6 +82,11 @@ export default {
     }
   },
 
+  emits: {
+    'update:modelValue': renameFormat => true,
+    'update:show': show => true
+  },
+
   data() {
     return {
       showDialog: false,
@@ -120,7 +126,7 @@ export default {
       this.$emit('update:modelValue', this.renameFormat);
     }
   }
-};
+});
 </script>
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->

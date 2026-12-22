@@ -1,7 +1,8 @@
 <script>
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'DontCreateWorkFolder',
 
   data() {
@@ -54,7 +55,7 @@ export default {
       }
     });
   }
-};
+});
 </script>
 
 <template>

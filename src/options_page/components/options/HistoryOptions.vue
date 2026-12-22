@@ -17,15 +17,15 @@
             <v-select
               :items="[
                 {
-                  text: this.tl('_enable'),
+                  text: tl('_enable'),
                   value: 1
                 },
                 {
-                  text: this.tl('_show_in_work_only'),
+                  text: tl('_show_in_work_only'),
                   value: 2
                 },
                 {
-                  text: this.tl('_disable'),
+                  text: tl('_disable'),
                   value: 0
                 }
               ]"
@@ -57,15 +57,15 @@
             <v-select
               :items="[
                 {
-                  text: this.tl('_small'),
+                  text: tl('_small'),
                   value: 1
                 },
                 {
-                  text: this.tl('_normal'),
+                  text: tl('_normal'),
                   value: 2
                 },
                 {
-                  text: this.tl('_large'),
+                  text: tl('_large'),
                   value: 3
                 }
               ]"
@@ -137,6 +137,7 @@
 <script>
 import browser from '@/modules/Extension/browser';
 import Db from '@/modules/Db/Db';
+import { defineComponent } from 'vue';
 
 /**
  * Entries per `history:importItems` message, so the progress bar moves and no
@@ -144,7 +145,7 @@ import Db from '@/modules/Db/Db';
  */
 const IMPORT_BATCH_SIZE = 500;
 
-export default {
+export default defineComponent({
   data() {
     return {
       enableSaveVisitHistory: true,
@@ -351,5 +352,5 @@ export default {
       }
     }
   }
-};
+});
 </script>

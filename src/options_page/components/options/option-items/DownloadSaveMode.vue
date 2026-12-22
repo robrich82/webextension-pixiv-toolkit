@@ -7,8 +7,9 @@
 -->
 <script>
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'DownloadSaveMode',
 
   data() {
@@ -53,7 +54,7 @@ export default {
   created() {
     this.value = this.browserItems.downloadSaveMode;
   }
-};
+});
 </script>
 
 <template>

@@ -41,12 +41,14 @@
 </template>
 
 <script>
+import browser from '@/modules/Extension/browser';
 import DownloadSaveMode from './option-items/DownloadSaveMode.vue';
 import ZipDownloads from './option-items/ZipDownloads.vue';
 import DontCreateWorkFolder from './option-items/DontCreateWorkFolder.vue';
 import CombineRenameRules from './option-items/CombineRenameRules.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'global-task-setting',
 
   components: {
@@ -130,5 +132,5 @@ export default {
     this.combinWRRuleAndIRRuleWhenDontCreateWorkFolder =
       this.browserItems.combinWRRuleAndIRRuleWhenDontCreateWorkFolder;
   }
-};
+});
 </script>
