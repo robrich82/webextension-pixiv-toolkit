@@ -184,9 +184,9 @@ converted yet (#531) import and be imported unchecked.
 | Project | Covers | Globals |
 | --- | --- | --- |
 | `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
-| `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines |
+| `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines, gifenc's types |
 | `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, `src/types` |
-| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, the build defines |
+| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, the build defines, gifenc's types |
 | `tsconfig.node.json` | `scripts`, `e2e-firefox` | Node |
 | `tsconfig.e2e.json` | `e2e`, the root `*.config.*` | DOM (for `page.evaluate`), Node |
 
@@ -211,7 +211,8 @@ Firefox suite imports too (`e2e/fakePixivRoutes`, the `test/helpers/probe*`
 files): Node loads those, so they are `.mts` and do without the DOM's globals.
 
 `src/types` declares what the build or the pages provide without an import:
-the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules.
+the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules,
+and gifenc, which ships no types.
 `JSZip` is declared by hand: jszip's own types reference Node's, which would
 give every page `Buffer` and `process`; `src/types/noNodeGlobals.ts` fails
 the check if anything does.

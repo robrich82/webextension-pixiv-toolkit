@@ -10,6 +10,8 @@ import { encodeApng } from '../../UgoiraEncoders/apng';
 import type { DownloaderProgress, ItemFinishData } from '@/modules/Net/Downloader';
 import type { DownloadTaskJson } from '../AbstractDownloadTask';
 import type { IllustContext, UgoiraFrame } from '@/modules/Parser/Pixiv/IllustParser';
+import type { VideoContainer } from '../../UgoiraEncoders/codecs';
+import type { EncodeOptions, EncodedFile } from '../../UgoiraEncoders/types';
 
 /** The frames zips downloaded, by work, for the work's other formats to reuse. */
 class ZipRepo {
@@ -40,26 +42,6 @@ class ZipRepo {
   removeZip(uid: string): void {
     this.container.delete(uid);
   }
-}
-
-/** A frame as an encoder takes it. */
-interface EncodeFrame {
-  image: Blob;
-  delay: number;
-}
-
-/** What encodeFrames() hands an encoder. */
-interface EncodeOptions {
-  frames: EncodeFrame[];
-  signal: AbortSignal;
-  onProgress: (progress: number) => void;
-}
-
-/** What an encoder answers. */
-interface Encoded {
-  data: ArrayBuffer | Uint8Array;
-  mimeType: string;
-  extension: string;
 }
 
 export interface UgoiraDownloadTaskOptions {
@@ -331,15 +313,14 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
 
   async convert(): Promise<void> {
     const format = this.options.convertType?.toLowerCase();
-    let encoded: Encoded;
+    let encoded: EncodedFile;
 
     if (format === UgoiraDownloadTask.GIF_CONVERT_TYPE) {
       encoded = await this.encodeFrames(encodeGif);
     } else if (format === UgoiraDownloadTask.APNG_CONVERT_TYPE) {
       encoded = await this.encodeFrames(encodeApng);
     } else if (Object.hasOwn(VIDEO_CONTAINERS, format ?? '')) {
-      // A key of VIDEO_CONTAINERS, so set.
-      encoded = await this.encodeVideo(format!);
+      encoded = await this.encodeVideo(format as VideoContainer);
     } else {
       throw new Error(`Unknown ugoira convert type: ${this.options.convertType}`);
     }
@@ -350,9 +331,8 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
 
   /**
    * Encodes the frames as a video through WebCodecs, each frame lasting its own delay.
-   * @param container A key of VIDEO_CONTAINERS
    */
-  encodeVideo(container: string): Promise<Encoded> {
+  encodeVideo(container: VideoContainer): Promise<EncodedFile> {
     this.fallbackCodec = null;
 
     return this.encodeFrames(options =>
@@ -401,9 +381,8 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
     }
   }
 
-  async saveAnimation(data: ArrayBuffer | Uint8Array, mimeType: string, extension: string): Promise<void> {
-    // The encoders' arrays are backed by an ArrayBuffer, never a SharedArrayBuffer.
-    let animationFileUrl = URL.createObjectURL(new Blob([data as BlobPart], { type: mimeType }));
+  async saveAnimation(data: EncodedFile['data'], mimeType: string, extension: string): Promise<void> {
+    let animationFileUrl = URL.createObjectURL(new Blob([data], { type: mimeType }));
     let nameFormatter = NameFormatter.getFormatter({ context: this.context });
     let downloadId;
 

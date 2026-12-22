@@ -1,5 +1,6 @@
 import { MIN_IMAGE_DELAY, frameDelay } from './delay';
 import { SIGNATURE } from './png';
+import type { ApngFrame, Area, ColorChunk, Pixels, Size } from './types';
 
 /** fcTL's dispose op: leave the frame where it is for the next one to draw over. */
 const DISPOSE_NONE = 0;
@@ -9,11 +10,11 @@ const BLEND_SOURCE = 0;
 const MAX_UINT16 = 0xffff;
 
 /**
- * @param {*} delay A frame's delay in ms
- * @returns {[number, number]} The delay as fcTL's 16-bit numerator and denominator in seconds:
+ * @param delay A frame's delay in ms
+ * @returns The delay as fcTL's 16-bit numerator and denominator in seconds:
  *   ms while they fit, then coarser, up to 65535s
  */
-export function apngDelay(delay) {
+export function apngDelay(delay: number): [numerator: number, denominator: number] {
   const ms = Math.max(frameDelay(delay), MIN_IMAGE_DELAY);
 
   for (const denominator of [1000, 100, 10, 1]) {
@@ -28,14 +29,12 @@ export function apngDelay(delay) {
 }
 
 /**
- * @param {Uint8ClampedArray|Uint8Array} pixels RGBA, the whole frame
- * @param {Uint8ClampedArray|Uint8Array} previous RGBA, the whole frame before it
- * @param {number} width
- * @param {number} height
- * @returns {{ x: number, y: number, width: number, height: number }} The smallest rectangle
- *   holding every pixel that changed; a frame that didn't change gets its top-left pixel
+ * @param pixels The whole frame
+ * @param previous The whole frame before it
+ * @returns The smallest rectangle holding every pixel that changed; a frame that didn't change
+ *   gets its top-left pixel
  */
-export function changedArea(pixels, previous, width, height) {
+export function changedArea(pixels: Pixels, previous: Pixels, width: number, height: number): Area {
   const now = new Uint32Array(pixels.buffer, pixels.byteOffset, width * height);
   const before = new Uint32Array(previous.buffer, previous.byteOffset, width * height);
   let top = -1;
@@ -75,7 +74,7 @@ export function changedArea(pixels, previous, width, height) {
     : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-const paeth = (a, b, c) => {
+const paeth = (a: number, b: number, c: number) => {
   const pa = Math.abs(b - c);
   const pb = Math.abs(a - c);
   const pc = Math.abs(a + b - 2 * c);
@@ -84,7 +83,7 @@ const paeth = (a, b, c) => {
 };
 
 /** A filtered byte's distance from 0 as a signed byte, which libpng's filter heuristic sums. */
-const cost = byte => {
+const cost = (byte: number) => {
   const unsigned = byte & 0xff;
 
   return unsigned < 128 ? unsigned : 256 - unsigned;
@@ -93,12 +92,12 @@ const cost = byte => {
 /**
  * PNG's five filters, picking each row's by the smallest sum of its bytes as signed bytes, as
  * libpng does.
- * @param {Uint8Array} row Unfiltered
- * @param {Uint8Array} above The unfiltered row above, all 0 for the first row
- * @param {number} bpp Bytes per pixel
- * @returns {number} The filter type
+ * @param row Unfiltered
+ * @param above The unfiltered row above, all 0 for the first row
+ * @param bpp Bytes per pixel
+ * @returns The filter type
  */
-function chooseFilter(row, above, bpp) {
+function chooseFilter(row: Uint8Array, above: Uint8Array, bpp: number): number {
   let none = 0,
     sub = 0,
     up = 0,
@@ -123,15 +122,8 @@ function chooseFilter(row, above, bpp) {
   return sums.indexOf(Math.min(...sums));
 }
 
-/**
- * @param {Uint8Array} row
- * @param {Uint8Array} above
- * @param {number} bpp
- * @param {number} filter
- * @param {Uint8Array} out Written from `at`
- * @param {number} at
- */
-function filterRow(row, above, bpp, filter, out, at) {
+/** Writes the filtered row into `out` from `at`. */
+function filterRow(row: Uint8Array, above: Uint8Array, bpp: number, filter: number, out: Uint8Array, at: number): void {
   for (let i = 0; i < row.length; i++) {
     const a = i < bpp ? 0 : row[i - bpp];
     const b = above[i];
@@ -142,13 +134,11 @@ function filterRow(row, above, bpp, filter, out, at) {
 }
 
 /**
- * @param {number} filter
- * @param {number} a The byte a pixel to the left
- * @param {number} b The byte above
- * @param {number} c The byte above `a`
- * @returns {number}
+ * @param a The byte a pixel to the left
+ * @param b The byte above
+ * @param c The byte above `a`
  */
-function predict(filter, a, b, c) {
+function predict(filter: number, a: number, b: number, c: number): number {
   switch (filter) {
     case 1:
       return a;
@@ -166,13 +156,15 @@ function predict(filter, a, b, c) {
 /**
  * The area's rows as PNG image data before compression: each row its filter type, then its
  * filtered bytes.
- * @param {Uint8ClampedArray|Uint8Array} pixels RGBA, the whole frame
- * @param {number} frameWidth
- * @param {{ x: number, y: number, width: number, height: number }} area
- * @param {boolean} alpha Keep alpha (8-bit RGBA), or drop it (8-bit RGB)
- * @returns {Uint8Array}
+ * @param pixels The whole frame
+ * @param alpha Keep alpha (8-bit RGBA), or drop it (8-bit RGB)
  */
-export function filterRows(pixels, frameWidth, { x, y, width, height }, alpha) {
+export function filterRows(
+  pixels: Pixels,
+  frameWidth: number,
+  { x, y, width, height }: Area,
+  alpha: boolean
+): Uint8Array<ArrayBuffer> {
   const bpp = alpha ? 4 : 3;
   const length = width * bpp;
   const out = new Uint8Array((length + 1) * height);
@@ -203,11 +195,8 @@ export function filterRows(pixels, frameWidth, { x, y, width, height }, alpha) {
   return out;
 }
 
-/**
- * @param {Uint8Array} bytes
- * @returns {Promise<Uint8Array>} The bytes as a zlib stream, which is what PNG image data is
- */
-async function deflate(bytes) {
+/** The bytes as a zlib stream, which is what PNG image data is. */
+async function deflate(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
 
   return new Uint8Array(await new Response(stream).arrayBuffer());
@@ -216,15 +205,15 @@ async function deflate(bytes) {
 /**
  * One frame of an APNG: the area that changed since the previous frame (the whole frame for the
  * first), filtered and compressed.
- * @param {object} options
- * @param {Uint8ClampedArray|Uint8Array} options.pixels RGBA
- * @param {Uint8ClampedArray|Uint8Array|null} options.previous RGBA of the frame before, one size with this one
- * @param {number} options.width
- * @param {number} options.height
- * @param {boolean} options.alpha
- * @returns {Promise<{ x: number, y: number, width: number, height: number, data: Uint8Array }>}
+ * @param options.previous The frame before, one size with this one
  */
-export async function encodeApngFrame({ pixels, previous, width, height, alpha }) {
+export async function encodeApngFrame({
+  pixels,
+  previous,
+  width,
+  height,
+  alpha
+}: Size & { pixels: Pixels; previous: Pixels | null; alpha: boolean }): Promise<ApngFrame> {
   const area = previous ? changedArea(pixels, previous, width, height) : { x: 0, y: 0, width, height };
 
   return { ...area, data: await deflate(filterRows(pixels, width, area, alpha)) };
@@ -240,11 +229,8 @@ const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   return c >>> 0;
 });
 
-/**
- * @param {Uint8Array} bytes
- * @returns {number} PNG's CRC-32
- */
-export function crc32(bytes) {
+/** PNG's CRC-32. */
+export function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
 
   for (let i = 0; i < bytes.length; i++) {
@@ -255,12 +241,11 @@ export function crc32(bytes) {
 }
 
 /**
- * @param {string} type
- * @param {number} length Of the chunk's data
- * @param {(view: DataView, bytes: Uint8Array) => void} write Fills the data, which starts at 0
- * @returns {Uint8Array} The whole chunk: length, type, data and CRC
+ * @param length Of the chunk's data
+ * @param write Fills the data, which starts at 0
+ * @returns The whole chunk: length, type, data and CRC
  */
-function chunk(type, length, write) {
+function chunk(type: string, length: number, write: (view: DataView, bytes: Uint8Array) => void): Uint8Array {
   const bytes = new Uint8Array(12 + length);
   const view = new DataView(bytes.buffer);
 
@@ -277,16 +262,21 @@ function chunk(type, length, write) {
 
 /**
  * Puts encodeApngFrame()'s frames together as an APNG that loops forever.
- * @param {object} options
- * @param {number} options.width
- * @param {number} options.height
- * @param {boolean} options.alpha As every frame was encoded
- * @param {{ type: string, data: Uint8Array }[]} [options.colorChunks] cHRM, gAMA, iCCP or sRGB, as every frame had them
- * @param {{ x: number, y: number, width: number, height: number, data: Uint8Array, delay: number }[]} options.frames
- *   In order, the first one the whole image; `delay` in ms
- * @returns {Uint8Array}
+ * @param options.alpha As every frame was encoded
+ * @param options.colorChunks cHRM, gAMA, iCCP or sRGB, as every frame had them
+ * @param options.frames In order, the first one the whole image; `delay` in ms
  */
-export function muxApng({ width, height, alpha, colorChunks = [], frames }) {
+export function muxApng({
+  width,
+  height,
+  alpha,
+  colorChunks = [],
+  frames
+}: Size & {
+  alpha: boolean;
+  colorChunks?: ColorChunk[];
+  frames: (ApngFrame & { delay: number })[];
+}): Uint8Array<ArrayBuffer> {
   const chunks = [
     Uint8Array.from(SIGNATURE),
     chunk('IHDR', 13, view => {

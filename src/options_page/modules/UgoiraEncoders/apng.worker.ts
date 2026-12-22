@@ -1,14 +1,15 @@
 import { encodeApngFrame } from './apngFrame';
 import { decodePng, isPng } from './png';
+import type { DecodedPng } from './png';
+import type { ApngJob, ApngResult, Pixels, Size, WorkerAnswer } from './types';
 
-/**
- * @param {Blob} image
- * @param {'none'|'default'} colorSpaceConversion
- */
-async function decodeInBrowser(image, colorSpaceConversion) {
+/** A frame's RGBA pixels, and when fflate inflated a PNG's image data, why the browser refused to. */
+type DecodedFrame = Size & { pixels: Pixels } & Pick<DecodedPng, 'refused'>;
+
+async function decodeInBrowser(image: Blob, colorSpaceConversion: 'none' | 'default'): Promise<DecodedFrame> {
   const bitmap = await createImageBitmap(image, { colorSpaceConversion });
   const { width, height } = bitmap;
-  const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+  const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!;
 
   context.drawImage(bitmap, 0, 0);
   bitmap.close();
@@ -21,16 +22,12 @@ async function decodeInBrowser(image, colorSpaceConversion) {
  * colour chunks; a canvas would premultiply semi-transparent pixels. A PNG png.ts won't take goes
  * through the browser with its colours as stored. Everything else, JPEGs included, goes through the
  * browser converted to sRGB.
- * @param {Blob} image
- * @param {boolean} exact
- * @param {number} [frame] The 1-based frame number to log with when png.ts refuses it or fflate
+ * @param frame The 1-based frame number to log with when png.ts refuses it or fflate
  *   inflates it; none, no logging
- * @returns {Promise<{ pixels: Uint8ClampedArray|Uint8Array, width: number, height: number, refused?: string }>}
- *   Its RGBA pixels, and when fflate inflated a PNG's image data, why the browser refused to
  */
-async function decode(image, exact, frame) {
+async function decode(image: Blob, exact: boolean, frame?: number): Promise<DecodedFrame> {
   if (exact && isPng(new Uint8Array(await image.slice(0, 8).arrayBuffer()))) {
-    let decoded;
+    let decoded: DecodedPng;
 
     try {
       decoded = await decodePng(new Uint8Array(await image.arrayBuffer()));
@@ -41,7 +38,7 @@ async function decode(image, exact, frame) {
 
       return decodeInBrowser(image, 'none').catch(error => {
         throw new Error(
-          `${pngError.message}; the browser could not decode it either (${error.name}: ${error.message})`,
+          `${(pngError as Error).message}; the browser could not decode it either (${error.name}: ${error.message})`,
           { cause: error }
         );
       });
@@ -62,11 +59,7 @@ async function decode(image, exact, frame) {
   return decodeInBrowser(image, 'default');
 }
 
-/**
- * @param {{ index: number, image: Blob, previous: Blob|null, alpha: boolean, exact: boolean }} frame
- * @returns {Promise<{ x: number, y: number, width: number, height: number, frameWidth: number, frameHeight: number, data: Uint8Array }>}
- */
-async function encode({ index, image, previous, alpha, exact }) {
+async function encode({ index, image, previous, alpha, exact }: ApngJob): Promise<ApngResult> {
   const { pixels, width, height } = await decode(image, exact, index + 1);
   // Decoding the previous frame here too keeps every frame independent of the other workers. If it
   // won't decode, this frame is stored whole, and the previous frame's own job warns about png.ts
@@ -88,12 +81,14 @@ async function encode({ index, image, previous, alpha, exact }) {
  * muxes, and answers { index, result } or { index, error }. Whatever it can't answer goes to
  * reportError(), which reaches the page's onerror; a rejection here would not.
  */
-self.onmessage = ({ data }) =>
+self.onmessage = ({ data }: MessageEvent<ApngJob>) =>
   encode(data)
-    .then(result => self.postMessage({ index: data.index, result }, [result.data.buffer]))
+    .then(result =>
+      self.postMessage({ index: data.index, result } satisfies WorkerAnswer<ApngResult>, [result.data.buffer])
+    )
     .catch(error => {
       console.error('Could not encode APNG frame', data ? data.index + 1 : data, error);
-      self.postMessage({ index: data?.index, error: String(error) });
+      self.postMessage({ index: data?.index, error: String(error) } satisfies WorkerAnswer<ApngResult>);
     })
     .catch(error => reportError(error));
 

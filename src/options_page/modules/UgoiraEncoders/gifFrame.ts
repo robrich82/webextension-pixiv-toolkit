@@ -1,5 +1,6 @@
 import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import { MIN_IMAGE_DELAY, frameDelay } from './delay';
+import type { Pixels } from './types';
 
 /** A GIF frame's delay is a 16-bit count of 10ms. */
 const MAX_DELAY = 655350;
@@ -16,20 +17,20 @@ const DISPOSE_TO_BACKGROUND = 2;
 const TRAILER = 0x3b;
 
 /**
- * @param {*} delay A frame's delay in ms
- * @returns {number} The delay in ms the GIF gives the frame, which gifenc rounds to 10ms
+ * @param delay A frame's delay in ms
+ * @returns The delay in ms the GIF gives the frame, which gifenc rounds to 10ms
  */
-export function gifDelay(delay) {
+export function gifDelay(delay: number): number {
   return Math.min(Math.max(frameDelay(delay), MIN_IMAGE_DELAY), MAX_DELAY);
 }
 
 /**
  * Rounds each frame's start, not its delay, to the GIF's 10ms, so 30fps frames of 33 and 34ms
  * don't all play for 30ms and run 10% fast.
- * @param {*[]} delays Every frame's delay in ms, in order
- * @returns {number[]} The delays in ms, each a multiple of 10 from 20 to 655350
+ * @param delays Every frame's delay in ms, in order
+ * @returns The delays in ms, each a multiple of 10 from 20 to 655350
  */
-export function gifDelays(delays) {
+export function gifDelays(delays: number[]): number[] {
   let start = 0;
 
   return delays.map(delay => {
@@ -44,10 +45,9 @@ export function gifDelays(delays) {
 
 /**
  * Picks out the pixels opaque enough to keep.
- * @param {Uint8Array|Uint8ClampedArray} rgba
- * @returns {Uint8Array|null} RGBA of only the opaque pixels, or null when every pixel is
+ * @returns RGBA of only the opaque pixels, or null when every pixel is
  */
-function opaquePixels(rgba) {
+function opaquePixels(rgba: Pixels): Uint8Array | null {
   let count = 0;
 
   for (let i = 3; i < rgba.length; i += 4) {
@@ -76,14 +76,15 @@ function opaquePixels(rgba) {
  * a palette entry of their own and quantises the rest to 255. The first frame also writes the GIF's
  * header, screen size and loop-forever extension, so frames encode independently and joinGif()
  * puts them together.
- * @param {Uint8Array|Uint8ClampedArray} rgba RGBA pixels, not premultiplied, from the start of their buffer;
+ * @param rgba Not premultiplied, and starting on a multiple of 4 bytes in its buffer;
  *   alpha under 128 is transparent and the rest opaque
- * @param {number} width
- * @param {number} height
- * @param {{ delay: number, first: boolean }} options
- * @returns {Uint8Array}
  */
-export function encodeGifFrame(rgba, width, height, { delay, first }) {
+export function encodeGifFrame(
+  rgba: Pixels,
+  width: number,
+  height: number,
+  { delay, first }: { delay: number; first: boolean }
+): Uint8Array<ArrayBuffer> {
   const encoder = GIFEncoder({ auto: false });
   const opaque = opaquePixels(rgba);
   // Only the opaque pixels are quantised, in the same format as a frame without transparency, so the transparent ones take no colours.
@@ -118,10 +119,10 @@ export function encodeGifFrame(rgba, width, height, { delay, first }) {
 }
 
 /**
- * @param {Uint8Array[]} chunks Every frame's encodeGifFrame(), in order, the first one first
- * @returns {Uint8Array} The GIF
+ * @param chunks Every frame's encodeGifFrame(), in order, the first one first
+ * @returns The GIF
  */
-export function joinGif(chunks) {
+export function joinGif(chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const gif = new Uint8Array(chunks.reduce((length, chunk) => length + chunk.length, 0) + 1);
   let offset = 0;
 
