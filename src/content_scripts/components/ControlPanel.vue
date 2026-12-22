@@ -63,7 +63,7 @@
             class="ptk__inline-handler"
             v-if="
               browserItems.downloadPanelStyle == 2 &&
-              ['left', 'center'].indexOf(browserItems.downloadPanelPosition) >= 0
+              ['left', 'center'].indexOf(browserItems.downloadPanelPosition!) >= 0
             "
             @click="handlerClickHandle"
           >
@@ -85,11 +85,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import Button from '@/content_scripts/components/Button.vue';
 import ThemeDetector from '@/content_scripts/modules/ThemeDetector';
 import { defineComponent } from 'vue';
+
+/** Set in `beforeMount()`, so not reactive. */
+interface ControlPanelFields {
+  themeDetector: ThemeDetector;
+}
 
 export default defineComponent({
   components: {
@@ -121,7 +126,7 @@ export default defineComponent({
       currentUrl: null,
       isDark: false,
       collapse: true
-    };
+    } as { currentUrl: null; isDark: boolean; collapse: boolean } & ControlPanelFields;
   },
 
   computed: {
@@ -137,8 +142,8 @@ export default defineComponent({
       return '#ffffff';
     },
 
-    ptkContainerClasses() {
-      let classes = [];
+    ptkContainerClasses(): string[] {
+      let classes: string[] = [];
 
       classes.push(`ptk__container--type-${this.panelStyle}`);
       classes.push(`ptk__container--position-${this.panelPosition}`);
@@ -146,8 +151,8 @@ export default defineComponent({
       return classes;
     },
 
-    ptkCOntainerBodyClasses() {
-      let classes = [];
+    ptkCOntainerBodyClasses(): string[] {
+      let classes: string[] = [];
 
       if (this.collapse) {
         classes.push('ptk__container__body--collapse');
@@ -194,7 +199,7 @@ export default defineComponent({
         this.collapse = !this.collapse;
         this.disableGuide();
       } catch (error) {
-        alert(error.message);
+        alert((error as Error).message);
       }
     },
 

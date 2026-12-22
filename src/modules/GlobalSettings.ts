@@ -13,6 +13,9 @@ export type StoredSettings = Omit<Partial<Settings>, 'maxHistoryItems' | 'downlo
   maxHistoryItems?: number | string;
   /** `null` on an install upgraded from 5.x that never set one (5.x's default). */
   downloadRelativeLocation?: string | null;
+  /** Download counters the download manager adds at the first one; not in the defaults. */
+  statComicEpisodeDownloaded?: number;
+  statUnkownDownloaded?: number;
   /** The download manager tab the background last opened. Not a setting, and not in the defaults. */
   _download_manager_tab?: { tabId?: number; windowId?: number };
 };

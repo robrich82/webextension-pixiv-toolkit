@@ -25,11 +25,11 @@ export default defineComponent({
   },
 
   methods: {
-    async checkHostPermissions() {
+    async checkHostPermissions(): Promise<void> {
       this.hostPermissionsMissing = !(await hasHostPermissions());
     },
 
-    grantHostPermissions() {
+    grantHostPermissions(): Promise<void> {
       return requestHostPermissions().then(() => this.checkHostPermissions());
     }
   }

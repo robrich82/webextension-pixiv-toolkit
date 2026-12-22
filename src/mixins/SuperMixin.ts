@@ -1,19 +1,54 @@
 import { isNavigationFailure, NavigationFailureType } from 'vue-router';
+import type { ComponentPublicInstance } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+
+/** The root component's data the mixin reads; each app's root has its own part of it. */
+interface RootData {
+  /** The content scripts' settings. */
+  globalBrowserItems?: StoredSettings;
+  /** The extension pages' settings. */
+  appSettings?: StoredSettings;
+  isFirefox_?: boolean;
+}
+
+interface SuperMixinComputed {
+  browserItems: StoredSettings;
+  /** Undefined in the popup, whose root doesn't set it. */
+  isFirefox: boolean | undefined;
+  $_browser: typeof $_browser;
+}
+
+interface SuperMixinMethods {
+  /** The current locale's message for a `_locales` key. */
+  tl(string: string): string;
+  /** `content` without its HTML tags; anything but a string comes back as it is. */
+  stripTags(content: unknown, replace?: string): unknown;
+  routeTo(name: string): void;
+  /** Rejects when the navigation fails, other than for being there already. */
+  pushRoute(args: RouteLocationRaw): Promise<void>;
+}
+
+// Every component has these: the apps install the mixin, except the popup's, whose only component lists it.
+declare module 'vue' {
+  interface ComponentCustomProperties extends SuperMixinComputed, SuperMixinMethods {}
+}
 
 export default {
   computed: {
-    browserItems() {
-      return this.$root.globalBrowserItems || this.$root.appSettings;
+    browserItems(): StoredSettings {
+      // Every root sets one of the two.
+      return (this.$root as RootData).globalBrowserItems || (this.$root as RootData).appSettings!;
     },
 
-    isFirefox() {
-      return this.$root.isFirefox_;
+    isFirefox(): boolean | undefined {
+      return (this.$root as RootData).isFirefox_;
     },
 
     $_browser() {
       return window.$_browser;
     }
-  },
+  } satisfies ThisType<ComponentPublicInstance>,
 
   methods: {
     tl(string) {
@@ -41,5 +76,5 @@ export default {
         }
       });
     }
-  }
+  } satisfies SuperMixinMethods & ThisType<ComponentPublicInstance>
 };

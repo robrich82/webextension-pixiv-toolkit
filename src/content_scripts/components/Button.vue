@@ -4,7 +4,7 @@
   >
 </template>
 
-<script>
+<script lang="ts">
 import { defineComponent } from 'vue';
 
 export default defineComponent({
@@ -27,8 +27,8 @@ export default defineComponent({
   emits: ['click'],
 
   computed: {
-    classnames() {
-      let classnames = [];
+    classnames(): string {
+      let classnames: string[] = [];
 
       if (this.type) {
         classnames.push(`button--${this.type}`);

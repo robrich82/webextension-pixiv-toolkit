@@ -37,10 +37,18 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import Button from '@/content_scripts/components/Button.vue';
 import Dialog from '@/content_scripts/components/Dialog.vue';
 import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
+
+/** A page's preview and whether it's picked. */
+interface SelectablePage {
+  /** The preview's url; empty until it has loaded. */
+  page: string;
+  selected: boolean;
+}
 
 export default defineComponent({
   name: 'page-selector',
@@ -53,7 +61,7 @@ export default defineComponent({
   props: {
     items: {
       required: true,
-      type: Array,
+      type: Array as PropType<string[]>,
       default: []
     }
   },
@@ -64,13 +72,13 @@ export default defineComponent({
     return {
       show: false,
       showSelectionDialog: false,
-      pages: [],
-      selectedPageIndexes: []
+      pages: [] as SelectablePage[],
+      selectedPageIndexes: [] as number[]
     };
   },
 
   watch: {
-    items(val) {
+    items(val: string[]) {
       if (val) {
         this.pages = val.map(item => {
           return {
@@ -111,7 +119,7 @@ export default defineComponent({
       );
     },
 
-    selectPage(idx) {
+    selectPage(idx: number) {
       let page = this.pages[idx];
 
       if (page.selected) {
@@ -183,7 +191,7 @@ export default defineComponent({
       });
     },
 
-    updatePage(index, url) {
+    updatePage(index: number, url: string) {
       this.pages[index] = Object.assign({}, this.pages[index], { page: url });
     }
   }

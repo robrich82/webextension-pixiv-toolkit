@@ -51,11 +51,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import SuperMixin from '@/mixins/SuperMixin';
 import HostPermissionsMixin from '@/mixins/HostPermissionsMixin';
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 
 export default defineComponent({
   mixins: [SuperMixin, HostPermissionsMixin],
@@ -76,14 +77,15 @@ export default defineComponent({
         'viewCount'
       ],
 
-      properties: null,
+      /** The current work's details, from the content script; null when the tab has none. */
+      properties: null as Record<string, unknown> | null,
 
       downloadManagerOpenning: false
     };
   },
 
   computed: {
-    totalDownloaded() {
+    totalDownloaded(): string {
       let count =
         Number(this.browserItems.statIllustDownloaded) +
         Number(this.browserItems.statUgoiraDownloaded) +
@@ -110,7 +112,7 @@ export default defineComponent({
           return;
         }
 
-        let port = browser.tabs.connect(tabs[0].id, {
+        let port = browser.tabs.connect(tabs[0].id!, {
           name: 'popup'
         });
 
@@ -158,16 +160,16 @@ export default defineComponent({
       this.downloadManagerOpenning = true;
 
       try {
-        const tab = await browser.runtime
+        const tab: BackgroundResult<'download:getDownloadManagerTab'> = await browser.runtime
           .sendMessage({
             to: 'ws',
             action: 'download:getDownloadManagerTab'
-          })
+          } satisfies BackgroundMessage)
           .catch(() => undefined);
 
         if (tab) {
           await browser.windows.update(tab.windowId, { focused: true });
-          browser.tabs.update(tab.id, { active: true });
+          browser.tabs.update(tab.id!, { active: true });
         } else {
           browser.tabs.create({
             url: browser.runtime.getURL('options_page/downloads.html'),
