@@ -11,6 +11,8 @@
       "@@/*": ["./src/options_page/*"]
     }
   },
+  // For vue-tsc: a mistyped component tag is an error, in a component with `lang="ts"`.
+  "vueCompilerOptions": { "checkUnknownComponents": true },
   "include": ["src/**/*"],
   // Copied into the build as they are; the workers have their own project.
   "exclude": ["src/statics/**", "src/**/*.worker.*"]

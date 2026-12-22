@@ -35,6 +35,19 @@ describe('PageSelector', () => {
     expect(wrapper.vm.selectedPageIndexes).toEqual([0, 1]);
   });
 
+  // An undeclared emit falls through as a native listener on the root element.
+  test("doesn't take the browser's own select event for its own", async () => {
+    const onSelect = vi.fn();
+    const wrapper = shallowMount(PageSelector, {
+      props: { items: ['a.jpg', 'b.jpg'], onSelect },
+      global: { mocks: { tl: key => key } }
+    });
+
+    await wrapper.trigger('select');
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   test('passes its head and foot templates into the dialog slots', () => {
     const wrapper = mountSelector();
 

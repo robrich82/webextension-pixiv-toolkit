@@ -53,7 +53,7 @@
       @download="pageSelectorDownloadHandler"
     ></page-selector>
     <div class="ptk__download-added-notice" v-show="showNotice">
-      {{ this.noticeMessage }}
+      {{ noticeMessage }}
     </div>
     <ptk-button v-if="browserItems.showPixivOmina && resource" class="ptk__pixiv-omina__btn" @click="passToPixivOmina"
       >Pixiv Omina</ptk-button
@@ -61,17 +61,23 @@
   </control-panel>
 </template>
 
-<script>
+<script lang="ts">
 import '@/content_scripts/styles/dark.scss';
 import Adapter from '@/content_scripts/modules/Adapter';
 import Button from '@/content_scripts/components/Button.vue';
 import ControlPanel from '@/content_scripts/components/ControlPanel.vue';
 import PageSelector from '@/content_scripts/components/PageSelector.vue';
 import browser from '@/modules/Extension/browser';
-import AbstractResource from '@/modules/PageResource/AbstractResource';
 import DownloadTaskObserver from '../modules/DownloadTaskObserver';
-import { RuntimeError } from '@/errors';
 import moment from 'moment';
+import { defineComponent } from 'vue';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
+import type { PageResource, PixivIllustResource } from '@/modules/PageResource';
+import type { ResourceContext } from '@/modules/PageResource/AbstractResource';
+import type { ComicPage } from '@/modules/Parser/PixivComic/EpisodeParser';
+import type { DownloadManagerMessage, DownloadManagerResult } from '@/options_page/messages';
+import type { UgoiraFormat } from '@/options_page/modules/UgoiraEncoders/codecs';
+import type { AddDownloadOptions, SentResourceContext } from '@/options_page/services/DownloadService';
 
 // AbstractDownloadTask's pending, downloading and processing states: queued or under way.
 const ACTIVE_TASK_STATES = [1, 2, 99];
@@ -81,7 +87,66 @@ const FAILURE_TASK_STATE = -1;
 
 const FAILED_MARK = ' ✘';
 
-const emptyUgoiraTaskProgresses = () => ({
+interface UgoiraTaskProgress {
+  /** Download progress, 0 to 1. */
+  d: number;
+  /** Conversion progress, 0 to 1. */
+  p: number;
+  active: boolean;
+  failed: boolean;
+}
+
+interface AppData {
+  lastError: string;
+  isDark: boolean;
+  /** The pages' preview urls. All empty for pages that need resolving: PageSelector gets those from updatePage(). */
+  pages: string[];
+  resource: PageResource | null;
+  /** The post is locked for this session, so there's no resource. */
+  restricted: boolean;
+  selectedIndexes: number[];
+  /** When the work was downloaded, in Unix seconds; 0 when it wasn't, or download history is off. */
+  downloadedAt: number;
+  showNotice: boolean;
+  noticeMessage: string;
+  ugoiraTaskProgresses: Record<UgoiraFormat, UgoiraTaskProgress>;
+  generalTaskProgress: number;
+  /** The task is queued or under way, so its progress shows even at 0%. */
+  generalTaskActive: boolean;
+  /** The task's last status was a failure. */
+  generalTaskFailed: boolean;
+}
+
+/** Set in `created()`, so not reactive. */
+interface AppFields {
+  adapter: Adapter;
+  noticeCloseTimeout: ReturnType<typeof setTimeout> | undefined;
+  downloadTaskObserver: DownloadTaskObserver;
+  /** Goes up on each page change, so work started for an earlier page can tell it's stale. */
+  pageChangeToken: number;
+  /** Blob urls the page resolver made for this page's previews, revoked when the page goes. */
+  previewUrls: string[];
+}
+
+/** Which button was clicked; unset unless the work is an ugoira. */
+interface DownloadChoice {
+  ugoiraConvertType?: UgoiraFormat;
+}
+
+/** `download:addDownload`'s args, as plain data. */
+interface DownloadArgs {
+  unpackedResource: SentResourceContext;
+  options: AddDownloadOptions;
+}
+
+interface PendingDownload extends DownloadChoice {
+  args: DownloadArgs;
+  /** `pageChangeToken` at the click. */
+  pageChangeToken: number;
+  redownload?: boolean;
+}
+
+const emptyUgoiraTaskProgresses = (): Record<UgoiraFormat, UgoiraTaskProgress> => ({
   gif: { d: 0, p: 0, active: false, failed: false },
   apng: { d: 0, p: 0, active: false, failed: false },
   webm: { d: 0, p: 0, active: false, failed: false },
@@ -91,7 +156,7 @@ const emptyUgoiraTaskProgresses = () => ({
   zip: { d: 0, p: 0, active: false, failed: false }
 });
 
-export default {
+export default defineComponent({
   components: {
     'control-panel': ControlPanel,
     'ptk-button': Button,
@@ -100,73 +165,28 @@ export default {
 
   data() {
     return {
-      /**
-       * @type {string}
-       */
       lastError: '',
-
-      /**
-       * @type {boolean}
-       */
       isDark: false,
-
-      /**
-       * @type {string[]}
-       */
       pages: [],
-
-      /**
-       * @type {AbstractResource}
-       */
       resource: null,
-
-      /**
-       * The post is locked for this session, so there's no resource
-       * @type {boolean}
-       */
       restricted: false,
-
-      /**
-       * @type {number[]}
-       */
       selectedIndexes: [],
-
-      /**
-       * @type {boolean}
-       */
       downloadedAt: 0,
-
       showNotice: false,
-
       noticeMessage: '',
-
       ugoiraTaskProgresses: emptyUgoiraTaskProgresses(),
-
       generalTaskProgress: 0,
-
-      /**
-       * The task is queued or under way, so its progress shows even at 0%
-       * @type {boolean}
-       */
       generalTaskActive: false,
-
-      /**
-       * The task's last status was a failure
-       * @type {boolean}
-       */
       generalTaskFailed: false
-    };
+    } satisfies AppData as AppData as AppData & AppFields;
   },
 
   computed: {
-    /**
-     * @returns {boolean}
-     */
-    showApp() {
+    showApp(): boolean {
       return !!this.resource || this.restricted;
     },
 
-    downloadButtonType() {
+    downloadButtonType(): string {
       const ugoiraConverted = Object.values(this.ugoiraTaskProgresses).some(
         progress => progress.p === 1 && !progress.failed
       );
@@ -174,12 +194,13 @@ export default {
       return this.downloadedAt > 0 || ugoiraConverted ? 'success' : '';
     },
 
-    isUgoira() {
+    isUgoira(): boolean | null {
       return (
         this.resource &&
         this.resource.context &&
-        this.resource.context.type === 'Illust' &&
-        this.resource.context.illustType === 2
+        // The type is 'Illust' only on an illust, so the cast holds where illustType is read.
+        (this.resource as PixivIllustResource).context.type === 'Illust' &&
+        (this.resource as PixivIllustResource).context.illustType === 2
       );
     },
 
@@ -211,7 +232,7 @@ export default {
       return this.ugoiraProgress('zip');
     },
 
-    generalTaskProgressText() {
+    generalTaskProgressText(): string {
       if (this.generalTaskFailed) {
         return FAILED_MARK;
       } else if (this.generalTaskProgress === 1) {
@@ -225,14 +246,7 @@ export default {
   },
 
   created() {
-    /**
-     * @type {Adapter}
-     */
     this.adapter = new Adapter();
-
-    /**
-     * @type {ReturnType<typeof setTimeout>}
-     */
     this.noticeCloseTimeout = undefined;
 
     this.downloadTaskObserver = DownloadTaskObserver.getObserver();
@@ -242,9 +256,9 @@ export default {
       if (downloadTasksStatus && downloadTasksStatus.length > 0) {
         downloadTasksStatus.forEach(task => {
           if (task.type === 'PIXIV_UGOIRA') {
-            this.ugoiraTaskProgresses[task.convertType.toLowerCase()] = {
+            this.ugoiraTaskProgresses[task.convertType!.toLowerCase() as UgoiraFormat] = {
               d: task.progress,
-              p: task.processProgress,
+              p: task.processProgress!,
               active: ACTIVE_TASK_STATES.includes(task.state),
               failed: task.state === FAILURE_TASK_STATE
             };
@@ -258,14 +272,15 @@ export default {
     });
 
     this.pageChangeToken = 0;
-    // Blob urls the page resolver made for this page's previews, revoked when the page goes.
     this.previewUrls = [];
 
-    window.$eventBus.$on('pagechange', page => {
+    // createComponent() sets the bus before it mounts this.
+    window.$eventBus!.$on('pagechange', page => {
       const pageChangeToken = this.startPage();
 
       if (page) {
-        this.resource = window.$app.resource;
+        // Loaded before the event.
+        this.resource = window.$app!.resource!;
         this.observeDownloadTask();
 
         /**
@@ -284,23 +299,23 @@ export default {
             r: this.resource.getR(),
             visited_at: moment().unix()
           }
-        });
+        } satisfies BackgroundMessage);
 
         if (this.resource.getPages()) {
           if (this.resource.getPageResolver()) {
-            this.resource.getPages().forEach(page => {
+            this.resource.getPages()!.forEach(page => {
               this.pages.push('');
             });
 
-            const pageResolver = this.resource.getPageResolver();
-            const resolvePages = async (index = 0, pages) => {
+            const pageResolver = this.resource.getPageResolver()!;
+            const resolvePages = async (index = 0, pages: ComicPage[]): Promise<void> => {
               const page = pages[index];
 
               if (!page) {
                 return;
               }
 
-              let url;
+              let url: string | undefined;
 
               try {
                 url = await pageResolver(page);
@@ -318,15 +333,16 @@ export default {
               url && this.previewUrls.push(url);
 
               if (url && this.$refs.pageSelector) {
-                this.$refs.pageSelector.updatePage(index, url);
+                (this.$refs.pageSelector as InstanceType<typeof PageSelector>).updatePage(index, url);
               }
 
               resolvePages(index + 1, pages);
             };
 
-            resolvePages(0, this.resource.getPages());
+            // Only Pixiv Comic's pages come with a resolver.
+            resolvePages(0, this.resource.getPages() as ComicPage[]);
           } else {
-            this.pages = this.resource.getPages();
+            this.pages = this.resource.getPages() as string[];
           }
         }
 
@@ -334,7 +350,7 @@ export default {
       }
     });
 
-    window.$eventBus.$on('pagerestricted', () => {
+    window.$eventBus!.$on('pagerestricted', () => {
       this.startPage();
       this.downloadTaskObserver.stopObserve();
       this.restricted = true;
@@ -351,9 +367,8 @@ export default {
   methods: {
     /**
      * Reset for a new page. The returned token goes stale on the next one.
-     * @returns {number}
      */
-    startPage() {
+    startPage(): number {
       const pageChangeToken = ++this.pageChangeToken;
 
       this.revokePreviews();
@@ -378,11 +393,11 @@ export default {
     /**
      * Show a task the download manager just accepted as queued, rather than
      * keeping a finished run's tick until the next status arrives.
-     * @param {string} [ugoiraConvertType] Required for an ugoira
+     * @param ugoiraConvertType Required for an ugoira
      */
-    markTaskQueued(ugoiraConvertType) {
+    markTaskQueued(ugoiraConvertType?: UgoiraFormat): void {
       if (this.isUgoira) {
-        this.ugoiraTaskProgresses[ugoiraConvertType] = { d: 0, p: 0, active: true, failed: false };
+        this.ugoiraTaskProgresses[ugoiraConvertType!] = { d: 0, p: 0, active: true, failed: false };
       } else {
         this.generalTaskProgress = 0;
         this.generalTaskActive = true;
@@ -391,14 +406,14 @@ export default {
     },
 
     /**
-     * @param {string} [ugoiraConvertType] Required for an ugoira
-     * @returns {boolean} The button's task's last status was a failure
+     * @param ugoiraConvertType Required for an ugoira
+     * @returns The button's task's last status was a failure
      */
-    isTaskFailed(ugoiraConvertType) {
-      return this.isUgoira ? !!this.ugoiraTaskProgresses[ugoiraConvertType]?.failed : this.generalTaskFailed;
+    isTaskFailed(ugoiraConvertType?: UgoiraFormat): boolean {
+      return this.isUgoira ? !!this.ugoiraTaskProgresses[ugoiraConvertType!]?.failed : this.generalTaskFailed;
     },
 
-    ugoiraProgress(type) {
+    ugoiraProgress(type: UgoiraFormat): string {
       const progress = this.ugoiraTaskProgresses[type];
 
       if (progress) {
@@ -416,17 +431,20 @@ export default {
       return '';
     },
 
-    observeDownloadTask() {
+    /** Only call it while there's a resource. */
+    observeDownloadTask(): void {
       if (this.isUgoira) {
         this.downloadTaskObserver.observeDownloadTasks(
-          ['gif', 'apng', 'mp4', 'webm', 'mkv', 'mov', 'zip'].map(type => this.resource.getDownloadTaskId(type))
+          (['gif', 'apng', 'mp4', 'webm', 'mkv', 'mov', 'zip'] as const).map(type =>
+            (this.resource as PixivIllustResource).getDownloadTaskId(type)
+          )
         );
       } else {
-        this.downloadTaskObserver.observeDownloadTasks([this.resource.getDownloadTaskId()]);
+        this.downloadTaskObserver.observeDownloadTasks([this.resource!.getDownloadTaskId()]);
       }
     },
 
-    displayNotice(message) {
+    displayNotice(message: string): void {
       if (this.noticeCloseTimeout) {
         clearTimeout(this.noticeCloseTimeout);
       }
@@ -446,23 +464,20 @@ export default {
       this.selectedIndexes = [];
     },
 
-    /**
-     * @param {Function} [fnAfterOpen]
-     */
-    async ensureDownloadManagerOpen(fnAfterOpen) {
-      const checkResponse = await browser.runtime.sendMessage({
+    async ensureDownloadManagerOpen(fnAfterOpen?: () => Promise<void>): Promise<void> {
+      const checkResponse: BackgroundResult<'download:getDownloadManagerTab'> = await browser.runtime.sendMessage({
         to: 'ws',
         action: 'download:getDownloadManagerTab'
-      });
+      } satisfies BackgroundMessage);
 
       if (!checkResponse) {
         this.displayNotice(this.tl('_opening_download_manager'));
       }
 
-      const response = await browser.runtime.sendMessage({
+      const response: BackgroundResult<'download:ensureDownloadManagerOpen'> = await browser.runtime.sendMessage({
         to: 'ws',
         action: 'download:ensureDownloadManagerOpen'
-      });
+      } satisfies BackgroundMessage);
 
       if (response) {
         // The page's observer port may predate this download manager tab, which then never hears it (#391).
@@ -478,34 +493,35 @@ export default {
       }
     },
 
-    async checkIfDownloaded() {
-      let downloadedAt = await browser.runtime.sendMessage({
+    /** Only call it while there's a resource. */
+    async checkIfDownloaded(): Promise<void> {
+      let downloadedAt: BackgroundResult<'history:checkIfDownloaded'> = await browser.runtime.sendMessage({
         to: 'ws',
         action: 'history:checkIfDownloaded',
         args: {
-          uid: this.resource.getUid()
+          uid: this.resource!.getUid()
         }
-      });
+      } satisfies BackgroundMessage);
 
       if (downloadedAt) {
         this.downloadedAt = downloadedAt;
       }
     },
 
-    getDownloadArgs({ ugoiraConvertType }) {
+    getDownloadArgs({ ugoiraConvertType }: DownloadChoice): DownloadArgs {
       // Reactive proxies throw DataCloneError in Firefox's structured clone; the JSON round-trip matches what Chrome sends.
       return JSON.parse(
         JSON.stringify({
-          unpackedResource: this.resource.unpack(),
+          unpackedResource: this.resource!.unpack(),
           options: {
             ugoiraConvertType,
             selectedIndexes: this.selectedIndexes
           }
-        })
+        } satisfies Omit<DownloadArgs, 'unpackedResource'> & { unpackedResource: ResourceContext })
       );
     },
 
-    async downloadWithDownloadManager({ ugoiraConvertType }) {
+    async downloadWithDownloadManager({ ugoiraConvertType }: DownloadChoice): Promise<void> {
       // Replacing a failed task is the retry, so there's nothing to confirm.
       const redownload = this.isTaskFailed(ugoiraConvertType);
       // Taken at the click: Pixiv can move to another work while the download manager opens or the confirm is up.
@@ -519,12 +535,18 @@ export default {
       await this.ensureDownloadManagerOpen(() => this.addDownload(download));
     },
 
-    async addDownload({ ugoiraConvertType, args, pageChangeToken, redownload = false }) {
-      let response = await browser.runtime
+    async addDownload({
+      ugoiraConvertType,
+      args,
+      pageChangeToken,
+      redownload = false
+    }: PendingDownload): Promise<void> {
+      let response: DownloadManagerResult<'download:addDownload'> = await browser.runtime
         .sendMessage({
+          to: 'op',
           action: 'download:addDownload',
           args: { ...args, options: { ...args.options, redownload } }
-        })
+        } satisfies DownloadManagerMessage)
         .catch(() => undefined);
 
       if (response && response.result) {
@@ -550,11 +572,11 @@ export default {
       }
     },
 
-    download({ ugoiraConvertType } = {}) {
+    download({ ugoiraConvertType }: DownloadChoice = {}): void {
       this.downloadWithDownloadManager({ ugoiraConvertType });
     },
 
-    pageSelectorSelectHandler(selectedPages, selectedIndexes) {
+    pageSelectorSelectHandler(selectedPages: unknown, selectedIndexes: number[]): void {
       this.selectedIndexes = selectedIndexes;
     },
 
@@ -572,7 +594,7 @@ export default {
       window.location.assign(`pixiv-omina://create-download?url=${encodeURIComponent(window.location.href)}`);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

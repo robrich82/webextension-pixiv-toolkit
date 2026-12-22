@@ -16,8 +16,10 @@
   </div>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue';
+
+export default defineComponent({
   props: {
     show: {
       required: true,
@@ -28,6 +30,10 @@ export default {
       type: Boolean,
       default: false
     }
+  },
+
+  emits: {
+    'update:show': (show: boolean) => true
   },
 
   data() {
@@ -51,7 +57,7 @@ export default {
   },
 
   methods: {
-    hanldeDialogContainerClick(event) {
+    hanldeDialogContainerClick(event: MouseEvent) {
       event.stopPropagation();
       return;
     },
@@ -62,7 +68,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

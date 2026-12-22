@@ -51,6 +51,50 @@ describe('popup App', () => {
     expect(counted.vm.totalDownloaded).toBe(`<strong>${downloaded}</strong> ${noun}.message`);
   });
 
+  test('counts every kind of download', async () => {
+    const counted = mountOption(PopupApp, {
+      browserItems: {
+        statIllustDownloaded: 1,
+        statUgoiraDownloaded: 2,
+        statMangaDownloaded: 4,
+        statNovelDownloaded: 8,
+        statComicEpisodeDownloaded: 16,
+        statUnkownDownloaded: 32
+      }
+    });
+    await flushPromises();
+
+    expect(counted.find('.card').text()).toBe('63 works.message');
+  });
+
+  test("shows the current work's details, without tags, from a pixiv tab", async () => {
+    browser._fake.reset();
+    const tab = browser._fake.addTab({
+      active: true,
+      currentWindow: true,
+      url: 'https://www.pixiv.net/artworks/1'
+    });
+    let answer;
+    const port = { onMessage: { addListener: listener => (answer = listener) }, postMessage: vi.fn() };
+    browser.tabs.connect = vi.fn(() => port);
+
+    try {
+      const mounted = mountOption(PopupApp, { browserItems: {} });
+      await flushPromises();
+
+      expect(browser.tabs.connect).toHaveBeenCalledWith(tab.id, { name: 'popup' });
+      expect(port.postMessage).toHaveBeenCalledWith({ type: 'fetch-info' });
+      expect(mounted.find('.work-info').exists()).toBe(false);
+
+      answer({ info: { id: '1', title: '<b>Title</b>', likeCount: 0 } });
+      await flushPromises();
+
+      expect(mounted.findAll('.work-info__proerty-value').map(value => value.text())).toEqual(['1', 'Title', '0']);
+    } finally {
+      delete browser.tabs.connect;
+    }
+  });
+
   describe('site access notice', () => {
     const notice = mounted => mounted.find('.host-permissions-notice');
 

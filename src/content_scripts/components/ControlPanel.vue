@@ -63,7 +63,7 @@
             class="ptk__inline-handler"
             v-if="
               browserItems.downloadPanelStyle == 2 &&
-              ['left', 'center'].indexOf(browserItems.downloadPanelPosition) >= 0
+              ['left', 'center'].indexOf(browserItems.downloadPanelPosition!) >= 0
             "
             @click="handlerClickHandle"
           >
@@ -85,12 +85,24 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
-import Button from '@/content_scripts/components/Button';
+import Button from '@/content_scripts/components/Button.vue';
 import ThemeDetector from '@/content_scripts/modules/ThemeDetector';
+import { defineComponent } from 'vue';
 
-export default {
+interface ControlPanelData {
+  currentUrl: null;
+  isDark: boolean;
+  collapse: boolean;
+}
+
+/** Set in `beforeMount()`, so not reactive. */
+interface ControlPanelFields {
+  themeDetector: ThemeDetector;
+}
+
+export default defineComponent({
   components: {
     'ptk-button': Button
   },
@@ -103,13 +115,13 @@ export default {
     },
 
     panelStyle: {
-      required: true,
+      required: false,
       type: Number,
       default: 1
     },
 
     panelPosition: {
-      required: true,
+      required: false,
       type: String,
       default: 'center'
     }
@@ -120,24 +132,12 @@ export default {
       currentUrl: null,
       isDark: false,
       collapse: true
-    };
+    } satisfies ControlPanelData as ControlPanelData as ControlPanelData & ControlPanelFields;
   },
 
   computed: {
     hasError() {
       return !!this.lastError;
-    },
-
-    iconContent() {
-      return this.isUndetermined ? 'P?' : 'P*';
-    },
-
-    userId() {
-      if (this.tool) {
-        return parseInt(this.tool.getUserId());
-      }
-
-      return 0;
     },
 
     handlerBackground() {
@@ -148,8 +148,8 @@ export default {
       return '#ffffff';
     },
 
-    ptkContainerClasses() {
-      let classes = [];
+    ptkContainerClasses(): string[] {
+      let classes: string[] = [];
 
       classes.push(`ptk__container--type-${this.panelStyle}`);
       classes.push(`ptk__container--position-${this.panelPosition}`);
@@ -157,8 +157,8 @@ export default {
       return classes;
     },
 
-    ptkCOntainerBodyClasses() {
-      let classes = [];
+    ptkCOntainerBodyClasses(): string[] {
+      let classes: string[] = [];
 
       if (this.collapse) {
         classes.push('ptk__container__body--collapse');
@@ -205,7 +205,7 @@ export default {
         this.collapse = !this.collapse;
         this.disableGuide();
       } catch (error) {
-        alert(error.message);
+        alert((error as Error).message);
       }
     },
 
@@ -213,7 +213,7 @@ export default {
       window.location.assign(`pixiv-omina://create-download?url=${encodeURIComponent(window.location.href)}`);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

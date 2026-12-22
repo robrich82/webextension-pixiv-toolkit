@@ -4,8 +4,10 @@
   >
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue';
+
+export default defineComponent({
   props: {
     text: [String, Number],
     href: String,
@@ -25,8 +27,8 @@ export default {
   emits: ['click'],
 
   computed: {
-    classnames() {
-      let classnames = [];
+    classnames(): string {
+      let classnames: string[] = [];
 
       if (this.type) {
         classnames.push(`button--${this.type}`);
@@ -47,7 +49,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

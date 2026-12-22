@@ -37,11 +37,20 @@
   </div>
 </template>
 
-<script>
-import Button from '@/content_scripts/components/Button';
-import Dialog from '@/content_scripts/components/Dialog';
+<script lang="ts">
+import Button from '@/content_scripts/components/Button.vue';
+import Dialog from '@/content_scripts/components/Dialog.vue';
+import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
 
-export default {
+/** A page's preview and whether it's picked. */
+interface SelectablePage {
+  /** The preview's url; empty while it's still resolving, or if that failed. */
+  page: string;
+  selected: boolean;
+}
+
+export default defineComponent({
   name: 'page-selector',
 
   components: {
@@ -52,22 +61,27 @@ export default {
   props: {
     items: {
       required: true,
-      type: Array,
+      type: Array as PropType<string[]>,
       default: []
     }
+  },
+
+  emits: {
+    select: (pages: SelectablePage[], indexes: number[]) => true,
+    download: (selection: { selectedPageIndexes: number[] }) => true
   },
 
   data() {
     return {
       show: false,
       showSelectionDialog: false,
-      pages: [],
-      selectedPageIndexes: []
+      pages: [] as SelectablePage[],
+      selectedPageIndexes: [] as number[]
     };
   },
 
   watch: {
-    items(val) {
+    items(val: string[]) {
       if (val) {
         this.pages = val.map(item => {
           return {
@@ -108,7 +122,7 @@ export default {
       );
     },
 
-    selectPage(idx) {
+    selectPage(idx: number) {
       let page = this.pages[idx];
 
       if (page.selected) {
@@ -123,7 +137,7 @@ export default {
         page.selected = true;
 
         if (this.selectedPageIndexes.indexOf(idx) < 0) {
-          this.selectedPageIndexes.push(parseInt(idx));
+          this.selectedPageIndexes.push(idx);
         }
       }
 
@@ -180,11 +194,11 @@ export default {
       });
     },
 
-    updatePage(index, url) {
+    updatePage(index: number, url: string) {
       this.pages[index] = Object.assign({}, this.pages[index], { page: url });
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

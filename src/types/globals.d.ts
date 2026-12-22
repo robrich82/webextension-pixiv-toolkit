@@ -25,6 +25,9 @@ declare module '*.vue' {
   export default component;
 }
 
+/** Stylesheets, imported for their side effect: Vite bundles them. */
+declare module '*.scss';
+
 /**
  * Firefox's extension API, beside the `chrome` it also provides. On Chrome only the extension pages
  * set it (from `chrome`), so the background and the content scripts must not rely on it. Converted

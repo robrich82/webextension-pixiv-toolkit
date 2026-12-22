@@ -51,12 +51,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import SuperMixin from '@/mixins/SuperMixin';
 import HostPermissionsMixin from '@/mixins/HostPermissionsMixin';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 
-export default {
+export default defineComponent({
   mixins: [SuperMixin, HostPermissionsMixin],
 
   data() {
@@ -75,29 +77,28 @@ export default {
         'viewCount'
       ],
 
-      properties: null,
+      /** The current work's details, asked for only on www.pixiv.net; null until the content script sends them. */
+      properties: null as Record<string, unknown> | null,
 
       downloadManagerOpenning: false
     };
   },
 
   computed: {
-    totalDownloaded() {
+    totalDownloaded(): string {
       let count =
-        parseInt(this.browserItems.statIllustDownloaded) +
-        parseInt(this.browserItems.statUgoiraDownloaded) +
-        parseInt(this.browserItems.statMangaDownloaded) +
-        parseInt(this.browserItems.statNovelDownloaded) +
-        parseInt(this.browserItems.statComicEpisodeDownloaded || 0) +
-        parseInt(this.browserItems.statUnkownDownloaded || 0);
+        Number(this.browserItems.statIllustDownloaded) +
+        Number(this.browserItems.statUgoiraDownloaded) +
+        Number(this.browserItems.statMangaDownloaded) +
+        Number(this.browserItems.statNovelDownloaded) +
+        Number(this.browserItems.statComicEpisodeDownloaded || 0) +
+        Number(this.browserItems.statUnkownDownloaded || 0);
 
       return `<strong>${count}</strong> ` + this.tl(count === 1 ? 'work' : 'works');
     }
   },
 
   mounted() {
-    let self = this;
-
     /**
      * Fetch the current active tab
      */
@@ -111,12 +112,12 @@ export default {
           return;
         }
 
-        let port = browser.tabs.connect(tabs[0].id, {
+        let port = browser.tabs.connect(tabs[0].id!, {
           name: 'popup'
         });
 
         port.onMessage.addListener(message => {
-          self.properties = message.info;
+          this.properties = message.info;
         });
 
         port.postMessage({
@@ -159,16 +160,16 @@ export default {
       this.downloadManagerOpenning = true;
 
       try {
-        const tab = await browser.runtime
+        const tab: BackgroundResult<'download:getDownloadManagerTab'> = await browser.runtime
           .sendMessage({
             to: 'ws',
             action: 'download:getDownloadManagerTab'
-          })
+          } satisfies BackgroundMessage)
           .catch(() => undefined);
 
         if (tab) {
           await browser.windows.update(tab.windowId, { focused: true });
-          browser.tabs.update(tab.id, { active: true });
+          browser.tabs.update(tab.id!, { active: true });
         } else {
           browser.tabs.create({
             url: browser.runtime.getURL('options_page/downloads.html'),
@@ -184,7 +185,7 @@ export default {
       browser.runtime.reload();
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

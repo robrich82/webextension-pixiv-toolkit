@@ -454,9 +454,10 @@ describe('App download', () => {
 
     await clickAndFlush(actionButtons(wrapper)[0]);
 
-    expect(sentMessages('download:addDownload')[0].args).toEqual({
-      unpackedResource: { type: 'Illust' },
-      options: { selectedIndexes: [], redownload: false }
+    expect(sentMessages('download:addDownload')[0]).toEqual({
+      to: 'op',
+      action: 'download:addDownload',
+      args: { unpackedResource: { type: 'Illust' }, options: { selectedIndexes: [], redownload: false } }
     });
     // Recorded once the task completes, not on enqueue (OptionsDownloadService.spec).
     expect(sentMessages('history:itemDownload')).toHaveLength(0);
