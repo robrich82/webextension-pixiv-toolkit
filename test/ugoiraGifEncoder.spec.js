@@ -1,7 +1,7 @@
 /**
- * The GIF encoder: gifFrame.js's frames through the real gifenc, read back with probeGif, and
- * the worker pool (pool.js) over fake workers that run the same encodeGifFrame. Node has no Worker,
- * createImageBitmap or OffscreenCanvas: ugoiraGifWorker.spec.js stubs them for gif.worker.js, and
+ * The GIF encoder: gifFrame.ts's frames through the real gifenc, read back with probeGif, and
+ * the worker pool (pool.ts) over fake workers that run the same encodeGifFrame. Node has no Worker,
+ * createImageBitmap or OffscreenCanvas: ugoiraGifWorker.spec.js stubs them for gif.worker.ts, and
  * the e2e tests run it for real.
  */
 import { FALLBACK_DELAY } from '@/options_page/modules/UgoiraEncoders/delay';
@@ -206,7 +206,7 @@ describe('workerCount', () => {
 });
 
 describe('encodeGif', () => {
-  /** Runs gif.worker.js's encodeGifFrame on { rgba, width, height } images, answering after `wait` ms. */
+  /** Runs gif.worker.ts's encodeGifFrame on { rgba, width, height } images, answering after `wait` ms. */
   class FakeWorker {
     static created = [];
     /** Set to answer every frame with this error instead. */

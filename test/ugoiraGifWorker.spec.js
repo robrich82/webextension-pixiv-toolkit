@@ -1,5 +1,5 @@
 /**
- * gif.worker.js over stubbed worker globals: Node has no createImageBitmap, OffscreenCanvas or
+ * gif.worker.ts over stubbed worker globals: Node has no createImageBitmap, OffscreenCanvas or
  * reportError. The e2e tests run it in the browsers.
  */
 import { joinGif } from '@/options_page/modules/UgoiraEncoders/gifFrame';
@@ -47,7 +47,7 @@ beforeEach(async () => {
   vi.stubGlobal('reportError', vi.fn());
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.resetModules();
-  await import('@/options_page/modules/UgoiraEncoders/gif.worker.js');
+  await import('@/options_page/modules/UgoiraEncoders/gif.worker.ts');
 });
 
 afterEach(() => {

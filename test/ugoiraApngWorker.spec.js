@@ -1,5 +1,5 @@
 /**
- * apng.worker.js over stubbed worker globals: Node has no createImageBitmap, OffscreenCanvas or
+ * apng.worker.ts over stubbed worker globals: Node has no createImageBitmap, OffscreenCanvas or
  * reportError. The e2e tests run it in the browsers.
  */
 import zlib from 'node:zlib';
@@ -58,7 +58,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.resetModules();
-  await import('@/options_page/modules/UgoiraEncoders/apng.worker.js');
+  await import('@/options_page/modules/UgoiraEncoders/apng.worker.ts');
 });
 
 afterEach(() => {
@@ -161,7 +161,7 @@ test("a frame whose previous won't decode is encoded whole, leaving the error to
   expect(result).toMatchObject({ x: 0, y: 0, width: 4, height: 3 });
 });
 
-/** A PNG of RGBA `pixels`, as png.js reads it. */
+/** A PNG of RGBA `pixels`, as png.ts reads it. */
 const pngOf = async (pixels, width, height) => {
   const encoded = await encodeApngFrame({ pixels, previous: null, width, height, alpha: true });
 
@@ -181,7 +181,7 @@ test('with exact, a PNG frame is decoded exactly, semi-transparent pixels and al
   expect(Array.from(apng.frames[0].rgba)).toEqual(Array.from(pixels));
 });
 
-test('with exact, the PNG frame before is decoded by png.js too, so only what changed is stored', async () => {
+test('with exact, the PNG frame before is decoded by png.ts too, so only what changed is stored', async () => {
   const before = new Uint8Array([200, 100, 50, 3, 10, 20, 30, 255, 0, 0, 0, 0, 255, 1, 2, 128]);
   const now = before.slice();
   now.set([9, 9, 9, 255], 8);
@@ -213,7 +213,7 @@ test('with exact, a JPEG frame still goes through the browser, colours converted
   expect(createImageBitmap).toHaveBeenCalledWith(image, { colorSpaceConversion: 'default' });
 });
 
-/** A 2x2 palette PNG using colour 5 of a one-colour palette: its header reads fine, but png.js refuses its pixels. */
+/** A 2x2 palette PNG using colour 5 of a one-colour palette: its header reads fine, but png.ts refuses its pixels. */
 const paletteOverrun = name =>
   new Blob(
     [
@@ -230,7 +230,7 @@ const paletteOverrun = name =>
     { type: name }
   );
 
-test("a PNG png.js won't take goes through the browser with its colours as stored, warning once with its frame number", async () => {
+test("a PNG png.ts won't take goes through the browser with its colours as stored, warning once with its frame number", async () => {
   const image = paletteOverrun('now');
   const previous = paletteOverrun('before');
   bitmaps.set(image, bitmap('now', 2, 2, [7, 6, 5, 4]));
@@ -244,7 +244,7 @@ test("a PNG png.js won't take goes through the browser with its colours as store
   ]);
   // The previous frame's own job warns about it.
   expect(console.warn).toHaveBeenCalledExactlyOnceWith(
-    'png.js could not decode APNG frame',
+    'png.ts could not decode APNG frame',
     4,
     'so the browser decodes it',
     new Error('The PNG uses colour 5 of a palette of 1')
@@ -255,7 +255,7 @@ test("a PNG png.js won't take goes through the browser with its colours as store
   expect(Array.from(apng.frames[0].rgba)).toEqual(Array.from(bitmap('now', 2, 2, [7, 6, 5, 4]).pixels));
 });
 
-test("a PNG fflate inflates for png.js is logged once, with its frame number and the browser's reason", async () => {
+test("a PNG fflate inflates for png.ts is logged once, with its frame number and the browser's reason", async () => {
   const junkAfter = pixel =>
     new Blob([
       new Uint8Array(
@@ -297,7 +297,7 @@ test("a PNG fflate inflates for png.js is logged once, with its frame number and
   expect(zlib.inflateSync(result.data).subarray(1)).toEqual(Buffer.from([9, 9, 9, 128]));
 });
 
-test("when the browser can't decode a PNG png.js refused either, the error gives both reasons", async () => {
+test("when the browser can't decode a PNG png.ts refused either, the error gives both reasons", async () => {
   createImageBitmap.mockRejectedValueOnce(
     new DOMException('The source image could not be decoded.', 'InvalidStateError')
   );

@@ -1,4 +1,4 @@
-/** png.js's fflate fallback, counting what it pushes; in its own file because it mocks fflate. */
+/** png.ts's fflate fallback, counting what it pushes; in its own file because it mocks fflate. */
 import zlib from 'node:zlib';
 import { pngChunk } from './helpers/probeApng.mjs';
 

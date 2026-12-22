@@ -1,8 +1,8 @@
 /**
- * The APNG encoder: apngFrame.js's frames, compressed by Node's own CompressionStream and read back
- * with probeApng, and apng.js over fake workers that run the same encodeApngFrame. The pool is
- * pool.js, shared with GIF, and test/ugoiraGifEncoder.spec.js covers its aborts and failures. Node has no Worker,
- * createImageBitmap or OffscreenCanvas: ugoiraApngWorker.spec.js stubs them for apng.worker.js, and
+ * The APNG encoder: apngFrame.ts's frames, compressed by Node's own CompressionStream and read back
+ * with probeApng, and apng.ts over fake workers that run the same encodeApngFrame. The pool is
+ * pool.ts, shared with GIF, and test/ugoiraGifEncoder.spec.js covers its aborts and failures. Node has no Worker,
+ * createImageBitmap or OffscreenCanvas: ugoiraApngWorker.spec.js stubs them for apng.worker.ts, and
  * the e2e tests run it for real.
  */
 import zlib from 'node:zlib';
@@ -54,7 +54,7 @@ const busy = (width, height, { seed = 1, alpha = false } = {}) => {
   return pixels;
 };
 
-/** Encodes whole frames the way apng.js does, then muxes them. */
+/** Encodes whole frames the way apng.ts does, then muxes them. */
 const encodeFrames = async (images, { width, height, alpha = false, delays = images.map(() => 100) }) => {
   const frames = [];
 
@@ -231,7 +231,7 @@ describe('encodeApngFrame and muxApng', () => {
 });
 
 describe('encodeApng', () => {
-  /** Runs apng.worker.js's encoding on { pixels, width, height, type } images. */
+  /** Runs apng.worker.ts's encoding on { pixels, width, height, type } images. */
   class FakeWorker {
     static created = [];
     posted = [];
@@ -268,7 +268,7 @@ describe('encodeApng', () => {
     }
   }
 
-  /** A JPEG's first bytes, or a PNG's through its first IDAT: all apng.js reads of a frame. */
+  /** A JPEG's first bytes, or a PNG's through its first IDAT: all apng.ts reads of a frame. */
   const head = (colorType, chunks) =>
     colorType === 'jpeg'
       ? Buffer.from([0xff, 0xd8, 0xff, 0xe0])
@@ -569,7 +569,7 @@ describe('encodeApng', () => {
     expect(exact).toEqual([true]);
   });
 
-  test("a frame whose header is broken rejects, naming APNG and the frame, with png.js's error as the cause", async () => {
+  test("a frame whose header is broken rejects, naming APNG and the frame, with png.ts's error as the cause", async () => {
     const broken = Object.assign(new Blob([head(2, []).subarray(0, 20)]), { pixels: busy(4, 3), width: 4, height: 3 });
     const error = await encodeApng({
       frames: [image(busy(4, 3), 4, 3, 2), broken].map(img => ({ image: img, delay: 100 })),

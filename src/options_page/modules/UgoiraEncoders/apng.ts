@@ -2,7 +2,7 @@ import { muxApng } from './apngFrame';
 import { encodeInWorkers } from './pool';
 import { readPngHeader } from './png';
 
-const createApngWorker = () => new Worker(new URL('./apng.worker.js', import.meta.url));
+const createApngWorker = () => new Worker(new URL('./apng.worker.ts', import.meta.url));
 
 const sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
 
@@ -73,7 +73,7 @@ function colorMismatch(headers) {
  * @param {{ image: Blob, delay: number }[]} options.frames JPEG or PNG frames, all one size
  * @param {(progress: number) => void} [options.onProgress] With the share of frames encoded
  * @param {AbortSignal} [options.signal] Cancels the encoding, which then rejects
- * @param {() => Worker} [options.createWorker] A worker running apng.worker.js
+ * @param {() => Worker} [options.createWorker] A worker running apng.worker.ts
  * @returns {Promise<{ data: Uint8Array, mimeType: string, extension: string }>}
  */
 export async function encodeApng({ frames, onProgress, signal, createWorker = createApngWorker }) {

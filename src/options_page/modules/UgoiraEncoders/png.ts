@@ -1,7 +1,7 @@
 /**
  * A PNG decoder for the APNG worker. A canvas would premultiply alpha and lose semi-transparent
  * pixels' colour, so when the APNG keeps the frames' colours, PNG frames are read here instead.
- * apng.js also uses readPngHeader, on the page.
+ * apng.ts also uses readPngHeader, on the page.
  */
 
 import { Inflate } from 'fflate';

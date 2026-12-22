@@ -18,7 +18,7 @@ async function encode({ image, delay, first }) {
 }
 
 /**
- * Encodes each frame it is sent, { index, image, delay, first }, into the GIF chunk gif.js joins,
+ * Encodes each frame it is sent, { index, image, delay, first }, into the GIF chunk gif.ts joins,
  * and answers { index, result: chunk } or { index, error }. Whatever it can't answer goes to reportError(),
  * which reaches the page's onerror; a rejection here would not.
  */
