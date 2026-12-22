@@ -51,7 +51,7 @@ function opaquePixels(rgba) {
   let count = 0;
 
   for (let i = 3; i < rgba.length; i += 4) {
-    count += rgba[i] >= MIN_OPAQUE_ALPHA;
+    count += rgba[i] >= MIN_OPAQUE_ALPHA ? 1 : 0;
   }
 
   if (count === rgba.length / 4) {
