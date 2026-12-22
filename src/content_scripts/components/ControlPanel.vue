@@ -87,10 +87,11 @@
 
 <script>
 import browser from '@/modules/Extension/browser';
-import Button from '@/content_scripts/components/Button';
+import Button from '@/content_scripts/components/Button.vue';
 import ThemeDetector from '@/content_scripts/modules/ThemeDetector';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'ptk-button': Button
   },
@@ -103,13 +104,13 @@ export default {
     },
 
     panelStyle: {
-      required: true,
+      required: false,
       type: Number,
       default: 1
     },
 
     panelPosition: {
-      required: true,
+      required: false,
       type: String,
       default: 'center'
     }
@@ -126,18 +127,6 @@ export default {
   computed: {
     hasError() {
       return !!this.lastError;
-    },
-
-    iconContent() {
-      return this.isUndetermined ? 'P?' : 'P*';
-    },
-
-    userId() {
-      if (this.tool) {
-        return parseInt(this.tool.getUserId());
-      }
-
-      return 0;
     },
 
     handlerBackground() {
@@ -213,7 +202,7 @@ export default {
       window.location.assign(`pixiv-omina://create-download?url=${encodeURIComponent(window.location.href)}`);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

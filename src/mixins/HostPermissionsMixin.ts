@@ -1,11 +1,12 @@
 import browser from '@/modules/Extension/browser';
 import { hasHostPermissions, requestHostPermissions } from '@/modules/Extension/hostPermissions';
+import { defineComponent } from 'vue';
 
 /**
  * `hostPermissionsMissing` for a page's notice, kept current while the user
  * grants or revokes site access elsewhere (e.g. about:addons).
  */
-export default {
+export default defineComponent({
   data() {
     return {
       hostPermissionsMissing: false
@@ -32,4 +33,4 @@ export default {
       return requestHostPermissions().then(() => this.checkHostPermissions());
     }
   }
-};
+});

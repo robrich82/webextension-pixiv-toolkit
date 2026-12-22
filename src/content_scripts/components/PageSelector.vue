@@ -38,10 +38,11 @@
 </template>
 
 <script>
-import Button from '@/content_scripts/components/Button';
-import Dialog from '@/content_scripts/components/Dialog';
+import Button from '@/content_scripts/components/Button.vue';
+import Dialog from '@/content_scripts/components/Dialog.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'page-selector',
 
   components: {
@@ -56,6 +57,8 @@ export default {
       default: []
     }
   },
+
+  emits: ['select', 'download'],
 
   data() {
     return {
@@ -123,7 +126,7 @@ export default {
         page.selected = true;
 
         if (this.selectedPageIndexes.indexOf(idx) < 0) {
-          this.selectedPageIndexes.push(parseInt(idx));
+          this.selectedPageIndexes.push(idx);
         }
       }
 
@@ -184,7 +187,7 @@ export default {
       this.pages[index] = Object.assign({}, this.pages[index], { page: url });
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

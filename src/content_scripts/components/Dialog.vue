@@ -17,7 +17,9 @@
 </template>
 
 <script>
-export default {
+import { defineComponent } from 'vue';
+
+export default defineComponent({
   props: {
     show: {
       required: true,
@@ -29,6 +31,8 @@ export default {
       default: false
     }
   },
+
+  emits: ['update:show'],
 
   data() {
     return {
@@ -62,7 +66,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

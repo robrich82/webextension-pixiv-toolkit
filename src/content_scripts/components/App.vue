@@ -53,7 +53,7 @@
       @download="pageSelectorDownloadHandler"
     ></page-selector>
     <div class="ptk__download-added-notice" v-show="showNotice">
-      {{ this.noticeMessage }}
+      {{ noticeMessage }}
     </div>
     <ptk-button v-if="browserItems.showPixivOmina && resource" class="ptk__pixiv-omina__btn" @click="passToPixivOmina"
       >Pixiv Omina</ptk-button
@@ -68,10 +68,9 @@ import Button from '@/content_scripts/components/Button.vue';
 import ControlPanel from '@/content_scripts/components/ControlPanel.vue';
 import PageSelector from '@/content_scripts/components/PageSelector.vue';
 import browser from '@/modules/Extension/browser';
-import AbstractResource from '@/modules/PageResource/AbstractResource';
 import DownloadTaskObserver from '../modules/DownloadTaskObserver';
-import { RuntimeError } from '@/errors';
 import moment from 'moment';
+import { defineComponent } from 'vue';
 
 // AbstractDownloadTask's pending, downloading and processing states: queued or under way.
 const ACTIVE_TASK_STATES = [1, 2, 99];
@@ -91,7 +90,7 @@ const emptyUgoiraTaskProgresses = () => ({
   zip: { d: 0, p: 0, active: false, failed: false }
 });
 
-export default {
+export default defineComponent({
   components: {
     'control-panel': ControlPanel,
     'ptk-button': Button,
@@ -522,6 +521,7 @@ export default {
     async addDownload({ ugoiraConvertType, args, pageChangeToken, redownload = false }) {
       let response = await browser.runtime
         .sendMessage({
+          to: 'op',
           action: 'download:addDownload',
           args: { ...args, options: { ...args.options, redownload } }
         })
@@ -572,7 +572,7 @@ export default {
       window.location.assign(`pixiv-omina://create-download?url=${encodeURIComponent(window.location.href)}`);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

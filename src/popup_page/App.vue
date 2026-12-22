@@ -55,8 +55,9 @@
 import SuperMixin from '@/mixins/SuperMixin';
 import HostPermissionsMixin from '@/mixins/HostPermissionsMixin';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   mixins: [SuperMixin, HostPermissionsMixin],
 
   data() {
@@ -84,20 +85,18 @@ export default {
   computed: {
     totalDownloaded() {
       let count =
-        parseInt(this.browserItems.statIllustDownloaded) +
-        parseInt(this.browserItems.statUgoiraDownloaded) +
-        parseInt(this.browserItems.statMangaDownloaded) +
-        parseInt(this.browserItems.statNovelDownloaded) +
-        parseInt(this.browserItems.statComicEpisodeDownloaded || 0) +
-        parseInt(this.browserItems.statUnkownDownloaded || 0);
+        Number(this.browserItems.statIllustDownloaded) +
+        Number(this.browserItems.statUgoiraDownloaded) +
+        Number(this.browserItems.statMangaDownloaded) +
+        Number(this.browserItems.statNovelDownloaded) +
+        Number(this.browserItems.statComicEpisodeDownloaded || 0) +
+        Number(this.browserItems.statUnkownDownloaded || 0);
 
       return `<strong>${count}</strong> ` + this.tl(count === 1 ? 'work' : 'works');
     }
   },
 
   mounted() {
-    let self = this;
-
     /**
      * Fetch the current active tab
      */
@@ -116,7 +115,7 @@ export default {
         });
 
         port.onMessage.addListener(message => {
-          self.properties = message.info;
+          this.properties = message.info;
         });
 
         port.postMessage({
@@ -184,7 +183,7 @@ export default {
       browser.runtime.reload();
     }
   }
-};
+});
 </script>
 
 <style lang="scss">
