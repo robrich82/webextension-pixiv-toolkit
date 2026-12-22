@@ -42,7 +42,7 @@ describe('ControlPanel', () => {
     );
   });
 
-  test('defaults to the centred style-1 panel without its props', () => {
+  test('defaults to the centred style-1 panel when its settings are unset', () => {
     const wrapper = mountPanel({ props: { panelStyle: undefined, panelPosition: undefined } });
 
     expect(wrapper.classes()).toEqual(

@@ -86,10 +86,10 @@ describe('popup App', () => {
       expect(port.postMessage).toHaveBeenCalledWith({ type: 'fetch-info' });
       expect(mounted.find('.work-info').exists()).toBe(false);
 
-      answer({ info: { id: '1', title: '<b>Title</b>' } });
+      answer({ info: { id: '1', title: '<b>Title</b>', likeCount: 0 } });
       await flushPromises();
 
-      expect(mounted.findAll('.work-info__proerty-value').map(value => value.text())).toEqual(['1', 'Title']);
+      expect(mounted.findAll('.work-info__proerty-value').map(value => value.text())).toEqual(['1', 'Title', '0']);
     } finally {
       delete browser.tabs.connect;
     }

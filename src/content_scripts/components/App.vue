@@ -99,7 +99,7 @@ interface UgoiraTaskProgress {
 interface AppData {
   lastError: string;
   isDark: boolean;
-  /** The pages' preview urls; empty for one still resolving, or that failed to. */
+  /** The pages' preview urls. All empty for pages that need resolving: PageSelector gets those from updatePage(). */
   pages: string[];
   resource: PageResource | null;
   /** The post is locked for this session, so there's no resource. */
