@@ -192,12 +192,18 @@ jobs:
       # The prebuilt image rather than `pnpm dlx renovate`: Renovate's npm tree
       # fails this repo's trustPolicy. renovate.json's custom manager bumps the
       # tag and digest together. --strict also fails on config Renovate would
-      # migrate.
+      # migrate. shell: bash adds pipefail, so tee can't hide its exit code.
       - name: Validate renovate.json
+        shell: bash
         run: >-
           docker run --rm -v "$PWD:/repo:ro" -w /repo
           ghcr.io/renovatebot/renovate:45.30.2@sha256:7215aa08c5882b90594b9925917f2e602139596b09c519674b35b3fd7749a1e7
-          renovate-config-validator --strict
+          renovate-config-validator --strict 2>&1 | tee "$RUNNER_TEMP/validator.log"
+
+      # Without RE2 the validator falls back to JS RegExp and still exits 0, so
+      # fail on its warning, and on a missing log (grep's exit 2).
+      - name: Check the validator used RE2
+        run: rc=0; grep -F 'RE2 not usable' "$RUNNER_TEMP/validator.log" || rc=$?; test "$rc" -eq 1
 
   # The one required check: it fails if a job in `needs` failed or was
   # cancelled. A skipped job passes; a skip means unchanged paths or a failure
