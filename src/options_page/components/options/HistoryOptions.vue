@@ -134,10 +134,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import Db from '@/modules/Db/Db';
 import { defineComponent } from 'vue';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 /**
  * Entries per `history:importItems` message, so the progress bar moves and no
@@ -148,17 +150,17 @@ const IMPORT_BATCH_SIZE = 500;
 export default defineComponent({
   data() {
     return {
-      enableSaveVisitHistory: true,
-      enableSaveDownloadHistory: 1,
-      displayWorkTypeLabel: true,
-      notSaveNSFWWorkInHistory: false,
+      enableSaveVisitHistory: true as StoredSettings['enableSaveVisitHistory'],
+      enableSaveDownloadHistory: 1 as StoredSettings['enableSaveDownloadHistory'],
+      displayWorkTypeLabel: true as StoredSettings['displayWorkTypeLabel'],
+      notSaveNSFWWorkInHistory: false as StoredSettings['notSaveNSFWWorkInHistory'],
       confirmDialog: false,
       importing: false,
       exporting: false,
       importedCount: 0,
       importCount: 0,
-      maxHistoryItems: 10000,
-      workCoverSize: 1
+      maxHistoryItems: 10000 as StoredSettings['maxHistoryItems'],
+      workCoverSize: 1 as StoredSettings['workCoverSize']
     };
   },
 
@@ -181,32 +183,32 @@ export default defineComponent({
     enableSaveVisitHistory(val) {
       browser.storage.local.set({
         enableSaveVisitHistory: !!val
-      });
+      } satisfies StoredSettings);
     },
 
     enableSaveDownloadHistory(val) {
       browser.storage.local.set({
         enableSaveDownloadHistory: val
-      });
+      } satisfies StoredSettings);
     },
 
     displayWorkTypeLabel(val) {
       browser.storage.local.set({
         displayWorkTypeLabel: !!val
-      });
+      } satisfies StoredSettings);
     },
 
     notSaveNSFWWorkInHistory(val) {
       browser.storage.local.set({
         notSaveNSFWWorkInHistory: !!val
-      });
+      } satisfies StoredSettings);
     },
 
     maxHistoryItems(val) {
-      if (/^\d+$/.test(val) && val > 0) {
+      if (/^\d+$/.test(val as string) && (val as number) > 0) {
         browser.storage.local.set({
           maxHistoryItems: val
-        });
+        } satisfies StoredSettings);
       } else {
         this.maxHistoryItems = 10000;
       }
@@ -214,8 +216,8 @@ export default defineComponent({
 
     workCoverSize(val) {
       browser.storage.local.set({
-        workCoverSize: val - 0
-      });
+        workCoverSize: val! - 0
+      } satisfies StoredSettings);
     }
   },
 
@@ -223,10 +225,10 @@ export default defineComponent({
     async clearHistory() {
       this.confirmDialog = false;
 
-      let cleared;
+      let cleared: BackgroundResult<'history:clear'>;
 
       try {
-        cleared = await browser.runtime.sendMessage({ to: 'ws', action: 'history:clear' });
+        cleared = await browser.runtime.sendMessage({ to: 'ws', action: 'history:clear' } satisfies BackgroundMessage);
       } catch (error) {
         console.error('Unable to clear history', error);
       }
@@ -270,10 +272,10 @@ export default defineComponent({
     /**
      * Sends the entries to the background in batches.
      *
-     * @param {Array} items plain objects: Firefox can't clone a reactive proxy
-     * @returns {Promise<number>} how many entries were imported
+     * @param items plain objects: Firefox can't clone a reactive proxy
+     * @returns how many entries were imported
      */
-    async importHistoryItems(items) {
+    async importHistoryItems(items: unknown[]): Promise<number> {
       let imported = 0;
 
       this.importing = true;
@@ -283,11 +285,11 @@ export default defineComponent({
       try {
         for (let i = 0; i < items.length; i += IMPORT_BATCH_SIZE) {
           let batch = items.slice(i, i + IMPORT_BATCH_SIZE);
-          let result = await browser.runtime.sendMessage({
+          let result: BackgroundResult<'history:importItems'> = await browser.runtime.sendMessage({
             to: 'ws',
             action: 'history:importItems',
             args: { items: batch }
-          });
+          } satisfies BackgroundMessage);
 
           if (!result) {
             throw new Error('The background did not answer history:importItems');
@@ -305,10 +307,8 @@ export default defineComponent({
 
     /**
      * Imports a file, and tells the user when nothing in it was usable.
-     *
-     * @param {Array} items
      */
-    async importAndReport(items) {
+    async importAndReport(items: unknown[]): Promise<void> {
       try {
         if ((await this.importHistoryItems(items)) === 0) {
           alert('Invalid import file');
@@ -327,10 +327,10 @@ export default defineComponent({
       let input = document.createElement('input');
       input.type = 'file';
       input.addEventListener('change', async e => {
-        let items;
+        let items: unknown;
 
         try {
-          items = JSON.parse(await e.target.files[0].text());
+          items = JSON.parse(await (e.target as HTMLInputElement).files![0].text());
         } catch (error) {
           items = null;
         }

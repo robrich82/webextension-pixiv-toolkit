@@ -35,9 +35,11 @@
   </v-dialog>
 </template>
 
-<script>
+<script lang="ts">
 import renameFormatMixin from '@@/mixins/renameFormatMixin';
 import { defineComponent } from 'vue';
+import type { ComponentPublicInstance, PropType } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
 
 export default defineComponent({
   name: 'rename-dialog',
@@ -65,7 +67,7 @@ export default defineComponent({
 
     metas: {
       required: true,
-      type: Array, // [{holder: string, title: string}]
+      type: Array as PropType<RenameMeta[]>,
       default: []
     },
 
@@ -83,8 +85,8 @@ export default defineComponent({
   },
 
   emits: {
-    'update:modelValue': renameFormat => true,
-    'update:show': show => true
+    'update:modelValue': (renameFormat: string) => true,
+    'update:show': (show: boolean) => true
   },
 
   data() {
@@ -113,9 +115,9 @@ export default defineComponent({
   },
 
   methods: {
-    pickMeta: function (meta) {
+    pickMeta: function (meta: RenameMeta) {
       this.updateFormat(meta.holder);
-      this.setInputCursor(this.$refs.renameInput.$el.querySelector('input'), meta.holder);
+      this.setInputCursor((this.$refs.renameInput as ComponentPublicInstance).$el.querySelector('input'), meta.holder);
     },
 
     updateRenameFormat() {

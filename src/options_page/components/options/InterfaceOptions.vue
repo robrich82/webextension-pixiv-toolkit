@@ -83,24 +83,25 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   data() {
     return {
-      autoActivateDownloadPanel: false,
+      autoActivateDownloadPanel: false as StoredSettings['autoActivateDownloadPanel'],
 
-      language: 'en',
+      language: 'en' as StoredSettings['language'],
 
-      downloadPanelStyle: 1,
+      downloadPanelStyle: 1 as StoredSettings['downloadPanelStyle'],
 
-      downloadPanelPosition: 'center',
+      downloadPanelPosition: 'center' as StoredSettings['downloadPanelPosition'],
 
-      showReloadInPopup: false,
+      showReloadInPopup: false as StoredSettings['showReloadInPopup'],
 
-      showPixivOmina: true
+      showPixivOmina: true as StoredSettings['showPixivOmina']
     };
   },
 
@@ -166,39 +167,39 @@ export default defineComponent({
     autoActivateDownloadPanel(val) {
       browser.storage.local.set({
         autoActivateDownloadPanel: !!val
-      });
+      } satisfies StoredSettings);
     },
 
     showReloadInPopup(val) {
       browser.storage.local.set({
         showReloadInPopup: val
-      });
+      } satisfies StoredSettings);
     },
 
     showPixivOmina(val) {
       browser.storage.local.set({
         showPixivOmina: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
   methods: {
-    onLanguageChangeHandler(val) {
+    onLanguageChangeHandler(val: string) {
       browser.storage.local.set({
         language: val
-      });
+      } satisfies StoredSettings);
     },
 
-    onDownloadPanelPositionChangeHandler(val) {
+    onDownloadPanelPositionChangeHandler(val: string) {
       browser.storage.local.set({
         downloadPanelPosition: val
-      });
+      } satisfies StoredSettings);
     },
 
-    onDownloadPanelStyleChangeHandler(val) {
+    onDownloadPanelStyleChangeHandler(val: number) {
       browser.storage.local.set({
         downloadPanelStyle: Number(val)
-      });
+      } satisfies StoredSettings);
     }
   }
 });

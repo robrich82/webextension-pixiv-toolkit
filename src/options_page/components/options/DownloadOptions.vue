@@ -80,12 +80,34 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import GrantPermissionsBtn from '@@/components/options/GrantPermissionsBtn.vue';
 import DownloadsShelfOption from '@@/components/options/DownloadsShelfOption.vue';
 import browser from '@/modules/Extension/browser';
 import defaultSettings from '@/config/default';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+
+interface DownloadOptionsData {
+  showDownloadRelativeLocationDialog: boolean;
+  hasDownloadsPermission: boolean;
+  downloadSaveAs: boolean;
+  downloadTasksWhenDownloadingImages: StoredSettings['downloadTasksWhenDownloadingImages'];
+  /** A string once its field is edited. */
+  maxProcessDownloadTasks: number | string;
+  /** A string once its field is edited. */
+  multipleDownloadsGapTime: number | string;
+  enableDownloadMetadata: boolean;
+  downloadRelativeFieldErrorMessages: string[];
+  downloadRelativeLocation: StoredSettings['downloadRelativeLocation'];
+}
+
+/** Set in `created()`, so not reactive. */
+interface DownloadOptionsFields {
+  locationRegex: RegExp;
+  /** The last valid location, which a blur puts back over an invalid one. */
+  oldDownloadRelativeLocation: StoredSettings['downloadRelativeLocation'];
+}
 
 export default defineComponent({
   components: {
@@ -104,7 +126,7 @@ export default defineComponent({
       enableDownloadMetadata: false,
       downloadRelativeFieldErrorMessages: [],
       downloadRelativeLocation: ''
-    };
+    } satisfies DownloadOptionsData as DownloadOptionsData as DownloadOptionsData & DownloadOptionsFields;
   },
 
   computed: {
@@ -137,7 +159,7 @@ export default defineComponent({
     downloadSaveAs(val) {
       browser.storage.local.set({
         downloadSaveAs: val
-      });
+      } satisfies StoredSettings);
     },
 
     maxProcessDownloadTasks(val, oldVal) {
@@ -154,19 +176,19 @@ export default defineComponent({
 
       browser.storage.local.set({
         maxProcessDownloadTasks: val
-      });
+      } satisfies StoredSettings);
     },
 
     multipleDownloadsGapTime(val) {
       browser.storage.local.set({
         multipleDownloadsGapTime: parseInt(String(val))
-      });
+      } satisfies StoredSettings);
     },
 
     enableDownloadMetadata(val) {
       browser.storage.local.set({
         enableDownloadMetadata: !!val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -193,10 +215,10 @@ export default defineComponent({
     },
 
     onDownloadRelativeLocationFieldBlurHandler() {
-      if (this.locationRegex.test(this.downloadRelativeLocation)) {
+      if (this.locationRegex.test(this.downloadRelativeLocation as string)) {
         browser.storage.local.set({
           downloadRelativeLocation: this.downloadRelativeLocation
-        });
+        } satisfies StoredSettings);
         this.oldDownloadRelativeLocation = this.downloadRelativeLocation;
       } else {
         this.downloadRelativeLocation = this.oldDownloadRelativeLocation;

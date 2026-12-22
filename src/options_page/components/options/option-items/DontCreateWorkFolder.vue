@@ -1,6 +1,7 @@
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   name: 'DontCreateWorkFolder',
@@ -8,7 +9,7 @@ export default defineComponent({
   data() {
     return {
       showThis: false,
-      value: 0
+      value: 0 as StoredSettings['dontCreateWorkFolder']
     };
   },
 
@@ -37,8 +38,8 @@ export default defineComponent({
 
   watch: {
     value(value, oldValue) {
-      if ([0, 1, 2, 3].indexOf(value) > -1) {
-        browser.storage.local.set({ dontCreateWorkFolder: value });
+      if ([0, 1, 2, 3].indexOf(value!) > -1) {
+        browser.storage.local.set({ dontCreateWorkFolder: value } satisfies StoredSettings);
       } else {
         this.value = oldValue;
       }

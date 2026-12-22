@@ -68,10 +68,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import RenameDialog from '@@/components/options/RenameDialog.vue';
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   components: {
@@ -80,17 +82,17 @@ export default defineComponent({
 
   data() {
     return {
-      renameRule: '',
+      renameRule: '' as StoredSettings['pixivComicEpisodeRenameRule'],
 
       defaultRenameRule: '{id}_{title}/{numbering_title}_{workTitle}',
 
-      renameImageRule: '',
+      renameImageRule: '' as StoredSettings['pixivComicEpisodeRenameImageRule'],
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      pageNumberStartWithOne: -2,
+      pageNumberStartWithOne: -2 as StoredSettings['pixivComicEpisodePageNumberStartWithOne'],
 
-      pageNumberLength: -2,
+      pageNumberLength: -2 as StoredSettings['pixivComicEpisodePageNumberLength'],
 
       showRenameDialog: false,
 
@@ -99,7 +101,7 @@ export default defineComponent({
   },
 
   computed: {
-    renameMetas() {
+    renameMetas(): RenameMeta[] {
       return [
         {
           holder: '{id}',
@@ -128,7 +130,7 @@ export default defineComponent({
       ];
     },
 
-    renameImageMetas() {
+    renameImageMetas(): RenameMeta[] {
       return this.renameMetas.concat({
         holder: '{pageNum}',
         title: this.tl('_page_num')
@@ -190,25 +192,25 @@ export default defineComponent({
 
       browser.storage.local.set({
         pixivComicEpisodeRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
     renameImageRule(val) {
       browser.storage.local.set({
         pixivComicEpisodeRenameImageRule: val
-      });
+      } satisfies StoredSettings);
     },
 
     pageNumberStartWithOne(val) {
       browser.storage.local.set({
         pixivComicEpisodePageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
     pageNumberLength(val) {
       browser.storage.local.set({
         pixivComicEpisodePageNumberLength: val
-      });
+      } satisfies StoredSettings);
     }
   },
 

@@ -12,16 +12,17 @@
  * @LastEditTime: 2024-09-08 11:15:17
  * @FilePath: \webextension-pixiv-toolkit\src\options_page\components\options\option-items\ZipDownloads.vue
 -->
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   name: 'ZipDownloads',
 
   data() {
     return {
-      value: 1,
+      value: 1 as StoredSettings['globalZipMultipleImages'],
       showThis: false
     };
   },
@@ -51,8 +52,8 @@ export default defineComponent({
 
   watch: {
     value(value, oldValue) {
-      if ([0, 1, 2, 3].indexOf(value) > -1) {
-        browser.storage.local.set({ globalZipMultipleImages: value });
+      if ([0, 1, 2, 3].indexOf(value!) > -1) {
+        browser.storage.local.set({ globalZipMultipleImages: value } satisfies StoredSettings);
       } else {
         this.value = oldValue;
       }

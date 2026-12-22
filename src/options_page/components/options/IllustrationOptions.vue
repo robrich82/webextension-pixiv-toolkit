@@ -68,10 +68,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import RenameDialog from '@@/components/options/RenameDialog.vue';
 import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   components: {
@@ -84,24 +86,24 @@ export default defineComponent({
 
       defaultRenameRule: '{id}_{title}',
 
-      renameRule: '',
+      renameRule: '' as StoredSettings['illustRenameRule'],
 
       showRenameImageDialog: false,
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      renameImageRule: '',
+      renameImageRule: '' as StoredSettings['illustRenameImageRule'],
 
-      pageNumberStartWithOne: -2,
+      pageNumberStartWithOne: -2 as StoredSettings['illustrationPageNumberStartWithOne'],
 
-      pageNumberLength: 0,
+      pageNumberLength: 0 as StoredSettings['illustrationPageNumberLength'],
 
-      location: ''
+      location: '' as StoredSettings['illustrationRelativeLocation']
     };
   },
 
   computed: {
-    renameMetas() {
+    renameMetas(): RenameMeta[] {
       return [
         {
           title: this.tl('_id'),
@@ -134,7 +136,7 @@ export default defineComponent({
       ];
     },
 
-    renameImageMetas() {
+    renameImageMetas(): RenameMeta[] {
       return this.renameMetas.concat({
         title: this.tl('_page_num'),
         holder: '{pageNum}'
@@ -196,7 +198,7 @@ export default defineComponent({
 
       browser.storage.local.set({
         illustRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
     renameImageRule(val) {
@@ -206,25 +208,25 @@ export default defineComponent({
 
       browser.storage.local.set({
         illustRenameImageRule: val
-      });
+      } satisfies StoredSettings);
     },
 
     pageNumberStartWithOne(val) {
       browser.storage.local.set({
         illustrationPageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
     pageNumberLength(val) {
       browser.storage.local.set({
         illustrationPageNumberLength: val
-      });
+      } satisfies StoredSettings);
     },
 
     location(val) {
       browser.storage.local.set({
         illustrationRelativeLocation: val
-      });
+      } satisfies StoredSettings);
     }
   },
 

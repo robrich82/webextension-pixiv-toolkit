@@ -16,14 +16,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   data() {
     return {
-      enablePtkSearch: true
+      enablePtkSearch: true as StoredSettings['enablePtkSearch']
     };
   },
 
@@ -35,7 +36,7 @@ export default defineComponent({
     enablePtkSearch(val) {
       browser.storage.local.set({
         enablePtkSearch: !!val
-      });
+      } satisfies StoredSettings);
     }
   }
 });

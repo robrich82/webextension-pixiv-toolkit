@@ -30,10 +30,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import RenameDialog from '@@/components/options/RenameDialog.vue';
 import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   components: {
@@ -46,14 +48,14 @@ export default defineComponent({
 
       defaultRenameRule: '{id}_{title}',
 
-      renameRule: '',
+      renameRule: '' as StoredSettings['novelRenameRule'],
 
-      novelIncludeDescription: false
+      novelIncludeDescription: false as StoredSettings['novelIncludeDescription']
     };
   },
 
   computed: {
-    renameMetas() {
+    renameMetas(): RenameMeta[] {
       return [
         {
           title: this.tl('id'),
@@ -112,7 +114,7 @@ export default defineComponent({
 
       browser.storage.local.set({
         novelRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
     novelIncludeDescription(val) {
@@ -122,7 +124,7 @@ export default defineComponent({
       if (this.browserItems.novelIncludeDescription !== val) {
         browser.storage.local.set({
           novelIncludeDescription: !!val
-        });
+        } satisfies StoredSettings);
       }
     }
   },

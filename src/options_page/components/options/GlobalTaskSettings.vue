@@ -40,13 +40,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import DownloadSaveMode from './option-items/DownloadSaveMode.vue';
 import ZipDownloads from './option-items/ZipDownloads.vue';
 import DontCreateWorkFolder from './option-items/DontCreateWorkFolder.vue';
 import CombineRenameRules from './option-items/CombineRenameRules.vue';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   name: 'global-task-setting',
@@ -60,9 +61,10 @@ export default defineComponent({
 
   data() {
     return {
-      pageNumberStartWithOne: 0,
-      pageNumberLength: 0,
-      combinWRRuleAndIRRuleWhenDontCreateWorkFolder: 0
+      pageNumberStartWithOne: 0 as StoredSettings['globalTaskPageNumberStartWithOne'],
+      pageNumberLength: 0 as StoredSettings['globalTaskPageNumberLength'],
+      combinWRRuleAndIRRuleWhenDontCreateWorkFolder:
+        0 as StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']
     };
   },
 
@@ -110,19 +112,19 @@ export default defineComponent({
     pageNumberStartWithOne(val) {
       browser.storage.local.set({
         globalTaskPageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
     pageNumberLength(val) {
       browser.storage.local.set({
         globalTaskPageNumberLength: val
-      });
+      } satisfies StoredSettings);
     },
 
     combinWRRuleAndIRRuleWhenDontCreateWorkFolder(val) {
       browser.storage.local.set({
         combinWRRuleAndIRRuleWhenDontCreateWorkFolder: val
-      });
+      } satisfies StoredSettings);
     }
   },
 

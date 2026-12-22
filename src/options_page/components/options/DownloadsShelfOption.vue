@@ -7,9 +7,10 @@
   </v-list-item>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   data() {
@@ -45,11 +46,11 @@ export default defineComponent({
   },
 
   methods: {
-    updateSettings(settings) {
+    updateSettings(settings: StoredSettings) {
       browser.storage.local.set(settings);
     },
 
-    onDisableDownloadsShelf(val) {
+    onDisableDownloadsShelf(val: boolean | null) {
       if (val === true) {
         browser.permissions.request(
           {

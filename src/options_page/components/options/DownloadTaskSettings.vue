@@ -69,7 +69,7 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import GlobalTaskSettings from '@@/components/options/GlobalTaskSettings.vue';
 import UgoiraOptions from '@@/components/options/UgoiraOptions.vue';
 import IllustrationOptions from '@@/components/options/IllustrationOptions.vue';
