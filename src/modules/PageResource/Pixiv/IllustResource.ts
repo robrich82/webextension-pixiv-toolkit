@@ -1,5 +1,6 @@
 import AbstractResource from '../AbstractResource';
 import type { IllustContext } from '@/modules/Parser/Pixiv/IllustParser';
+import type { UgoiraFormat } from '@/options_page/modules/UgoiraEncoders/codecs';
 
 /** The parser's context, and the page's url. */
 export type IllustResourceContext = IllustContext & { url: string };
@@ -56,7 +57,7 @@ class IllustResource extends AbstractResource<IllustResourceContext> {
   /**
    * @param convertType Required for an ugoira
    */
-  getDownloadTaskId(convertType?: 'apng' | 'gif' | 'mp4' | 'webm' | 'mkv' | 'mov' | 'zip'): string {
+  getDownloadTaskId(convertType?: UgoiraFormat): string {
     if (this.isUgoira()) {
       return this.getUid() + ':' + convertType!.toLowerCase();
     } else {

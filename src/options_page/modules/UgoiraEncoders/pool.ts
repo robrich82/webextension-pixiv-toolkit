@@ -1,29 +1,38 @@
+import type { EncodeOptions, WorkerAnswer } from './types';
+
 /** The most workers encoding at once; each holds a few decoded 1080p frames while it encodes. */
 const MAX_WORKERS = 4;
 
 /**
  * Frames encode independently, so they encode in parallel, leaving a core for the page.
- * @param {number} frames
- * @param {number} [cores]
- * @returns {number}
  */
-export function workerCount(frames, cores = globalThis.navigator?.hardwareConcurrency) {
+export function workerCount(frames: number, cores = globalThis.navigator?.hardwareConcurrency): number {
   return Math.max(1, Math.min(MAX_WORKERS, (cores || 2) - 1, frames));
+}
+
+interface PoolOptions<Job extends { index: number }> extends Pick<EncodeOptions, 'onProgress' | 'signal'> {
+  /** The format, for errors. */
+  name: string;
+  /** How many frames there are. */
+  count: number;
+  /** What to send a worker for frame `index`. */
+  message: (index: number) => Job;
+  createWorker: () => Worker;
 }
 
 /**
  * Encodes every frame in a pool of workers, handing each worker its next frame once it answers.
- * A worker is sent `message(index)` and answers { index, result } or { index, error }.
- * @param {object} options
- * @param {string} options.name The format, for errors
- * @param {number} options.count How many frames there are
- * @param {(index: number) => object} options.message What to send a worker for frame `index`
- * @param {() => Worker} options.createWorker
- * @param {(progress: number) => void} [options.onProgress] With the share of frames encoded
- * @param {AbortSignal} [options.signal] Cancels the encoding, which then rejects
- * @returns {Promise<any[]>} Every frame's result, in order
+ * A worker is sent `message(index)` and answers with a WorkerAnswer.
+ * @returns Every frame's result, in order
  */
-export function encodeInWorkers({ name, count, message, createWorker, onProgress, signal }) {
+export function encodeInWorkers<Job extends { index: number }, Result>({
+  name,
+  count,
+  message,
+  createWorker,
+  onProgress,
+  signal
+}: PoolOptions<Job>): Promise<Result[]> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(signal.reason);
@@ -35,8 +44,8 @@ export function encodeInWorkers({ name, count, message, createWorker, onProgress
       return;
     }
 
-    const results = new Array(count);
-    const workers = [];
+    const results = new Array<Result>(count);
+    const workers: Worker[] = [];
     let next = 0;
     let encoded = 0;
     let settled = false;
@@ -46,21 +55,22 @@ export function encodeInWorkers({ name, count, message, createWorker, onProgress
       workers.forEach(worker => worker.terminate());
       signal?.removeEventListener('abort', onAbort);
     };
-    const fail = error => {
+    const fail = (error: unknown) => {
       if (!settled) {
         cleanUp();
         reject(error);
       }
     };
-    const onAbort = () => fail(signal.reason);
-    const feed = worker => {
+    const onAbort = () => fail(signal!.reason);
+    const feed = (worker: Worker) => {
       if (next < count) {
         worker.postMessage(message(next++));
       }
     };
-    const onMessage = (worker, data) => {
+    const onMessage = (worker: Worker, data: WorkerAnswer<Result>) => {
       if (data.error !== undefined) {
-        fail(new Error(`Could not encode ${name} frame ${data.index + 1}: ${data.error}`));
+        // Every job sent has an index, so every answer does.
+        fail(new Error(`Could not encode ${name} frame ${data.index! + 1}: ${data.error}`));
         return;
       }
 
@@ -89,7 +99,7 @@ export function encodeInWorkers({ name, count, message, createWorker, onProgress
         const worker = createWorker();
 
         workers.push(worker);
-        worker.onmessage = ({ data }) => {
+        worker.onmessage = ({ data }: MessageEvent<WorkerAnswer<Result>>) => {
           if (settled) {
             return;
           }

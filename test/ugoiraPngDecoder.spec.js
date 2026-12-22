@@ -1,5 +1,5 @@
 /**
- * png.js against PNGs ImageMagick 7.1 wrote in every colour type and bit depth, with and without
+ * png.ts against PNGs ImageMagick 7.1 wrote in every colour type and bit depth, with and without
  * tRNS and Adam7 interlacing, and its RGBA decode of each (`magick <f>.png -depth 8 rgba:<f>.rgba`).
  * Those images are smooth, so every filter is also run over noise, from PNGs built here.
  */

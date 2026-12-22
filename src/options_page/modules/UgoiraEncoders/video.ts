@@ -11,11 +11,14 @@ import {
 } from 'mediabunny';
 import { VIDEO_CODECS, VIDEO_FORMAT_CODECS, codecSettingKey } from './codecs';
 import { frameDelay } from './delay';
+import type { OutputFormat } from 'mediabunny';
+import type { UgoiraCodec, VideoContainer } from './codecs';
+import type { EncodeOptions, EncodedFile, Size } from './types';
 
 export { codecSettingKey };
 
 /** The video containers ugoira convert to through WebCodecs. Their codecs are in VIDEO_FORMAT_CODECS. */
-export const VIDEO_CONTAINERS = {
+export const VIDEO_CONTAINERS: Record<VideoContainer, { createFormat: () => OutputFormat }> = {
   webm: { createFormat: () => new WebMOutputFormat() },
   // MP4 and MOV put the index up front, so a player starts before it has all loaded.
   mp4: { createFormat: () => new Mp4OutputFormat({ fastStart: 'in-memory' }) },
@@ -26,24 +29,17 @@ export const VIDEO_CONTAINERS = {
 const QUALITY = new Quality('very-high');
 
 /** H.264 and H.265 encoders refuse odd dimensions. */
-const EVEN_DIMENSION_CODECS = ['avc', 'hevc'];
+const EVEN_DIMENSION_CODECS: readonly UgoiraCodec[] = ['avc', 'hevc'];
 
-/**
- * @param {string} container
- * @returns {string[]} The offered codecs the container can hold
- */
-export function containerCodecs(container) {
+/** The offered codecs the container can hold. */
+export function containerCodecs(container: VideoContainer): UgoiraCodec[] {
   const supported = VIDEO_CONTAINERS[container].createFormat().getSupportedVideoCodecs();
 
   return VIDEO_CODECS.filter(codec => supported.includes(codec));
 }
 
-/**
- * @param {string} codec
- * @param {{ width: number, height: number }} size
- * @returns {{ width: number, height: number }} The size the codec encodes the frames at
- */
-export function encodedSize(codec, { width, height }) {
+/** The size the codec encodes the frames at. */
+export function encodedSize(codec: UgoiraCodec, { width, height }: Size): Size {
   if (!EVEN_DIMENSION_CODECS.includes(codec)) {
     return { width, height };
   }
@@ -54,12 +50,8 @@ export function encodedSize(codec, { width, height }) {
 /**
  * The preferred codec when this browser can encode it at this size, or else the first offered codec
  * the container holds that it can.
- * @param {string} container
- * @param {string} preferred
- * @param {{ width: number, height: number }} size
- * @returns {Promise<string>}
  */
-export async function chooseCodec(container, preferred, size) {
+export async function chooseCodec(container: VideoContainer, preferred: UgoiraCodec, size: Size): Promise<UgoiraCodec> {
   const codecs = containerCodecs(container);
   const candidates = codecs.includes(preferred) ? [preferred, ...codecs.filter(codec => codec !== preferred)] : codecs;
 
@@ -85,10 +77,8 @@ export async function chooseCodec(container, preferred, size) {
 
 /**
  * Each frame's start and length in seconds, from the delays in ms.
- * @param {{ delay: number }[]} frames
- * @returns {{ timestamp: number, duration: number }[]}
  */
-export function frameTimes(frames) {
+export function frameTimes(frames: { delay: number }[]): { timestamp: number; duration: number }[] {
   let elapsed = 0;
 
   return frames.map(({ delay }) => {
@@ -101,35 +91,53 @@ export function frameTimes(frames) {
   });
 }
 
+export interface EncodeVideoOptions extends EncodeOptions {
+  container: VideoContainer;
+  /**
+   * The codec to try first (chooseCodec picks another if the browser can't encode it): any string,
+   * as it comes from a stored setting. The container's default when unset, or when the container
+   * can't hold it.
+   */
+  codec?: string;
+  /**
+   * Called with the codec chosen, before encoding starts; `fallback` when this browser can't
+   * encode the one asked for.
+   */
+  onCodec?: (choice: { codec: UgoiraCodec; fallback: boolean }) => void;
+}
+
 /**
  * Encodes the frames, each shown for its own delay, as a video.
- * @param {object} options
- * @param {{ image: Blob, delay: number }[]} options.frames JPEG or PNG frames, all one size
- * @param {string} options.container A key of VIDEO_CONTAINERS
- * @param {string} [options.codec] The codec to use if the browser can; the container's default when
- *   it can't, or when the container can't hold it
- * @param {(choice: { codec: string, fallback: boolean }) => void} [options.onCodec] With the codec chosen,
- *   before encoding starts; `fallback` when this browser can't encode the one asked for
- * @param {(progress: number) => void} [options.onProgress] With the share of frames encoded
- * @param {AbortSignal} [options.signal] Cancels the encoding, which then rejects
- * @returns {Promise<{ data: ArrayBuffer, mimeType: string, extension: string, codec: string }>}
  */
-export async function encodeVideo({ frames, container, codec, onCodec, onProgress, signal }) {
+export async function encodeVideo({
+  frames,
+  container,
+  codec,
+  onCodec,
+  onProgress,
+  signal
+}: EncodeVideoOptions): Promise<EncodedFile<ArrayBuffer> & { codec: UgoiraCodec }> {
   const { createFormat } = VIDEO_CONTAINERS[container];
   const { defaultCodec } = VIDEO_FORMAT_CODECS[container];
   const times = frameTimes(frames);
-  let bitmap = await createImageBitmap(frames[0].image);
+  let bitmap: ImageBitmap | null = await createImageBitmap(frames[0].image);
   const size = { width: bitmap.width, height: bitmap.height };
-  let chosen, width, height, context, format, output, source;
+  let chosen: UgoiraCodec,
+    width: number,
+    height: number,
+    context: OffscreenCanvasRenderingContext2D,
+    format: OutputFormat,
+    output: Output<OutputFormat, BufferTarget>,
+    source: CanvasSource;
 
   try {
     // A stored codec the container can't hold reads as its default, as on the settings page.
-    const preferred = containerCodecs(container).includes(codec) ? codec : defaultCodec;
+    const preferred = containerCodecs(container).includes(codec as UgoiraCodec) ? (codec as UgoiraCodec) : defaultCodec;
     chosen = await chooseCodec(container, preferred, size);
     onCodec?.({ codec: chosen, fallback: chosen !== preferred });
     ({ width, height } = encodedSize(chosen, size));
     const canvas = new OffscreenCanvas(width, height);
-    context = canvas.getContext('2d');
+    context = canvas.getContext('2d')!;
     format = createFormat();
     output = new Output({ format, target: new BufferTarget() });
     source = new CanvasSource(canvas, { codec: chosen, quality: QUALITY });
@@ -180,13 +188,14 @@ export async function encodeVideo({ frames, container, codec, onCodec, onProgres
       await output.cancel();
     }
 
-    throw aborted ? signal.reason : error;
+    throw aborted ? signal!.reason : error;
   } finally {
     signal?.removeEventListener('abort', cancel);
   }
 
   return {
-    data: output.target.buffer,
+    // Set by finalize().
+    data: output.target.buffer!,
     mimeType: format.mimeType,
     extension: format.fileExtension.replace(/^\./, ''),
     codec: chosen

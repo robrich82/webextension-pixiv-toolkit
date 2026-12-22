@@ -1,18 +1,76 @@
 /**
  * A PNG decoder for the APNG worker. A canvas would premultiply alpha and lose semi-transparent
  * pixels' colour, so when the APNG keeps the frames' colours, PNG frames are read here instead.
- * apng.js also uses readPngHeader, on the page.
+ * apng.ts also uses readPngHeader, on the page.
  */
 
 import { Inflate } from 'fflate';
+import type { ColorChunk, Size } from './types';
+
+/** What readPngHeader reads of a frame. */
+export interface PngHeader {
+  /**
+   * For a PNG, whether it has colour type 4 or 6 or a valid tRNS; otherwise, whether it is
+   * anything but a JPEG.
+   */
+  alpha: boolean;
+  /** Unset when the frame isn't a PNG. */
+  colorType?: number;
+  /** A PNG's colour chunks before any PLTE. */
+  colorChunks: ColorChunk[];
+}
+
+export interface DecodedPng extends Size {
+  /** 8-bit RGBA. */
+  pixels: Uint8Array;
+  /** Why the browser refused the image data, when fflate inflated it instead. */
+  refused?: string;
+}
+
+/** The chunks that matter for decoding. */
+interface FoundChunks {
+  ihdr: Uint8Array | undefined;
+  palette: Uint8Array | undefined;
+  transparency: Uint8Array | undefined;
+  idat: Uint8Array<ArrayBuffer>[];
+  colorChunks: ColorChunk[];
+}
+
+/** How the image's samples are stored. */
+interface PixelFormat {
+  colorType: number;
+  depth: number;
+  /** Set for colour type 3. */
+  palette: Uint8Array | undefined;
+  transparency: Uint8Array | undefined;
+}
+
+/** One of an interlaced image's passes, or the only one of any other. */
+interface Pass {
+  /** The first pixel's x, then y. */
+  x0: number;
+  y0: number;
+  /** The step between pixels, across then down. */
+  dx: number;
+  dy: number;
+  passWidth: number;
+  passHeight: number;
+  rowBytes: number;
+}
 
 export const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 /** Colour type → samples per pixel. */
-const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 /** Colour type → the bit depths PNG allows with it. */
-const DEPTHS = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+const DEPTHS: Record<number, number[] | undefined> = {
+  0: [1, 2, 4, 8, 16],
+  2: [8, 16],
+  3: [1, 2, 4, 8],
+  4: [8, 16],
+  6: [8, 16]
+};
 
 /** Adam7's passes: x and y of the first pixel, then the step between pixels. */
 const ADAM7 = [
@@ -29,23 +87,23 @@ const ADAM7 = [
 export const MAX_PIXELS = 4096 * 4096;
 
 /** The chunks that say how to read the colours. */
-const COLOR_CHUNKS = ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'];
+const COLOR_CHUNKS: readonly string[] = ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'] satisfies ColorChunk['type'][];
+
+export const isPng = (bytes: Uint8Array): boolean => SIGNATURE.every((byte, i) => bytes[i] === byte);
+
+const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 
 /**
- * @param {Uint8Array} bytes
- * @returns {boolean}
+ * @param bytes A PNG
+ * @param visit Called for each chunk in order
+ * @param until Whether to stop at a chunk, before reading it
+ * @returns Whether `until` stopped it
  */
-export const isPng = bytes => SIGNATURE.every((byte, i) => bytes[i] === byte);
-
-const isJpeg = bytes => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-
-/**
- * @param {Uint8Array} bytes A PNG
- * @param {(type: string, data: Uint8Array) => void} visit Called for each chunk in order
- * @param {(type: string) => boolean} until Whether to stop at a chunk, before reading it
- * @returns {boolean} Whether `until` stopped it
- */
-function eachChunk(bytes, visit, until) {
+function eachChunk(
+  bytes: Uint8Array<ArrayBuffer>,
+  visit: (type: string, data: Uint8Array<ArrayBuffer>) => void,
+  until: (type: string) => boolean
+): boolean {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
 
   for (let at = 8; at + 8 <= bytes.length;) {
@@ -78,7 +136,7 @@ function eachChunk(bytes, visit, until) {
  * Whether libpng would apply this tRNS: one sample per channel for grey or RGB; for a palette,
  * 1 to as many entries as the bit depth can index of the palette's colours; never with alpha.
  */
-function validTransparency(ihdr, data, palette) {
+function validTransparency(ihdr: Uint8Array, data: Uint8Array, palette: Uint8Array | undefined): boolean {
   const [depth, colorType] = ihdr.subarray(8, 10);
 
   switch (colorType) {
@@ -87,7 +145,7 @@ function validTransparency(ihdr, data, palette) {
     case 2:
       return data.length === 6;
     case 3:
-      return Boolean(palette) && data.length > 0 && data.length <= Math.min(palette.length / 3, 1 << depth);
+      return Boolean(palette) && data.length > 0 && data.length <= Math.min(palette!.length / 3, 1 << depth);
     default:
       return false;
   }
@@ -96,12 +154,21 @@ function validTransparency(ihdr, data, palette) {
 /**
  * Reads chunks by libpng's rules: a second PLTE is an error, the first valid tRNS counts and
  * colour chunks count only before PLTE. Unlike libpng it takes the first of several IHDRs.
- * @param {Uint8Array} bytes A PNG
- * @param {(type: string, found: { idat: Uint8Array[] }) => boolean} until Whether to stop at a chunk
+ * @param bytes A PNG
+ * @param until Whether to stop at a chunk
  * @returns The chunks that matter for decoding, and whether `until` stopped the walk
  */
-function readChunks(bytes, until) {
-  const found = { ihdr: undefined, palette: undefined, transparency: undefined, idat: [], colorChunks: [] };
+function readChunks(
+  bytes: Uint8Array<ArrayBuffer>,
+  until: (type: string, found: FoundChunks) => boolean
+): FoundChunks & { stopped: boolean } {
+  const found: FoundChunks = {
+    ihdr: undefined,
+    palette: undefined,
+    transparency: undefined,
+    idat: [],
+    colorChunks: []
+  };
   const stopped = eachChunk(
     bytes,
     (type, data) => {
@@ -119,7 +186,7 @@ function readChunks(bytes, until) {
       } else if (type === 'IDAT') {
         found.idat.push(data);
       } else if (COLOR_CHUNKS.includes(type) && !found.palette) {
-        found.colorChunks.push({ type, data: data.slice() });
+        found.colorChunks.push({ type, data: data.slice() } as ColorChunk);
       }
     },
     type => until(type, found)
@@ -128,8 +195,7 @@ function readChunks(bytes, until) {
   return { ...found, stopped };
 }
 
-/** @param {Uint8Array|undefined} ihdr */
-function checkIhdr(ihdr) {
+function checkIhdr(ihdr: Uint8Array | undefined): asserts ihdr is Uint8Array {
   if (!ihdr) {
     throw new Error('The PNG has no IHDR chunk');
   }
@@ -140,12 +206,8 @@ function checkIhdr(ihdr) {
 
 /**
  * What a frame's header says, read from the start of the file only.
- * @param {Blob} image
- * @returns {Promise<{ alpha: boolean, colorType?: number, colorChunks: { type: string, data: Uint8Array }[] }>}
- *   `alpha`: for a PNG, whether it has colour type 4 or 6 or a valid tRNS; otherwise, whether it
- *   is anything but a JPEG. For a PNG, also its colour type and its colour chunks before any PLTE.
  */
-export async function readPngHeader(image) {
+export async function readPngHeader(image: Blob): Promise<PngHeader> {
   // Everything before the image data, ICC profile and all, which can take more than one read.
   for (let size = 64 * 1024; ; size *= 4) {
     const bytes = new Uint8Array(await image.slice(0, size).arrayBuffer());
@@ -165,9 +227,9 @@ export async function readPngHeader(image) {
 }
 
 /**
- * @param {Uint8Array} bytes The start of a PNG, through its first IDAT chunk's header
+ * @param bytes The start of a PNG, through its first IDAT chunk's header
  */
-function scanHeader(bytes) {
+function scanHeader(bytes: Uint8Array<ArrayBuffer>): PngHeader {
   const { ihdr, transparency, colorChunks, stopped } = readChunks(bytes, type => type === 'IDAT');
 
   checkIhdr(ihdr);
@@ -182,12 +244,14 @@ function scanHeader(bytes) {
 }
 
 /**
- * @param {Uint8Array[]} parts One zlib stream, split up as the IDAT chunks were
- * @param {number} length How many bytes the image needs; inflating stops there
- * @returns {Promise<{ data: Uint8Array, refused?: string }>} Up to `length` bytes, and when fflate
- *   inflated them, why the browser refused to
+ * @param parts One zlib stream, split up as the IDAT chunks were
+ * @param length How many bytes the image needs; inflating stops there
+ * @returns Up to `length` bytes, and when fflate inflated them, why the browser refused to
  */
-async function inflate(parts, length) {
+async function inflate(
+  parts: Uint8Array<ArrayBuffer>[],
+  length: number
+): Promise<{ data: Uint8Array; refused?: string }> {
   try {
     return { data: await inflateNatively(parts, length) };
   } catch (error) {
@@ -199,13 +263,13 @@ async function inflate(parts, length) {
     // The browsers' DecompressionStream refuses bytes after the zlib stream, a bad or missing
     // checksum and a stream with no final block, dropping output it hasn't handed over yet.
     // libpng stops once the image is filled; fflate here stops between 16 KB pushes.
-    const refused = error?.message || error?.name || String(error);
-    let data;
+    const refused = (error as Error | undefined)?.message || (error as Error | undefined)?.name || String(error);
+    let data: Uint8Array;
 
     try {
       data = inflateLeniently(new Uint8Array(await new Blob(parts).arrayBuffer()), length);
     } catch (fallbackError) {
-      throw new Error(`The PNG's image data won't inflate: ${refused} (fflate: ${fallbackError.message})`, {
+      throw new Error(`The PNG's image data won't inflate: ${refused} (fflate: ${(fallbackError as Error).message})`, {
         cause: error
       });
     }
@@ -228,11 +292,11 @@ const PUSH_BYTES = 16 * 1024;
  * Bytes fflate reads as more deflate data (corrupt data after the image's, or junk after a stream
  * with no final block) throw only when they share the push that fills the image, as fflate throws
  * before handing over that push's output.
- * @param {Uint8Array} data A zlib stream
- * @param {number} length How many bytes the image needs
- * @returns {Uint8Array} Up to `length` bytes
+ * @param data A zlib stream
+ * @param length How many bytes the image needs
+ * @returns Up to `length` bytes
  */
-function inflateLeniently(data, length) {
+function inflateLeniently(data: Uint8Array, length: number): Uint8Array {
   const [cmf, flags] = data;
 
   if (data.length < 2 || (cmf & 0x0f) !== 8 || cmf >> 4 > 7 || ((cmf << 8) | flags) % 31) {
@@ -260,7 +324,7 @@ function inflateLeniently(data, length) {
 }
 
 /** inflate() through the browser's DecompressionStream, which is faster than fflate. */
-async function inflateNatively(parts, length) {
+async function inflateNatively(parts: Uint8Array<ArrayBuffer>[], length: number): Promise<Uint8Array> {
   const reader = new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
   const out = new Uint8Array(length);
   let filled = 0;
@@ -286,14 +350,12 @@ async function inflateNatively(parts, length) {
 
 /**
  * Undoes each row's filter.
- * @param {Uint8Array} data Rows of `1 + rowBytes` bytes, the first the filter type
- * @param {number} rows
- * @param {number} rowBytes
- * @param {number} bpp Bytes per complete pixel, at least 1
- * @param {number} at Where the rows start in `data`
- * @returns {Uint8Array} The rows without their filter bytes
+ * @param data Rows of `1 + rowBytes` bytes, the first the filter type
+ * @param bpp Bytes per complete pixel, at least 1
+ * @param at Where the rows start in `data`
+ * @returns The rows without their filter bytes
  */
-function unfilter(data, rows, rowBytes, bpp, at) {
+function unfilter(data: Uint8Array, rows: number, rowBytes: number, bpp: number, at: number): Uint8Array {
   const out = new Uint8Array(rows * rowBytes);
   const left = Math.min(bpp, rowBytes);
   let prior = new Uint8Array(rowBytes);
@@ -356,11 +418,8 @@ function unfilter(data, rows, rowBytes, bpp, at) {
 /**
  * Decodes a PNG to 8-bit RGBA without touching its colours: no premultiplying and no colour
  * management. 16-bit samples round to 8 bits. Chunks after the image data are not read.
- * @param {Uint8Array} bytes
- * @returns {Promise<{ pixels: Uint8Array, width: number, height: number, refused?: string }>}
- *   `refused`: why the browser refused the image data, when fflate inflated it instead
  */
-export async function decodePng(bytes) {
+export async function decodePng(bytes: Uint8Array<ArrayBuffer>): Promise<DecodedPng> {
   if (!isPng(bytes)) {
     throw new Error('Not a PNG');
   }
@@ -417,9 +476,12 @@ export async function decodePng(bytes) {
   } catch (error) {
     // The browser's refusal may be the better clue to what broke the image data.
     throw refused
-      ? new Error(`${error.message} (fflate inflated the image data, as the browser refused it: ${refused})`, {
-          cause: error
-        })
+      ? new Error(
+          `${(error as Error).message} (fflate inflated the image data, as the browser refused it: ${refused})`,
+          {
+            cause: error
+          }
+        )
       : error;
   }
 
@@ -427,7 +489,19 @@ export async function decodePng(bytes) {
 }
 
 /** Unfilters each pass's rows of inflated image data and writes them into `pixels` as RGBA. */
-function writePasses(data, passes, { width, bpp, colorType, depth, palette, transparency, pixels }) {
+function writePasses(
+  data: Uint8Array,
+  passes: Pass[],
+  {
+    width,
+    bpp,
+    colorType,
+    depth,
+    palette,
+    transparency,
+    pixels
+  }: PixelFormat & { width: number; bpp: number; pixels: Uint8Array }
+): void {
   const writePixel = pixelWriter({ colorType, depth, palette, transparency, pixels });
   let at = 0;
 
@@ -459,8 +533,8 @@ function writePasses(data, passes, { width, bpp, colorType, depth, palette, tran
   }
 }
 
-/** @returns {(rows: Uint8Array, row: number, index: number) => number} The `index`th sample of a row, as stored */
-function sampleReader(depth) {
+/** A function reading the `index`th sample of the row starting at `row`, as stored. */
+function sampleReader(depth: number): (rows: Uint8Array, row: number, index: number) => number {
   if (depth === 16) {
     return (rows, row, index) => (rows[row + index * 2] << 8) | rows[row + index * 2 + 1];
   }
@@ -477,8 +551,8 @@ function sampleReader(depth) {
   };
 }
 
-/** @returns {(value: number) => number} A sample scaled to 8 bits, rounding */
-function scaleTo8(depth) {
+/** A function scaling a sample to 8 bits, rounding. */
+function scaleTo8(depth: number): (value: number) => number {
   if (depth === 16) {
     return value => ((value + 128) / 257) | 0;
   }
@@ -491,11 +565,14 @@ function scaleTo8(depth) {
   return value => (value * 255) / max;
 }
 
-/**
- * @returns {(rows: Uint8Array, row: number, x: number, to: number) => void} Writes the `x`th pixel
- *   of the row starting at `row` as RGBA at `to`
- */
-function pixelWriter({ colorType, depth, palette, transparency, pixels }) {
+/** A function writing the `x`th pixel of the row starting at `row` as RGBA at `to`. */
+function pixelWriter({
+  colorType,
+  depth,
+  palette,
+  transparency,
+  pixels
+}: PixelFormat & { pixels: Uint8Array }): (rows: Uint8Array, row: number, x: number, to: number) => void {
   const sample = sampleReader(depth);
   const to8 = scaleTo8(depth);
   const max = (1 << depth) - 1;
@@ -532,13 +609,13 @@ function pixelWriter({ colorType, depth, palette, transparency, pixels }) {
       return (rows, row, x, to) => {
         const index = sample(rows, row, x);
 
-        if (index * 3 + 2 >= palette.length) {
-          throw new Error(`The PNG uses colour ${index} of a palette of ${palette.length / 3}`);
+        if (index * 3 + 2 >= palette!.length) {
+          throw new Error(`The PNG uses colour ${index} of a palette of ${palette!.length / 3}`);
         }
 
-        pixels[to] = palette[index * 3];
-        pixels[to + 1] = palette[index * 3 + 1];
-        pixels[to + 2] = palette[index * 3 + 2];
+        pixels[to] = palette![index * 3];
+        pixels[to + 1] = palette![index * 3 + 1];
+        pixels[to + 2] = palette![index * 3 + 2];
         pixels[to + 3] = transparency && index < transparency.length ? transparency[index] : 255;
       };
     case 4:

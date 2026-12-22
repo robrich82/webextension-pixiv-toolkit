@@ -11,5 +11,5 @@
       "@@/*": ["./src/options_page/*"]
     }
   },
-  "include": ["test/**/*Worker.spec.*", "src/types/build.d.ts"]
+  "include": ["test/**/*Worker.spec.*", "src/types/build.d.ts", "src/types/gifenc.d.ts"]
 }

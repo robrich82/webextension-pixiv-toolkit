@@ -5,9 +5,9 @@ export const FALLBACK_DELAY = 100;
 export const MIN_IMAGE_DELAY = 20;
 
 /**
- * @param {*} delay A frame's delay from the ugoira's metadata
- * @returns {number} The delay in ms, or FALLBACK_DELAY when it isn't a positive number
+ * @param delay A frame's delay from the ugoira's metadata: Pixiv's JSON, which nothing checks before this
+ * @returns The delay in ms, or FALLBACK_DELAY when it isn't a positive number
  */
-export function frameDelay(delay) {
+export function frameDelay(delay: number): number {
   return Number.isFinite(delay) && delay > 0 ? delay : FALLBACK_DELAY;
 }
