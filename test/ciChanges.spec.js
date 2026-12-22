@@ -309,7 +309,15 @@ describe('ci.yml', () => {
 
   test('the renovate job validates renovate.json strictly', () => {
     expect(jobs.renovate).toMatch(/^ {8}run: jq empty renovate\.json$/m);
-    expect(jobs.renovate).toMatch(/renovate-config-validator --strict$/m);
+    expect(jobs.renovate).toMatch(/renovate-config-validator --strict 2>&1 \| tee "\$RUNNER_TEMP\/validator\.log"$/m);
+  });
+
+  // The validator exits 0 when it falls back from RE2 to JS RegExp.
+  test('the renovate job fails on the RE2 fallback, and on a validator failure tee would hide', () => {
+    expect(jobs.renovate).toMatch(/- name: Validate renovate\.json\n {8}shell: bash\n/);
+    expect(jobs.renovate).toMatch(
+      /grep -F 'RE2 not usable' "\$RUNNER_TEMP\/validator\.log" \|\| rc=\$\?; test "\$rc" -eq 1$/m
+    );
   });
 
   // Renovate bumps the validator image through this custom manager, which fails silently.
