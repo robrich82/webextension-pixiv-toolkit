@@ -102,7 +102,7 @@ class Application {
     /**
      * Handling incoming message which needs call service method
      */
-    // Anything not for the background: `to: 'op'`, or no `to` (App.vue's addDownload).
+    // Anything but `to: 'ws'`, which is the background's.
     if (message.to !== 'ws' && message.action) {
       (async () => {
         // DownloadsBootstrap doesn't await onBeforeBoot, so this can run before the stored settings replace the defaults.

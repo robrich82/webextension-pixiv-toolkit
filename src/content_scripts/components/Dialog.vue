@@ -32,7 +32,9 @@ export default defineComponent({
     }
   },
 
-  emits: ['update:show'],
+  emits: {
+    'update:show': (show: boolean) => true
+  },
 
   data() {
     return {

@@ -77,7 +77,7 @@ export default defineComponent({
         'viewCount'
       ],
 
-      /** The current work's details, from the content script; null when the tab has none. */
+      /** The current work's details; null until the content script sends them, which it's only asked for on www.pixiv.net. */
       properties: null as Record<string, unknown> | null,
 
       downloadManagerOpenning: false

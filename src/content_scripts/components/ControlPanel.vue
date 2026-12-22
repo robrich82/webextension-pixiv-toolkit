@@ -91,6 +91,12 @@ import Button from '@/content_scripts/components/Button.vue';
 import ThemeDetector from '@/content_scripts/modules/ThemeDetector';
 import { defineComponent } from 'vue';
 
+interface ControlPanelData {
+  currentUrl: null;
+  isDark: boolean;
+  collapse: boolean;
+}
+
 /** Set in `beforeMount()`, so not reactive. */
 interface ControlPanelFields {
   themeDetector: ThemeDetector;
@@ -126,7 +132,7 @@ export default defineComponent({
       currentUrl: null,
       isDark: false,
       collapse: true
-    } as { currentUrl: null; isDark: boolean; collapse: boolean } & ControlPanelFields;
+    } satisfies ControlPanelData as ControlPanelData as ControlPanelData & ControlPanelFields;
   },
 
   computed: {

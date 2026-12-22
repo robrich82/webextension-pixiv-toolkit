@@ -211,7 +211,7 @@ Firefox suite imports too (`e2e/fakePixivRoutes`, the `test/helpers/probe*`
 files): Node loads those, so they are `.mts` and do without the DOM's globals.
 
 `src/types` declares what the build or the pages provide without an import:
-the `define`s from `scripts/build.mjs`, the `lib/` globals and `.vue` modules.
+the `define`s from `scripts/build.mjs`, the `lib/` globals, and `.vue` and `.scss` modules.
 It also declares gifenc, which ships no types.
 `JSZip` is declared by hand: jszip's own types reference Node's, which would
 give every page `Buffer` and `process`; `src/types/noNodeGlobals.ts` fails

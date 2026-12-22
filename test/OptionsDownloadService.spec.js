@@ -27,7 +27,7 @@ import HistoryService from '@/background/services/HistoryService';
 let app;
 let background;
 
-const send = (action, args) => browser.runtime.sendMessage({ action, args });
+const send = (action, args) => browser.runtime.sendMessage({ to: 'op', action, args });
 
 /** What App.vue sends for an illustration: the unpacked resource, JSON round-tripped. */
 const addDownloadArgs = (id, options = {}) =>

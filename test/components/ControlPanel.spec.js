@@ -42,6 +42,14 @@ describe('ControlPanel', () => {
     );
   });
 
+  test('defaults to the centred style-1 panel without its props', () => {
+    const wrapper = mountPanel({ props: { panelStyle: undefined, panelPosition: undefined } });
+
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(['ptk__container--type-1', 'ptk__container--position-center'])
+    );
+  });
+
   test('the style-1 handler toggles the panel and dismisses the guide', async () => {
     const wrapper = mountPanel({ browserItems: { downloadPanelStyle: 1 } });
 

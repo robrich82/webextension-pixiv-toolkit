@@ -45,7 +45,7 @@ import type { PropType } from 'vue';
 
 /** A page's preview and whether it's picked. */
 interface SelectablePage {
-  /** The preview's url; empty until it has loaded. */
+  /** The preview's url; empty while it's still resolving, or if that failed. */
   page: string;
   selected: boolean;
 }
@@ -66,7 +66,10 @@ export default defineComponent({
     }
   },
 
-  emits: ['select', 'download'],
+  emits: {
+    select: (pages: SelectablePage[], indexes: number[]) => true,
+    download: (selection: { selectedPageIndexes: number[] }) => true
+  },
 
   data() {
     return {

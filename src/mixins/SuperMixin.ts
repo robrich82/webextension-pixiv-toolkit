@@ -13,10 +13,10 @@ interface RootData {
 }
 
 interface SuperMixinComputed {
-  browserItems: StoredSettings;
+  readonly browserItems: StoredSettings;
   /** Undefined in the popup, whose root doesn't set it. */
-  isFirefox: boolean | undefined;
-  $_browser: typeof $_browser;
+  readonly isFirefox: boolean | undefined;
+  readonly $_browser: typeof $_browser;
 }
 
 interface SuperMixinMethods {
@@ -48,7 +48,7 @@ export default {
     $_browser() {
       return window.$_browser;
     }
-  } satisfies ThisType<ComponentPublicInstance>,
+  } satisfies { [Key in keyof SuperMixinComputed]: () => SuperMixinComputed[Key] } & ThisType<ComponentPublicInstance>,
 
   methods: {
     tl(string) {

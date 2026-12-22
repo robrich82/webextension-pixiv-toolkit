@@ -17,7 +17,7 @@ import IllustResource from '@/modules/PageResource/Pixiv/IllustResource';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 
-const send = (action, args) => browser.runtime.sendMessage({ action, args });
+const send = (action, args) => browser.runtime.sendMessage({ to: 'op', action, args });
 
 const addDownloadArgs = id =>
   JSON.parse(

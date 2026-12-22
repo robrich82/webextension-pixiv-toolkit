@@ -73,6 +73,7 @@ import moment from 'moment';
 import { defineComponent } from 'vue';
 import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
 import type { PageResource, PixivIllustResource } from '@/modules/PageResource';
+import type { ResourceContext } from '@/modules/PageResource/AbstractResource';
 import type { ComicPage } from '@/modules/Parser/PixivComic/EpisodeParser';
 import type { DownloadManagerMessage, DownloadManagerResult } from '@/options_page/messages';
 import type { UgoiraFormat } from '@/options_page/modules/UgoiraEncoders/codecs';
@@ -98,13 +99,13 @@ interface UgoiraTaskProgress {
 interface AppData {
   lastError: string;
   isDark: boolean;
-  /** The pages' preview urls; empty for one still resolving. */
+  /** The pages' preview urls; empty for one still resolving, or that failed to. */
   pages: string[];
   resource: PageResource | null;
   /** The post is locked for this session, so there's no resource. */
   restricted: boolean;
   selectedIndexes: number[];
-  /** When the work was downloaded, in Unix seconds; 0 when it wasn't. */
+  /** When the work was downloaded, in Unix seconds; 0 when it wasn't, or download history is off. */
   downloadedAt: number;
   showNotice: boolean;
   noticeMessage: string;
@@ -166,10 +167,10 @@ export default defineComponent({
     return {
       lastError: '',
       isDark: false,
-      pages: [] as string[],
+      pages: [],
       resource: null,
       restricted: false,
-      selectedIndexes: [] as number[],
+      selectedIndexes: [],
       downloadedAt: 0,
       showNotice: false,
       noticeMessage: '',
@@ -177,7 +178,7 @@ export default defineComponent({
       generalTaskProgress: 0,
       generalTaskActive: false,
       generalTaskFailed: false
-    } satisfies AppData as AppData & AppFields;
+    } satisfies AppData as AppData as AppData & AppFields;
   },
 
   computed: {
@@ -516,7 +517,7 @@ export default defineComponent({
             ugoiraConvertType,
             selectedIndexes: this.selectedIndexes
           }
-        })
+        } satisfies Omit<DownloadArgs, 'unpackedResource'> & { unpackedResource: ResourceContext })
       );
     },
 

@@ -1,23 +1,20 @@
 import type { PageData } from './modules/PageFilter';
 
-/** Each event's payload; undefined for an event without one. */
-interface EventBusPayloads {
-  /** The page navigated to, once its resource is loaded; null when leaving a page. */
-  pagechange: PageData | null;
+/** Each event's payload, as `$emit`'s arguments after the type: one at most. */
+type EventBusPayloads = {
+  /** The page navigated to, once its resource is loaded; null from the root's `unload()`, which only tests call. */
+  pagechange: [page: PageData | null];
   /** The page's post is locked for this session, so it has no resource. */
-  pagerestricted: undefined;
-}
+  pagerestricted: [];
+};
 
 type EventType = keyof EventBusPayloads;
 
-type Listener<Type extends EventType> = (payload: EventBusPayloads[Type]) => void;
+type Listener<Type extends EventType> = (...payload: EventBusPayloads[Type]) => void;
 
 export interface EventBus {
   $on<Type extends EventType>(type: Type, listener: Listener<Type>): void;
-  $emit<Type extends EventType>(
-    type: Type,
-    ...payload: undefined extends EventBusPayloads[Type] ? [] : [payload: EventBusPayloads[Type]]
-  ): void;
+  $emit<Type extends EventType>(type: Type, ...payload: EventBusPayloads[Type]): void;
 }
 
 /** The content script's event bus: `$on` and a single-payload `$emit`, which is all it uses. */
