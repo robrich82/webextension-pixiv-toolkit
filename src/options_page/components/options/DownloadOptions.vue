@@ -80,13 +80,36 @@
   </div>
 </template>
 
-<script>
-import GrantPermissionsBtn from '@@/components/options/GrantPermissionsBtn';
-import DownloadsShelfOption from '@@/components/options/DownloadsShelfOption';
+<script lang="ts">
+import GrantPermissionsBtn from '@@/components/options/GrantPermissionsBtn.vue';
+import DownloadsShelfOption from '@@/components/options/DownloadsShelfOption.vue';
 import browser from '@/modules/Extension/browser';
 import defaultSettings from '@/config/default';
+import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+interface DownloadOptionsData {
+  showDownloadRelativeLocationDialog: boolean;
+  hasDownloadsPermission: boolean;
+  downloadSaveAs: boolean;
+  downloadTasksWhenDownloadingImages: StoredSettings['downloadTasksWhenDownloadingImages'];
+  /** A string once its field is edited. */
+  maxProcessDownloadTasks: number | string;
+  /** A string once its field is edited. */
+  multipleDownloadsGapTime: number | string;
+  enableDownloadMetadata: boolean;
+  downloadRelativeFieldErrorMessages: string[];
+  downloadRelativeLocation: StoredSettings['downloadRelativeLocation'];
+}
+
+/** Set in `created()`, so not reactive. */
+interface DownloadOptionsFields {
+  locationRegex: RegExp;
+  /** The last valid location, which a blur puts back over an invalid one. */
+  oldDownloadRelativeLocation: StoredSettings['downloadRelativeLocation'];
+}
+
+export default defineComponent({
   components: {
     'grant-permissions-btn': GrantPermissionsBtn,
     'downloads-shelf-option': DownloadsShelfOption
@@ -103,7 +126,7 @@ export default {
       enableDownloadMetadata: false,
       downloadRelativeFieldErrorMessages: [],
       downloadRelativeLocation: ''
-    };
+    } satisfies DownloadOptionsData as DownloadOptionsData as DownloadOptionsData & DownloadOptionsFields;
   },
 
   computed: {
@@ -133,14 +156,17 @@ export default {
   },
 
   watch: {
-    downloadSaveAs(val) {
+    downloadSaveAs(val: boolean) {
       browser.storage.local.set({
         downloadSaveAs: val
-      });
+      } satisfies StoredSettings);
     },
 
-    maxProcessDownloadTasks(val, oldVal) {
-      val = parseInt(val);
+    maxProcessDownloadTasks(
+      val: DownloadOptionsData['maxProcessDownloadTasks'],
+      oldVal: DownloadOptionsData['maxProcessDownloadTasks']
+    ) {
+      val = parseInt(String(val));
 
       // An emptied field, or a page that read storage before the install defaults landed.
       if (Number.isNaN(val)) {
@@ -153,19 +179,19 @@ export default {
 
       browser.storage.local.set({
         maxProcessDownloadTasks: val
-      });
+      } satisfies StoredSettings);
     },
 
-    multipleDownloadsGapTime(val) {
+    multipleDownloadsGapTime(val: DownloadOptionsData['multipleDownloadsGapTime']) {
       browser.storage.local.set({
-        multipleDownloadsGapTime: parseInt(val)
-      });
+        multipleDownloadsGapTime: parseInt(String(val))
+      } satisfies StoredSettings);
     },
 
-    enableDownloadMetadata(val) {
+    enableDownloadMetadata(val: boolean) {
       browser.storage.local.set({
         enableDownloadMetadata: !!val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -179,11 +205,11 @@ export default {
     this.downloadSaveAs = !!this.browserItems.downloadSaveAs;
     this.downloadTasksWhenDownloadingImages = this.browserItems.downloadTasksWhenDownloadingImages;
     // Missing before the install defaults land; null (Chrome) or NaN (Firefox) if a NaN was saved.
-    const maxProcessDownloadTasks = parseInt(this.browserItems.maxProcessDownloadTasks);
+    const maxProcessDownloadTasks = parseInt(String(this.browserItems.maxProcessDownloadTasks));
     this.maxProcessDownloadTasks = Number.isNaN(maxProcessDownloadTasks)
       ? defaultSettings.maxProcessDownloadTasks
       : maxProcessDownloadTasks;
-    this.multipleDownloadsGapTime = parseInt(this.browserItems.multipleDownloadsGapTime) || 150;
+    this.multipleDownloadsGapTime = parseInt(String(this.browserItems.multipleDownloadsGapTime)) || 150;
   },
 
   methods: {
@@ -192,15 +218,16 @@ export default {
     },
 
     onDownloadRelativeLocationFieldBlurHandler() {
-      if (this.locationRegex.test(this.downloadRelativeLocation)) {
+      // null or undefined is tested as that word, which fails for want of a trailing slash.
+      if (this.locationRegex.test(this.downloadRelativeLocation as string)) {
         browser.storage.local.set({
           downloadRelativeLocation: this.downloadRelativeLocation
-        });
+        } satisfies StoredSettings);
         this.oldDownloadRelativeLocation = this.downloadRelativeLocation;
       } else {
         this.downloadRelativeLocation = this.oldDownloadRelativeLocation;
       }
     }
   }
-};
+});
 </script>

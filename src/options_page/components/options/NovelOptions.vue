@@ -30,10 +30,14 @@
   </div>
 </template>
 
-<script>
-import RenameDialog from '@@/components/options/RenameDialog';
+<script lang="ts">
+import browser from '@/modules/Extension/browser';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
+import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -44,79 +48,83 @@ export default {
 
       defaultRenameRule: '{id}_{title}',
 
-      renameRule: '',
+      renameRule: '' as StoredSettings['novelRenameRule'],
 
-      novelIncludeDescription: false
+      novelIncludeDescription: false as StoredSettings['novelIncludeDescription']
     };
+  },
+
+  computed: {
+    renameMetas(): RenameMeta[] {
+      return [
+        {
+          title: this.tl('id'),
+          holder: '{id}'
+        },
+        {
+          title: this.tl('title'),
+          holder: '{title}'
+        },
+        {
+          title: this.tl('_author'),
+          holder: '{author}'
+        },
+        {
+          title: this.tl('_author_id'),
+          holder: '{authorId}'
+        },
+        {
+          title: this.tl('_year'),
+          holder: '{year}'
+        },
+        {
+          title: this.tl('_month'),
+          holder: '{month}'
+        },
+        {
+          title: this.tl('_day'),
+          holder: '{day}'
+        },
+        {
+          title: this.tl('_series_id'),
+          holder: '{seriesId}'
+        },
+        {
+          title: this.tl('_series_title'),
+          holder: '{seriesTitle}'
+        },
+        {
+          title: this.tl('_series_order'),
+          holder: '{seriesOrder}'
+        }
+      ];
+    }
   },
 
   created() {
     this.renameRule = this.browserItems.novelRenameRule;
     this.novelIncludeDescription = this.browserItems.novelIncludeDescription;
-
-    this.renameMetas = [
-      {
-        title: this.tl('id'),
-        holder: '{id}'
-      },
-      {
-        title: this.tl('title'),
-        holder: '{title}'
-      },
-      {
-        title: this.tl('_author'),
-        holder: '{author}'
-      },
-      {
-        title: this.tl('_author_id'),
-        holder: '{authorId}'
-      },
-      {
-        title: this.tl('_year'),
-        holder: '{year}'
-      },
-      {
-        title: this.tl('_month'),
-        holder: '{month}'
-      },
-      {
-        title: this.tl('_day'),
-        holder: '{day}'
-      },
-      {
-        title: this.tl('_series_id'),
-        holder: '{seriesId}'
-      },
-      {
-        title: this.tl('_series_title'),
-        holder: '{seriesTitle}'
-      },
-      {
-        title: this.tl('_series_order'),
-        holder: '{seriesOrder}'
-      }
-    ];
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['novelRenameRule']) {
       if (val === '') {
         val = this.renameRule = this.defaultRenameRule;
       }
 
       browser.storage.local.set({
         novelRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    novelIncludeDescription(val) {
+    novelIncludeDescription(val: StoredSettings['novelIncludeDescription']) {
       /**
        * Prevent updating setting after component is created every time
        */
       if (this.browserItems.novelIncludeDescription !== val) {
         browser.storage.local.set({
           novelIncludeDescription: !!val
-        });
+        } satisfies StoredSettings);
       }
     }
   },
@@ -126,5 +134,5 @@ export default {
       this.showRenameDialog = true;
     }
   }
-};
+});
 </script>

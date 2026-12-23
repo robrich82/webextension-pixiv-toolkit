@@ -68,11 +68,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
+import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -83,17 +86,17 @@ export default {
 
       defaultRenameRule: '{id}_{title}',
 
-      renameRule: '',
+      renameRule: '' as StoredSettings['mangaRenameRule'],
 
       showRenameImageDialog: false,
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      renameImageRule: '',
+      renameImageRule: '' as StoredSettings['mangaRenameImageRule'],
 
-      pageNumberStartWithOne: -2,
+      pageNumberStartWithOne: -2 as StoredSettings['mangaPageNumberStartWithOne'],
 
-      pageNumberLength: -2
+      pageNumberLength: -2 as StoredSettings['mangaPageNumberLength']
     };
   },
 
@@ -144,7 +147,7 @@ export default {
       ];
     },
 
-    renameMetas() {
+    renameMetas(): RenameMeta[] {
       return [
         {
           title: this.tl('_id'),
@@ -177,7 +180,7 @@ export default {
       ];
     },
 
-    renameImageMetas() {
+    renameImageMetas(): RenameMeta[] {
       return this.renameMetas.concat({
         title: this.tl('_page_num'),
         holder: '{pageNum}'
@@ -186,36 +189,36 @@ export default {
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['mangaRenameRule']) {
       if (val === '') {
         val = this.defaultRenameRule;
       }
 
       browser.storage.local.set({
         mangaRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['mangaRenameImageRule']) {
       if (val === '') {
         val = this.defaultRenameImageRule;
       }
 
       browser.storage.local.set({
         mangaRenameImageRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['mangaPageNumberStartWithOne']) {
       browser.storage.local.set({
         mangaPageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['mangaPageNumberLength']) {
       browser.storage.local.set({
         mangaPageNumberLength: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -225,5 +228,5 @@ export default {
     this.pageNumberStartWithOne = this.browserItems.mangaPageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.mangaPageNumberLength;
   }
-};
+});
 </script>

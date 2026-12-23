@@ -41,12 +41,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import browser from '@/modules/Extension/browser';
 import defaultSettings from '@/config/default';
 import repairMangaRenameRule from '@/config/repairMangaRenameRule';
 import versionCompare from '@/modules/Util/versionCompare';
+import { defineComponent } from 'vue';
+import type { Settings, StoredSettings } from '@/modules/GlobalSettings';
 
-function isNumericString(value) {
+function isNumericString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
 }
 
@@ -60,8 +63,8 @@ function isNumericString(value) {
  * Migrations don't run on imported values, so one that reshapes a value a
  * backup can carry needs a matching step here.
  */
-function pickImportableSettings(backup) {
-  const settings = {};
+function pickImportableSettings(backup: Record<string, unknown>): StoredSettings {
+  const settings: Record<string, unknown> = {};
 
   Object.keys(defaultSettings).forEach(key => {
     if (key === 'version' || !(key in backup)) {
@@ -70,9 +73,9 @@ function pickImportableSettings(backup) {
 
     const value = backup[key];
 
-    if (typeof value === typeof defaultSettings[key]) {
+    if (typeof value === typeof defaultSettings[key as keyof Settings]) {
       settings[key] = value;
-    } else if (typeof defaultSettings[key] === 'number' && isNumericString(value)) {
+    } else if (typeof defaultSettings[key as keyof Settings] === 'number' && isNumericString(value)) {
       settings[key] = Number(value);
     }
   });
@@ -88,11 +91,11 @@ function pickImportableSettings(backup) {
  * update6_0_0 folds a v5 backup's naming settings into the 6.x rename rules,
  * and it can't run on an import.
  */
-function isPreV6Backup(backup) {
+function isPreV6Backup(backup: Record<string, unknown>): boolean {
   return typeof backup.version === 'string' && versionCompare(backup.version, '6.0.0') < 0;
 }
 
-export default {
+export default defineComponent({
   methods: {
     exportSettings() {
       let blob = new Blob([JSON.stringify(this.browserItems)], { type: 'application/json' });
@@ -113,13 +116,13 @@ export default {
 
       input.type = 'file';
       input.addEventListener('change', e => {
-        const files = e.target.files;
+        const files = (e.target as HTMLInputElement).files!;
 
         let fileReader = new FileReader();
 
         fileReader.addEventListener('load', async () => {
           try {
-            const backup = JSON.parse(fileReader.result);
+            const backup = JSON.parse(fileReader.result as string);
 
             if (!backup || typeof backup !== 'object' || Array.isArray(backup)) {
               alert('This file has no settings to import');
@@ -146,7 +149,7 @@ export default {
             window.location.reload();
           } catch (e) {
             console.error(e);
-            alert('Settings could not be imported: ' + e.message);
+            alert('Settings could not be imported: ' + (e as Error).message);
           }
         });
 
@@ -164,5 +167,5 @@ export default {
       this.$router.push({ name: 'DiagnosisMessages' });
     }
   }
-};
+});
 </script>

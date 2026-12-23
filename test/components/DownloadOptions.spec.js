@@ -81,8 +81,7 @@ describe('DownloadOptions', () => {
   });
 
   // There is no `downloadTasksWhenDownloadingImages` watcher on this
-  // component, so a change never reaches storage — the same gap this suite
-  // documents for PixivComicOptions.renameImageRule.
+  // component, so a change never reaches storage.
   test('downloadTasksWhenDownloadingImages has no watcher: changing it is never persisted', async () => {
     const wrapper = shallowMountOption(DownloadOptions, { browserItems });
     await wrapper.vm.$nextTick();
@@ -200,5 +199,14 @@ describe('DownloadOptions', () => {
     void wrapper.vm.hint;
 
     expect(wrapper.vm.downloadRelativeFieldErrorMessages).toEqual(['Invalid input, example: "pixiv_downloads/"']);
+  });
+
+  test('reads numbers stored as strings as numbers', () => {
+    const wrapper = shallowMountOption(DownloadOptions, {
+      browserItems: { ...browserItems, maxProcessDownloadTasks: '5', multipleDownloadsGapTime: '200' }
+    });
+
+    expect(wrapper.vm.maxProcessDownloadTasks).toBe(5);
+    expect(wrapper.vm.multipleDownloadsGapTime).toBe(200);
   });
 });

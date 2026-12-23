@@ -8,7 +8,7 @@
           <v-btn
             size="small"
             v-for="meta in metas"
-            :key="meta.value"
+            :key="meta.holder"
             :ripple="false"
             color="info"
             @click="pickMeta(meta)"
@@ -35,10 +35,13 @@
   </v-dialog>
 </template>
 
-<script>
+<script lang="ts">
 import renameFormatMixin from '@@/mixins/renameFormatMixin';
+import { defineComponent } from 'vue';
+import type { ComponentPublicInstance, PropType } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
 
-export default {
+export default defineComponent({
   name: 'rename-dialog',
 
   mixins: [renameFormatMixin],
@@ -64,7 +67,7 @@ export default {
 
     metas: {
       required: true,
-      type: Array, // [{holder: string, title: string}]
+      type: Array as PropType<RenameMeta[]>,
       default: []
     },
 
@@ -81,6 +84,11 @@ export default {
     }
   },
 
+  emits: {
+    'update:modelValue': (renameFormat: string) => true,
+    'update:show': (show: boolean) => true
+  },
+
   data() {
     return {
       showDialog: false,
@@ -89,15 +97,15 @@ export default {
   },
 
   watch: {
-    modelValue(val) {
+    modelValue(val: string) {
       this.renameFormat = val;
     },
 
-    show(val) {
+    show(val: boolean) {
       this.showDialog = val;
     },
 
-    showDialog(val) {
+    showDialog(val: boolean) {
       this.$emit('update:show', val);
     }
   },
@@ -107,9 +115,12 @@ export default {
   },
 
   methods: {
-    pickMeta: function (meta) {
+    pickMeta: function (meta: RenameMeta) {
       this.updateFormat(meta.holder);
-      this.setInputCursor(this.$refs.renameInput.$el.querySelector('input'), meta.holder);
+      this.setInputCursor(
+        ((this.$refs.renameInput as ComponentPublicInstance).$el as HTMLElement).querySelector('input')!,
+        meta.holder
+      );
     },
 
     updateRenameFormat() {
@@ -120,7 +131,7 @@ export default {
       this.$emit('update:modelValue', this.renameFormat);
     }
   }
-};
+});
 </script>
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->

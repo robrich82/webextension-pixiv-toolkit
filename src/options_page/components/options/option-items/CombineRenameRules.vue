@@ -1,13 +1,15 @@
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   name: 'CombineRenameRules',
 
   data() {
     return {
       showThis: false,
-      value: 0
+      value: 0 as StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']
     };
   },
 
@@ -21,8 +23,8 @@ export default {
   },
 
   watch: {
-    value(val) {
-      browser.storage.local.set({ combinWRRuleAndIRRuleWhenDontCreateWorkFolder: val });
+    value(val: StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']) {
+      browser.storage.local.set({ combinWRRuleAndIRRuleWhenDontCreateWorkFolder: val } satisfies StoredSettings);
     }
   },
 
@@ -36,7 +38,7 @@ export default {
       }
     });
   }
-};
+});
 </script>
 
 <template>

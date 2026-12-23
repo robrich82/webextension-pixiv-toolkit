@@ -61,39 +61,76 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
 import { CODEC_LABELS, VIDEO_FORMAT_CODECS, codecSettingKey, encodableCodecs } from '@@/modules/UgoiraEncoders/codecs';
+import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { UgoiraCodec, VideoContainer } from '@@/modules/UgoiraEncoders/codecs';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
 
   data() {
     return {
-      renameRule: '',
+      renameRule: '' as StoredSettings['ugoiraRenameRule'],
 
       defaultRenameRule: '{id}_{title}',
 
-      animationJsonFormat: 1,
+      animationJsonFormat: 1 as StoredSettings['animationJsonFormat'],
 
       showRenameDialog: false,
 
-      videoFormats: Object.keys(VIDEO_FORMAT_CODECS),
+      videoFormats: Object.keys(VIDEO_FORMAT_CODECS) as VideoContainer[],
 
       /** Each format's codec; a missing or unknown stored value shows as the format's default. */
       codecs: Object.fromEntries(
         Object.entries(VIDEO_FORMAT_CODECS).map(([format, { defaultCodec }]) => [format, defaultCodec])
-      ),
+      ) as Record<VideoContainer, UgoiraCodec>,
 
       /** Which codecs this browser encodes, once WebCodecs answers; until then nothing is marked. */
-      encodable: null
+      encodable: null as Record<UgoiraCodec, boolean> | null
     };
   },
 
   computed: {
+    renameMetas(): RenameMeta[] {
+      return [
+        {
+          title: this.tl('_id'),
+          holder: '{id}'
+        },
+        {
+          title: this.tl('_title'),
+          holder: '{title}'
+        },
+        {
+          title: this.tl('_author'),
+          holder: '{author}'
+        },
+        {
+          title: this.tl('_author_id'),
+          holder: '{authorId}'
+        },
+        {
+          title: this.tl('_year'),
+          holder: '{year}'
+        },
+        {
+          title: this.tl('_month'),
+          holder: '{month}'
+        },
+        {
+          title: this.tl('_day'),
+          holder: '{day}'
+        }
+      ];
+    },
+
     animationJsonFormatOptions() {
       return [
         {
@@ -113,7 +150,7 @@ export default {
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['ugoiraRenameRule']) {
       if (val === '') {
         val = this.defaultRenameRule;
         this.renameRule = val;
@@ -121,13 +158,13 @@ export default {
 
       browser.storage.local.set({
         ugoiraRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    animationJsonFormat(val) {
+    animationJsonFormat(val: StoredSettings['animationJsonFormat']) {
       browser.storage.local.set({
         animationJsonFormat: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -136,7 +173,8 @@ export default {
     this.animationJsonFormat = this.browserItems.animationJsonFormat;
 
     for (const format of this.videoFormats) {
-      const stored = this.browserItems[codecSettingKey(format)];
+      // Any string, or unset; the includes() below is the check.
+      const stored = this.browserItems[codecSettingKey(format)] as UgoiraCodec;
 
       if (VIDEO_FORMAT_CODECS[format].codecs.includes(stored)) {
         this.codecs[format] = stored;
@@ -146,37 +184,6 @@ export default {
     encodableCodecs().then(encodable => {
       this.encodable = encodable;
     });
-
-    this.renameMetas = [
-      {
-        title: this.tl('_id'),
-        holder: '{id}'
-      },
-      {
-        title: this.tl('_title'),
-        holder: '{title}'
-      },
-      {
-        title: this.tl('_author'),
-        holder: '{author}'
-      },
-      {
-        title: this.tl('_author_id'),
-        holder: '{authorId}'
-      },
-      {
-        title: this.tl('_year'),
-        holder: '{year}'
-      },
-      {
-        title: this.tl('_month'),
-        holder: '{month}'
-      },
-      {
-        title: this.tl('_day'),
-        holder: '{day}'
-      }
-    ];
   },
 
   methods: {
@@ -185,7 +192,7 @@ export default {
     },
 
     /** The codecs the format holds, each marked when this browser can't encode it. */
-    codecItems(format) {
+    codecItems(format: VideoContainer) {
       return VIDEO_FORMAT_CODECS[format].codecs.map(codec => ({
         title: CODEC_LABELS[codec],
         value: codec,
@@ -193,14 +200,14 @@ export default {
       }));
     },
 
-    unencodable(codec) {
+    unencodable(codec: UgoiraCodec): boolean {
       return this.encodable?.[codec] === false;
     },
 
-    setCodec(format, codec) {
+    setCodec(format: VideoContainer, codec: UgoiraCodec): void {
       this.codecs[format] = codec;
       browser.storage.local.set({ [codecSettingKey(format)]: codec });
     }
   }
-};
+});
 </script>

@@ -5,15 +5,17 @@
  * @LastEditTime: 2024-09-08 13:20:20
  * @FilePath: \webextension-pixiv-toolkit\src\options_page\components\options\option-items\DownloadSaveMode.vue
 -->
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   name: 'DownloadSaveMode',
 
   data() {
     return {
-      value: 0
+      value: 0 as StoredSettings['downloadSaveMode']
     };
   },
 
@@ -31,7 +33,7 @@ export default {
       ];
     },
 
-    subTitle() {
+    subTitle(): string | undefined {
       if (this.value === 0) {
         return this.tl('_download_save_mode_0_desc');
       } else if (this.value === 1) {
@@ -41,9 +43,9 @@ export default {
   },
 
   watch: {
-    value(value, oldValue) {
-      if ([0, 1].indexOf(value) > -1) {
-        browser.storage.local.set({ downloadSaveMode: value });
+    value(value: StoredSettings['downloadSaveMode'], oldValue: StoredSettings['downloadSaveMode']) {
+      if ([0, 1].indexOf(value!) > -1) {
+        browser.storage.local.set({ downloadSaveMode: value } satisfies StoredSettings);
       } else {
         this.value = oldValue;
       }
@@ -53,7 +55,7 @@ export default {
   created() {
     this.value = this.browserItems.downloadSaveMode;
   }
-};
+});
 </script>
 
 <template>

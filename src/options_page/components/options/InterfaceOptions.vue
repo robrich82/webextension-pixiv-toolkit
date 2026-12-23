@@ -83,24 +83,25 @@
   </div>
 </template>
 
-<script>
-import defaultSettings from '@/config/default';
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   data() {
     return {
-      autoActivateDownloadPanel: false,
+      autoActivateDownloadPanel: false as StoredSettings['autoActivateDownloadPanel'],
 
-      language: 'en',
+      language: 'en' as StoredSettings['language'],
 
-      downloadPanelStyle: 1,
+      downloadPanelStyle: 1 as StoredSettings['downloadPanelStyle'],
 
-      downloadPanelPosition: 'center',
+      downloadPanelPosition: 'center' as StoredSettings['downloadPanelPosition'],
 
-      showReloadInPopup: false,
+      showReloadInPopup: false as StoredSettings['showReloadInPopup'],
 
-      showPixivOmina: true
+      showPixivOmina: true as StoredSettings['showPixivOmina']
     };
   },
 
@@ -163,43 +164,43 @@ export default {
   },
 
   watch: {
-    autoActivateDownloadPanel(val) {
+    autoActivateDownloadPanel(val: StoredSettings['autoActivateDownloadPanel']) {
       browser.storage.local.set({
         autoActivateDownloadPanel: !!val
-      });
+      } satisfies StoredSettings);
     },
 
-    showReloadInPopup(val) {
+    showReloadInPopup(val: StoredSettings['showReloadInPopup']) {
       browser.storage.local.set({
         showReloadInPopup: val
-      });
+      } satisfies StoredSettings);
     },
 
-    showPixivOmina(val) {
+    showPixivOmina(val: StoredSettings['showPixivOmina']) {
       browser.storage.local.set({
         showPixivOmina: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
   methods: {
-    onLanguageChangeHandler(val) {
+    onLanguageChangeHandler(val: string) {
       browser.storage.local.set({
         language: val
-      });
+      } satisfies StoredSettings);
     },
 
-    onDownloadPanelPositionChangeHandler(val) {
+    onDownloadPanelPositionChangeHandler(val: string) {
       browser.storage.local.set({
         downloadPanelPosition: val
-      });
+      } satisfies StoredSettings);
     },
 
-    onDownloadPanelStyleChangeHandler(val) {
+    onDownloadPanelStyleChangeHandler(val: number) {
       browser.storage.local.set({
-        downloadPanelStyle: parseInt(val)
-      });
+        downloadPanelStyle: Number(val)
+      } satisfies StoredSettings);
     }
   }
-};
+});
 </script>

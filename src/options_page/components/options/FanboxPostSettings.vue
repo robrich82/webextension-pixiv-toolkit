@@ -68,28 +68,31 @@
   </div>
 </template>
 
-<script>
-import RenameDialog from '@@/components/options/RenameDialog';
+<script lang="ts">
+import RenameDialog from '@@/components/options/RenameDialog.vue';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
 
   data() {
     return {
-      renameRule: '',
+      renameRule: '' as StoredSettings['fanboxPostRenameRule'],
 
       defaultRenameRule: '{id}_{title}',
 
-      renameImageRule: '',
+      renameImageRule: '' as StoredSettings['fanboxPostRenameImageRule'],
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      pageNumberStartWithOne: -2,
+      pageNumberStartWithOne: -2 as StoredSettings['fanboxPostPageNumberStartWithOne'],
 
-      pageNumberLength: -2,
+      pageNumberLength: -2 as StoredSettings['fanboxPostPageNumberLength'],
 
       showRenameDialog: false,
 
@@ -98,7 +101,7 @@ export default {
   },
 
   computed: {
-    renameMetas() {
+    renameMetas(): RenameMeta[] {
       return [
         {
           holder: '{id}',
@@ -131,7 +134,7 @@ export default {
       ];
     },
 
-    renameImageMetas() {
+    renameImageMetas(): RenameMeta[] {
       return this.renameMetas.concat({
         holder: '{pageNum}',
         title: this.tl('_page_num')
@@ -186,32 +189,32 @@ export default {
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['fanboxPostRenameRule']) {
       if (val === '') {
         this.renameRule = this.defaultRenameRule;
       }
 
       browser.storage.local.set({
         fanboxPostRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['fanboxPostRenameImageRule']) {
       browser.storage.local.set({
         fanboxPostRenameImageRule: val === '' ? this.defaultRenameImageRule : val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['fanboxPostPageNumberStartWithOne']) {
       browser.storage.local.set({
         fanboxPostPageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['fanboxPostPageNumberLength']) {
       browser.storage.local.set({
         fanboxPostPageNumberLength: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -221,5 +224,5 @@ export default {
     this.pageNumberStartWithOne = this.browserItems.fanboxPostPageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.fanboxPostPageNumberLength;
   }
-};
+});
 </script>

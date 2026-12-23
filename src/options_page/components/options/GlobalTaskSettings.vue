@@ -40,13 +40,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import browser from '@/modules/Extension/browser';
 import DownloadSaveMode from './option-items/DownloadSaveMode.vue';
 import ZipDownloads from './option-items/ZipDownloads.vue';
 import DontCreateWorkFolder from './option-items/DontCreateWorkFolder.vue';
 import CombineRenameRules from './option-items/CombineRenameRules.vue';
+import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   name: 'global-task-setting',
 
   components: {
@@ -58,9 +61,10 @@ export default {
 
   data() {
     return {
-      pageNumberStartWithOne: 0,
-      pageNumberLength: 0,
-      combinWRRuleAndIRRuleWhenDontCreateWorkFolder: 0
+      pageNumberStartWithOne: 0 as StoredSettings['globalTaskPageNumberStartWithOne'],
+      pageNumberLength: 0 as StoredSettings['globalTaskPageNumberLength'],
+      combinWRRuleAndIRRuleWhenDontCreateWorkFolder:
+        0 as StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']
     };
   },
 
@@ -105,22 +109,24 @@ export default {
   },
 
   watch: {
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['globalTaskPageNumberStartWithOne']) {
       browser.storage.local.set({
         globalTaskPageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['globalTaskPageNumberLength']) {
       browser.storage.local.set({
         globalTaskPageNumberLength: val
-      });
+      } satisfies StoredSettings);
     },
 
-    combinWRRuleAndIRRuleWhenDontCreateWorkFolder(val) {
+    combinWRRuleAndIRRuleWhenDontCreateWorkFolder(
+      val: StoredSettings['combinWRRuleAndIRRuleWhenDontCreateWorkFolder']
+    ) {
       browser.storage.local.set({
         combinWRRuleAndIRRuleWhenDontCreateWorkFolder: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -130,5 +136,5 @@ export default {
     this.combinWRRuleAndIRRuleWhenDontCreateWorkFolder =
       this.browserItems.combinWRRuleAndIRRuleWhenDontCreateWorkFolder;
   }
-};
+});
 </script>

@@ -68,11 +68,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
-import RenameDialog from '@@/components/options/RenameDialog';
+import RenameDialog from '@@/components/options/RenameDialog.vue';
+import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
@@ -83,23 +86,63 @@ export default {
 
       defaultRenameRule: '{id}_{title}',
 
-      renameRule: '',
+      renameRule: '' as StoredSettings['illustRenameRule'],
 
       showRenameImageDialog: false,
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      renameImageRule: '',
+      renameImageRule: '' as StoredSettings['illustRenameImageRule'],
 
-      pageNumberStartWithOne: -2,
+      pageNumberStartWithOne: -2 as StoredSettings['illustrationPageNumberStartWithOne'],
 
-      pageNumberLength: 0,
+      pageNumberLength: 0 as StoredSettings['illustrationPageNumberLength'],
 
-      location: ''
+      location: '' as StoredSettings['illustrationRelativeLocation']
     };
   },
 
   computed: {
+    renameMetas(): RenameMeta[] {
+      return [
+        {
+          title: this.tl('_id'),
+          holder: '{id}'
+        },
+        {
+          title: this.tl('_author_id'),
+          holder: '{authorId}'
+        },
+        {
+          title: this.tl('_title'),
+          holder: '{title}'
+        },
+        {
+          title: this.tl('_author'),
+          holder: '{author}'
+        },
+        {
+          title: this.tl('_year'),
+          holder: '{year}'
+        },
+        {
+          title: this.tl('_month'),
+          holder: '{month}'
+        },
+        {
+          title: this.tl('_day'),
+          holder: '{day}'
+        }
+      ];
+    },
+
+    renameImageMetas(): RenameMeta[] {
+      return this.renameMetas.concat({
+        title: this.tl('_page_num'),
+        holder: '{pageNum}'
+      });
+    },
+
     pageNumberLengthOptions() {
       return [
         {
@@ -148,42 +191,42 @@ export default {
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['illustRenameRule']) {
       if (val === '') {
         val = this.defaultRenameRule;
       }
 
       browser.storage.local.set({
         illustRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['illustRenameImageRule']) {
       if (val === '') {
         val = this.defaultRenameImageRule;
       }
 
       browser.storage.local.set({
         illustRenameImageRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['illustrationPageNumberStartWithOne']) {
       browser.storage.local.set({
         illustrationPageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['illustrationPageNumberLength']) {
       browser.storage.local.set({
         illustrationPageNumberLength: val
-      });
+      } satisfies StoredSettings);
     },
 
-    location(val) {
+    location(val: StoredSettings['illustrationRelativeLocation']) {
       browser.storage.local.set({
         illustrationRelativeLocation: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
@@ -193,42 +236,6 @@ export default {
     this.pageNumberStartWithOne = this.browserItems.illustrationPageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.illustrationPageNumberLength;
     this.location = this.browserItems.illustrationRelativeLocation;
-
-    this.renameMetas = [
-      {
-        title: this.tl('_id'),
-        holder: '{id}'
-      },
-      {
-        title: this.tl('_author_id'),
-        holder: '{authorId}'
-      },
-      {
-        title: this.tl('_title'),
-        holder: '{title}'
-      },
-      {
-        title: this.tl('_author'),
-        holder: '{author}'
-      },
-      {
-        title: this.tl('_year'),
-        holder: '{year}'
-      },
-      {
-        title: this.tl('_month'),
-        holder: '{month}'
-      },
-      {
-        title: this.tl('_day'),
-        holder: '{day}'
-      }
-    ];
-
-    this.renameImageMetas = this.renameMetas.concat({
-      title: this.tl('_page_num'),
-      holder: '{pageNum}'
-    });
   }
-};
+});
 </script>

@@ -68,28 +68,31 @@
   </div>
 </template>
 
-<script>
-import RenameDialog from '@@/components/options/RenameDialog';
+<script lang="ts">
+import RenameDialog from '@@/components/options/RenameDialog.vue';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { RenameMeta } from '@@/components/options/renameMeta';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+export default defineComponent({
   components: {
     'rename-dialog': RenameDialog
   },
 
   data() {
     return {
-      renameRule: '',
+      renameRule: '' as StoredSettings['pixivComicEpisodeRenameRule'],
 
       defaultRenameRule: '{id}_{title}/{numbering_title}_{workTitle}',
 
-      renameImageRule: '',
+      renameImageRule: '' as StoredSettings['pixivComicEpisodeRenameImageRule'],
 
       defaultRenameImageRule: 'p{pageNum}',
 
-      pageNumberStartWithOne: -2,
+      pageNumberStartWithOne: -2 as StoredSettings['pixivComicEpisodePageNumberStartWithOne'],
 
-      pageNumberLength: -2,
+      pageNumberLength: -2 as StoredSettings['pixivComicEpisodePageNumberLength'],
 
       showRenameDialog: false,
 
@@ -98,6 +101,42 @@ export default {
   },
 
   computed: {
+    renameMetas(): RenameMeta[] {
+      return [
+        {
+          holder: '{id}',
+          title: this.tl('_id')
+        },
+        {
+          holder: '{title}',
+          title: this.tl('_title')
+        },
+        {
+          holder: '{subTitle}',
+          title: this.tl('_sub_title')
+        },
+        {
+          holder: '{numberingTitle}',
+          title: this.tl('_numbering_title')
+        },
+        {
+          holder: '{workId}',
+          title: this.tl('_work_id')
+        },
+        {
+          holder: '{workTitle}',
+          title: this.tl('_work_title')
+        }
+      ];
+    },
+
+    renameImageMetas(): RenameMeta[] {
+      return this.renameMetas.concat({
+        holder: '{pageNum}',
+        title: this.tl('_page_num')
+      });
+    },
+
     pageNumberLengthOptions() {
       return [
         {
@@ -146,72 +185,40 @@ export default {
   },
 
   watch: {
-    renameRule(val) {
+    renameRule(val: StoredSettings['pixivComicEpisodeRenameRule']) {
       if (val === '') {
         this.renameRule = this.defaultRenameRule;
       }
 
       browser.storage.local.set({
         pixivComicEpisodeRenameRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    renameImageRule(val) {
+    renameImageRule(val: StoredSettings['pixivComicEpisodeRenameImageRule']) {
       browser.storage.local.set({
         pixivComicEpisodeRenameImageRule: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberStartWithOne(val) {
+    pageNumberStartWithOne(val: StoredSettings['pixivComicEpisodePageNumberStartWithOne']) {
       browser.storage.local.set({
         pixivComicEpisodePageNumberStartWithOne: val
-      });
+      } satisfies StoredSettings);
     },
 
-    pageNumberLength(val) {
+    pageNumberLength(val: StoredSettings['pixivComicEpisodePageNumberLength']) {
       browser.storage.local.set({
         pixivComicEpisodePageNumberLength: val
-      });
+      } satisfies StoredSettings);
     }
   },
 
   created() {
-    this.renameMetas = [
-      {
-        holder: '{id}',
-        title: this.tl('_id')
-      },
-      {
-        holder: '{title}',
-        title: this.tl('_title')
-      },
-      {
-        holder: '{subTitle}',
-        title: this.tl('_sub_title')
-      },
-      {
-        holder: '{numberingTitle}',
-        title: this.tl('_numbering_title')
-      },
-      {
-        holder: '{workId}',
-        title: this.tl('_work_id')
-      },
-      {
-        holder: '{workTitle}',
-        title: this.tl('_work_title')
-      }
-    ];
-
-    this.renameImageMetas = this.renameMetas.concat({
-      holder: '{pageNum}',
-      title: this.tl('_page_num')
-    });
-
     this.renameRule = this.browserItems.pixivComicEpisodeRenameRule;
     this.renameImageRule = this.browserItems.pixivComicEpisodeRenameImageRule;
     this.pageNumberStartWithOne = this.browserItems.pixivComicEpisodePageNumberStartWithOne;
     this.pageNumberLength = this.browserItems.pixivComicEpisodePageNumberLength;
   }
-};
+});
 </script>

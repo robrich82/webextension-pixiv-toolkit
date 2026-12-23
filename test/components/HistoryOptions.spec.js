@@ -1,5 +1,6 @@
 import '../helpers/fakeIndexedDb';
 import { flushPromises } from '@vue/test-utils';
+import { VSelect } from 'vuetify/components';
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import HistoryOptions from '@/options_page/components/options/HistoryOptions.vue';
@@ -362,5 +363,24 @@ describe('HistoryOptions', () => {
       expect(wrapper.vm.confirmDialog).toBe(false);
       expect(window.alert).not.toHaveBeenCalled();
     });
+  });
+
+  test('the download-history and cover-size selects offer their labelled choices', () => {
+    const wrapper = mountOption(HistoryOptions, { browserItems: { ...browserItems, workCoverSize: 3 } });
+    const selects = wrapper.findAllComponents(VSelect);
+
+    expect(selects.map(select => select.props('items').map(item => [item.text, item.value]))).toEqual([
+      [
+        ['_enable.message', 1],
+        ['_show_in_work_only.message', 2],
+        ['_disable.message', 0]
+      ],
+      [
+        ['_small.message', 1],
+        ['_normal.message', 2],
+        ['_large.message', 3]
+      ]
+    ]);
+    expect(selects.map(select => select.text())).toEqual(['_show_in_work_only.message', '_large.message']);
   });
 });
