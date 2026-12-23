@@ -317,6 +317,18 @@ describe('History', () => {
     expect(second.findAll('.history-item__thumb-body--blur')).toHaveLength(1);
   });
 
+  test('each thumbnail shows its cover, and an entry without one shows none', async () => {
+    servePages(mockRepo.getItems, [item(1), item(2, { cover: undefined })]);
+
+    const wrapper = mountHistory();
+    await flushPromises();
+    const covers = wrapper.findAll('.cacheable-image-bg').map(cover => cover.element.style.backgroundImage);
+
+    expect(covers[0]).toBe('url("1.jpg")');
+    // A missing cover passed on as it is fails here too: the prop is required, and a Vue warning fails the test.
+    expect(covers[1]).not.toContain('undefined');
+  });
+
   test('clicking a cover opens the work in a new tab', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     servePages(mockRepo.getItems, [item(1)]);
@@ -333,7 +345,7 @@ describe('History', () => {
     [2, { width: 137, height: 110 }],
     [3, { width: 187, height: 150 }],
     [undefined, { width: 187, height: 150 }]
-  ])('cover size setting %s gives a %o thumbnail', async (workCoverSize, size) => {
+  ])('cover size setting %s gives a %o thumbnail in a row 10px taller', async (workCoverSize, size) => {
     servePages(mockRepo.getItems, [item(1)]);
 
     const wrapper = mountHistory({ workCoverSize });
@@ -343,6 +355,7 @@ describe('History', () => {
       width: `${size.width}px`,
       height: `${size.height}px`
     });
+    expect(wrapper.find('.scroller').attributes('item-size')).toBe(String(size.height + 10));
   });
 
   test('labels each work type and downloaded items when asked to', async () => {

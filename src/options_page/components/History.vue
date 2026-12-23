@@ -258,13 +258,8 @@ export default defineComponent({
     },
 
     castWorkType(item: StoredHistoryEntry): string {
-      let type = itemTypeMaps[item.type as keyof typeof itemTypeMaps];
-
-      if (type) {
-        return itemTypeMaps[item.type as keyof typeof itemTypeMaps];
-      } else {
-        return 'uncatelogued';
-      }
+      // Any string: an imported entry can have a type that isn't in the map, or an empty one.
+      return (itemTypeMaps as Record<string, string | undefined>)[item.type] || 'uncatelogued';
     },
 
     handleScroll() {

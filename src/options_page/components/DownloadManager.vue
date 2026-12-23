@@ -49,7 +49,6 @@ import { app } from '../DownloadsApplication';
 import DownloadTask from './DownloadTask.vue';
 import { defineComponent } from 'vue';
 import type { DownloadTaskJson } from '@@/modules/DownloadTasks/AbstractDownloadTask';
-import type { UgoiraCodec } from '@@/modules/UgoiraEncoders/codecs';
 import type DownloadService from '@@/services/DownloadService';
 
 interface DownloadManagerData {
@@ -131,7 +130,7 @@ export default defineComponent({
 
     getDownloadTaskTag(download: DownloadTaskJson): string {
       if (download.type === 'PIXIV_UGOIRA') {
-        const fallback = download.fallbackCodec ? ` · ${CODEC_LABELS[download.fallbackCodec as UgoiraCodec]}` : '';
+        const fallback = download.fallbackCodec ? ` · ${CODEC_LABELS[download.fallbackCodec]}` : '';
 
         return `Pixiv Ugoira ${download.convertType!.toUpperCase()}${fallback}`;
       } else if (download.type === 'PIXIV_ILLUST') {

@@ -17,7 +17,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 
-/** An entry of the repo's `sponsors.json`, as it is on GitHub: only checked to be in a list. */
+/** An entry of upstream's `sponsors.json`, fetched from its master branch. Only checked to be in a list. */
 interface Sponsor {
   name: string;
   level: number;
@@ -39,7 +39,7 @@ export default defineComponent({
     xhr.open('get', sponsorsUrl);
 
     xhr.onload = () => {
-      let sponsors = null;
+      let sponsors: unknown = null;
 
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
@@ -47,8 +47,7 @@ export default defineComponent({
         } catch (e) {}
       }
 
-      this.sponsors =
-        Object.prototype.toString.call(sponsors) === '[object Array]' && sponsors.length > 0 ? sponsors : [];
+      this.sponsors = Array.isArray(sponsors) ? (sponsors as Sponsor[]) : [];
     };
 
     xhr.onerror = () => {

@@ -26,10 +26,10 @@ declare module '*.vue' {
 }
 
 /** Stylesheets, imported for their side effect: Vite bundles them. */
-declare module '*.scss';
-declare module '*.css';
+declare module '*.scss' {}
+declare module '*.css' {}
 
-/** An image import is its built URL. */
+/** An image import is a URL: a `data:` one when Vite inlines it. */
 declare module '*.png' {
   const url: string;
   export default url;
@@ -51,8 +51,8 @@ declare var $_browser: 'firefox' | 'default' | undefined;
 
 interface Window {
   /**
-   * The running Application in the content scripts and the download manager. Only what converted
-   * code reads; the options batches of #531 widen it.
+   * The running Application in the content scripts and the download manager. Only what the
+   * code reads.
    */
   $app?: {
     /** Unset in the content scripts until storage has loaded. */

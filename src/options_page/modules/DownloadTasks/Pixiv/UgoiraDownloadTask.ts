@@ -10,7 +10,7 @@ import { encodeApng } from '../../UgoiraEncoders/apng';
 import type { DownloaderProgress, ItemFinishData } from '@/modules/Net/Downloader';
 import type { DownloadTaskJson } from '../AbstractDownloadTask';
 import type { IllustContext, UgoiraFrame } from '@/modules/Parser/Pixiv/IllustParser';
-import type { VideoContainer } from '../../UgoiraEncoders/codecs';
+import type { UgoiraCodec, VideoContainer } from '../../UgoiraEncoders/codecs';
 import type { EncodeOptions, EncodedFile } from '../../UgoiraEncoders/types';
 
 /** The frames zips downloaded, by work, for the work's other formats to reuse. */
@@ -79,7 +79,7 @@ class UgoiraDownloadTask extends AbstractDownloadTask<IllustContext> {
   zip!: JSZip;
 
   /** The codec encoded instead of the one asked for; null when there was no fallback. */
-  fallbackCodec: string | null = null;
+  fallbackCodec: UgoiraCodec | null = null;
 
   /** Counts the start() calls that leave pending, so a load that a pause and a restart overtook doesn't go on. */
   startRun = 0;

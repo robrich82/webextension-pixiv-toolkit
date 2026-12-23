@@ -11,6 +11,7 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
 
 export default defineComponent({
   props: {
@@ -33,7 +34,7 @@ export default defineComponent({
 
     mode: {
       required: false,
-      type: String,
+      type: String as PropType<'image' | 'background'>,
       default: 'image'
     }
   },

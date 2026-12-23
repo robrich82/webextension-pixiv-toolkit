@@ -71,12 +71,8 @@ import DownloadManager from '@@/components/DownloadManager.vue';
 import Supports from '@@/components/Supports.vue';
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
-
-/** The root component's data (`downloads.ts`) that this page reads. */
-interface RootData {
-  openedTabId: number;
-  openedWindowId: number;
-}
+import type { ComponentPublicInstance } from 'vue';
+import type { RootData } from './downloads';
 
 export default defineComponent({
   name: 'App',
@@ -99,11 +95,11 @@ export default defineComponent({
     },
 
     openedTabId(): number {
-      return (this.$root as unknown as RootData).openedTabId;
+      return (this.$root as ComponentPublicInstance & RootData).openedTabId;
     },
 
     openedWindowId(): number {
-      return (this.$root as unknown as RootData).openedWindowId;
+      return (this.$root as ComponentPublicInstance & RootData).openedWindowId;
     }
   },
 
