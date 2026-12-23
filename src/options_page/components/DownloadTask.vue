@@ -28,17 +28,19 @@
   </v-card>
 </template>
 
-<script>
+<script lang="ts">
 import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
+import type { DownloadTaskJson } from '@@/modules/DownloadTasks/AbstractDownloadTask';
 
 export default defineComponent({
   name: 'download-task',
 
   props: {
     data: {
-      type: Object,
+      type: Object as PropType<DownloadTaskJson>,
       required: true,
-      validator(data) {
+      validator(data: Partial<Record<keyof DownloadTaskJson, unknown>> | null) {
         if (!data || typeof data !== 'object') {
           return false;
         }
@@ -84,7 +86,7 @@ export default defineComponent({
       }
     },
 
-    failureReason() {
+    failureReason(): string {
       return this.data.state === -1 && this.data.error ? this.data.error : '';
     }
   },
@@ -94,7 +96,7 @@ export default defineComponent({
   },
 
   methods: {
-    readableState(state) {
+    readableState(state: number): string {
       switch (state) {
         case 1:
           return 'Pending';

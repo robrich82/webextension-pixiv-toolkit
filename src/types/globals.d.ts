@@ -27,6 +27,13 @@ declare module '*.vue' {
 
 /** Stylesheets, imported for their side effect: Vite bundles them. */
 declare module '*.scss';
+declare module '*.css';
+
+/** An image import is its built URL. */
+declare module '*.png' {
+  const url: string;
+  export default url;
+}
 
 /**
  * Firefox's extension API, beside the `chrome` it also provides. On Chrome only the extension pages

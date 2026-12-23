@@ -17,7 +17,7 @@
   </v-container>
 </template>
 
-<script>
+<script lang="ts">
 import ChangeLog from '@/options_page/components/ChangeLog.vue';
 import { defineComponent } from 'vue';
 

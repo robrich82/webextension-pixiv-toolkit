@@ -66,11 +66,17 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import DownloadManager from '@@/components/DownloadManager.vue';
 import Supports from '@@/components/Supports.vue';
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+
+/** The root component's data (`downloads.ts`) that this page reads. */
+interface RootData {
+  openedTabId: number;
+  openedWindowId: number;
+}
 
 export default defineComponent({
   name: 'App',
@@ -92,12 +98,12 @@ export default defineComponent({
       return 'v' + browser.runtime.getManifest().version;
     },
 
-    openedTabId() {
-      return this.$root.openedTabId;
+    openedTabId(): number {
+      return (this.$root as unknown as RootData).openedTabId;
     },
 
-    openedWindowId() {
-      return this.$root.openedWindowId;
+    openedWindowId(): number {
+      return (this.$root as unknown as RootData).openedWindowId;
     }
   },
 

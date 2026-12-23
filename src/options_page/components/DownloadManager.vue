@@ -29,7 +29,7 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="flat" @click="deleteDownloadTask(preparedDeleteItem)" color="error">{{
+          <v-btn variant="flat" @click="deleteDownloadTask(preparedDeleteItem!)" color="error">{{
             tl('_delete')
           }}</v-btn>
           <v-btn variant="flat" @click="confirmDialog = false">{{ tl('_cancel') }}</v-btn>
@@ -39,7 +39,7 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 
 import { RecycleScroller } from 'vue-virtual-scroller';
@@ -48,6 +48,23 @@ import { CODEC_LABELS } from '@/options_page/modules/UgoiraEncoders/codecs';
 import { app } from '../DownloadsApplication';
 import DownloadTask from './DownloadTask.vue';
 import { defineComponent } from 'vue';
+import type { DownloadTaskJson } from '@@/modules/DownloadTasks/AbstractDownloadTask';
+import type { UgoiraCodec } from '@@/modules/UgoiraEncoders/codecs';
+import type DownloadService from '@@/services/DownloadService';
+
+interface DownloadManagerData {
+  downloads: DownloadTaskJson[];
+  mockDownloads: DownloadTaskJson[];
+  /** The task the open delete prompt asks about. */
+  preparedDeleteItem: DownloadTaskJson | null;
+  confirmDialog: boolean;
+}
+
+/** Set in `created()` and by the poll, so not reactive. */
+interface DownloadManagerFields {
+  downloadService: DownloadService;
+  loadDownloadsTimer: ReturnType<typeof setTimeout> | undefined;
+}
 
 export default defineComponent({
   components: {
@@ -61,7 +78,7 @@ export default defineComponent({
       mockDownloads: [],
       preparedDeleteItem: null,
       confirmDialog: false
-    };
+    } satisfies DownloadManagerData as DownloadManagerData as DownloadManagerData & DownloadManagerFields;
   },
 
   created() {
@@ -106,17 +123,17 @@ export default defineComponent({
      * Whether closing the tab would lose work: any task that isn't complete or failed.
      * Asks the service rather than `downloads`, which can be up to one poll behind.
      */
-    hasActiveDownloads() {
+    hasActiveDownloads(): boolean {
       return this.downloadService
         .getAvaliableDownloads()
         .some(download => download.state !== 4 && download.state !== -1);
     },
 
-    getDownloadTaskTag(download) {
+    getDownloadTaskTag(download: DownloadTaskJson): string {
       if (download.type === 'PIXIV_UGOIRA') {
-        const fallback = download.fallbackCodec ? ` · ${CODEC_LABELS[download.fallbackCodec]}` : '';
+        const fallback = download.fallbackCodec ? ` · ${CODEC_LABELS[download.fallbackCodec as UgoiraCodec]}` : '';
 
-        return `Pixiv Ugoira ${download.convertType.toUpperCase()}${fallback}`;
+        return `Pixiv Ugoira ${download.convertType!.toUpperCase()}${fallback}`;
       } else if (download.type === 'PIXIV_ILLUST') {
         return 'Pixiv Illust';
       } else if (download.type === 'PIXIV_MANGA') {
@@ -132,7 +149,7 @@ export default defineComponent({
       throw new RuntimeError('Invalid download type');
     },
 
-    loadDownloads() {
+    loadDownloads(): void {
       this.loadDownloadsTimer = setTimeout(() => {
         let downloads = this.downloadService.flushChangedTasks();
         let index = 0;
@@ -156,12 +173,12 @@ export default defineComponent({
       }, 600);
     },
 
-    prepareDeleteDownloadTask(download) {
+    prepareDeleteDownloadTask(download: DownloadTaskJson): void {
       this.preparedDeleteItem = download;
       this.confirmDialog = true;
     },
 
-    deleteDownloadTask(download) {
+    deleteDownloadTask(download: DownloadTaskJson): void {
       this.downloadService.deleteDownload(download.id);
 
       for (let i = 0; i < this.downloads.length; i++) {
@@ -173,8 +190,9 @@ export default defineComponent({
       this.confirmDialog = false;
     },
 
-    showInFolder(download) {
-      this.downloadService.showInFolder(download.downloadId);
+    /** Only call it once the task has saved a file. */
+    showInFolder(download: DownloadTaskJson): void {
+      this.downloadService.showInFolder(download.downloadId!);
     }
   }
 });

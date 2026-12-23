@@ -14,13 +14,20 @@
   </v-card>
 </template>
 
-<script>
+<script lang="ts">
 import { defineComponent } from 'vue';
+
+/** An entry of the repo's `sponsors.json`, as it is on GitHub: only checked to be in a list. */
+interface Sponsor {
+  name: string;
+  level: number;
+}
 
 export default defineComponent({
   data() {
     return {
-      sponsors: null
+      /** Null until the list has loaded, or failed to. */
+      sponsors: null as Sponsor[] | null
     };
   },
 

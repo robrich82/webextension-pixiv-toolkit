@@ -20,7 +20,7 @@
   </v-card>
 </template>
 
-<script>
+<script lang="ts">
 import DownloadSaveMode from './options/option-items/DownloadSaveMode.vue';
 import ZipDownloads from './options/option-items/ZipDownloads.vue';
 import DontCreateWorkFolder from './options/option-items/DontCreateWorkFolder.vue';

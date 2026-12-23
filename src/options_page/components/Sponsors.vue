@@ -4,7 +4,7 @@
   </v-container>
 </template>
 
-<script>
+<script lang="ts">
 import SponsorsCard from '@/options_page/components/SponsorsCard.vue';
 import { defineComponent } from 'vue';
 

@@ -14,7 +14,7 @@
   </v-container>
 </template>
 
-<script>
+<script lang="ts">
 import '@@/assets/global.scss';
 import DownloadTaskSettings from '@@/components/options/DownloadTaskSettings.vue';
 import DownloadOptions from '@@/components/options/DownloadOptions.vue';

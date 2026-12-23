@@ -39,12 +39,13 @@
   </v-dialog>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import SponsorsCard from '@/options_page/components/SponsorsCard.vue';
 import NewSettings from './NewSettings.vue';
 import ChangeLog from '@/options_page/components/ChangeLog.vue';
 import { defineComponent } from 'vue';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
 export default defineComponent({
   components: {
@@ -67,7 +68,7 @@ export default defineComponent({
 
   methods: {
     closeNotice() {
-      browser.storage.local.set({ showUpdateChangeLog: true });
+      browser.storage.local.set({ showUpdateChangeLog: true } satisfies StoredSettings);
 
       this.show = false;
     }

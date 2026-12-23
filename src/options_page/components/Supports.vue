@@ -53,7 +53,7 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import browser from '@/modules/Extension/browser';
 import common from '@@/modules/common';
 import chromeEsIcon from '../assets/chrome-es.png';
@@ -90,7 +90,8 @@ export default defineComponent({
   },
 
   computed: {
-    reviewInfo() {
+    /** The store this browser reviews the extension on; null when there's none. */
+    reviewInfo(): { icon: string; url: string } | null {
       if (common.isBrowser('edge')) {
         return null;
       } else if (common.isBrowser('chrome')) {
@@ -128,7 +129,7 @@ export default defineComponent({
       this.largeWindow = window.innerWidth >= 950;
     },
 
-    openInNewTab(url) {
+    openInNewTab(url: string): void {
       window.open(url, '_blank');
     }
   }

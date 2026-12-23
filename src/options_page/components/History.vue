@@ -105,7 +105,7 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 import { RecycleScroller } from 'vue-virtual-scroller';
 import CacheableImage from '@@/components/CacheableImage.vue';
@@ -114,6 +114,34 @@ import itemTypeMaps from '@/config/itemTypeMaps';
 import moment from 'moment';
 import browser from '@/modules/Extension/browser';
 import { defineComponent } from 'vue';
+import type { BackgroundMessage } from '@/background/messages';
+import type { StoredHistoryEntry } from '@/modules/Db/Db';
+import type HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+
+interface HistoryData {
+  total: number;
+  historyItems: StoredHistoryEntry[];
+  totalLoaded: number;
+  page: number;
+  disableBlurOnR: boolean;
+  loading: boolean;
+  allLoaded: boolean;
+  confirmDialog: boolean;
+  /** The entry the open delete prompt asks about. */
+  itemDeleteReady: StoredHistoryEntry | null;
+  searchQuery: string;
+  searchTimeout: ReturnType<typeof setTimeout> | null;
+  enableSaveVisitHistory: StoredSettings['enableSaveVisitHistory'];
+  itemTypeMaps: typeof itemTypeMaps;
+}
+
+/** Set in `created()`, so not reactive. */
+interface HistoryFields {
+  /** Bumped whenever the list is reset, so pages still in flight are discarded. */
+  listGeneration: number;
+  historyRepo: HistoryRepo;
+}
 
 export default defineComponent({
   components: {
@@ -136,7 +164,7 @@ export default defineComponent({
       searchTimeout: null,
       enableSaveVisitHistory: true,
       itemTypeMaps
-    };
+    } satisfies HistoryData as HistoryData as HistoryData & HistoryFields;
   },
 
   created() {
@@ -145,7 +173,6 @@ export default defineComponent({
      */
     this.enableSaveVisitHistory = this.browserItems.enableSaveVisitHistory;
     this.disableBlurOnR = !!this.browserItems.historyDisableBlurOnR;
-    // Bumped whenever the list is reset, so pages still in flight are discarded
     this.listGeneration = 0;
 
     this.historyRepo = Db.getDb().historyRepo();
@@ -160,7 +187,7 @@ export default defineComponent({
   },
 
   computed: {
-    statusNotice() {
+    statusNotice(): string {
       if (this.historyItems.length <= 0) {
         return this.tl('_there_is_no_any_history');
       } else {
@@ -168,7 +195,7 @@ export default defineComponent({
       }
     },
 
-    timeFormat() {
+    timeFormat(): string {
       return this.$i18n.locale === 'zh_CN' ? 'A h:mm' : 'h:mmA';
     },
 
@@ -203,7 +230,7 @@ export default defineComponent({
   },
 
   watch: {
-    searchQuery(val) {
+    searchQuery(val: string) {
       if (this.searchTimeout) {
         clearTimeout(this.searchTimeout);
       }
@@ -226,15 +253,15 @@ export default defineComponent({
   },
 
   methods: {
-    castDate(time) {
+    castDate(time: number): string {
       return moment.unix(time).format(this.timeFormat);
     },
 
-    castWorkType(item) {
-      let type = itemTypeMaps[item.type];
+    castWorkType(item: StoredHistoryEntry): string {
+      let type = itemTypeMaps[item.type as keyof typeof itemTypeMaps];
 
       if (type) {
-        return itemTypeMaps[item.type];
+        return itemTypeMaps[item.type as keyof typeof itemTypeMaps];
       } else {
         return 'uncatelogued';
       }
@@ -254,11 +281,11 @@ export default defineComponent({
       }
     },
 
-    openInNew(item) {
+    openInNew(item: StoredHistoryEntry): void {
       window.open(item.url, '_blank');
     },
 
-    deleteOne(illust) {
+    deleteOne(illust: StoredHistoryEntry): void {
       this.confirmDialog = true;
 
       /**
@@ -267,10 +294,11 @@ export default defineComponent({
       this.itemDeleteReady = illust;
     },
 
-    deleteIllust() {
+    /** Only call it once `deleteOne` has set the entry. */
+    deleteIllust(): void {
       this.confirmDialog = false;
 
-      let index = this.historyItems.indexOf(this.itemDeleteReady);
+      let index = this.historyItems.indexOf(this.itemDeleteReady!);
 
       if (index > -1) {
         this.historyItems.splice(index, 1);
@@ -281,15 +309,15 @@ export default defineComponent({
         to: 'ws',
         action: 'history:deleteItem',
         args: {
-          uid: this.itemDeleteReady.uid
+          uid: this.itemDeleteReady!.uid
         }
-      });
+      } satisfies BackgroundMessage);
     },
 
     /**
      * Get history items
      */
-    async loadHistoryItems() {
+    async loadHistoryItems(): Promise<void> {
       if (this.loading) {
         return;
       }
@@ -316,7 +344,7 @@ export default defineComponent({
     /**
      * Search histories
      */
-    async searchHistoryItems() {
+    async searchHistoryItems(): Promise<void> {
       if (this.loading) {
         return;
       }
@@ -342,7 +370,7 @@ export default defineComponent({
 
     disableBlurOnRClicked() {
       this.disableBlurOnR = !this.disableBlurOnR;
-      browser.storage.local.set({ historyDisableBlurOnR: this.disableBlurOnR });
+      browser.storage.local.set({ historyDisableBlurOnR: this.disableBlurOnR } satisfies StoredSettings);
     }
   }
 });
