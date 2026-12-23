@@ -58,8 +58,9 @@ import browser from '@/modules/Extension/browser';
 import common from '@@/modules/common';
 import chromeEsIcon from '../assets/chrome-es.png';
 import firefoxAmoIcon from '../assets/firefox-amo.png';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   props: {
     showSponsorsLink: {
       type: Boolean,
@@ -103,6 +104,8 @@ export default {
           url: 'https://addons.mozilla.org/en-US/firefox/addon/pixiv-toolkit/'
         };
       }
+
+      return null;
     },
 
     sponsorsURL() {
@@ -129,7 +132,7 @@ export default {
       window.open(url, '_blank');
     }
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

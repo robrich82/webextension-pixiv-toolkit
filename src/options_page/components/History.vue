@@ -39,7 +39,7 @@
             <cacheable-image
               class="history-item__thumb-body"
               :class="{ 'history-item__thumb-body--blur': item.r && !disableBlurOnR }"
-              :src="item.cover"
+              :src="item.cover || ''"
               mode="background"
             ></cacheable-image>
           </div>
@@ -108,13 +108,14 @@
 <script>
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 import { RecycleScroller } from 'vue-virtual-scroller';
-import CacheableImage from '@@/components/CacheableImage';
+import CacheableImage from '@@/components/CacheableImage.vue';
 import Db from '@/modules/Db/Db';
 import itemTypeMaps from '@/config/itemTypeMaps';
 import moment from 'moment';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'cacheable-image': CacheableImage,
     'recycle-scroller': RecycleScroller
@@ -144,17 +145,8 @@ export default {
      */
     this.enableSaveVisitHistory = this.browserItems.enableSaveVisitHistory;
     this.disableBlurOnR = !!this.browserItems.historyDisableBlurOnR;
-    this.latestListDate = null;
     // Bumped whenever the list is reset, so pages still in flight are discarded
     this.listGeneration = 0;
-
-    if (this.$i18n.locale === 'zh_CN') {
-      this.dateFormat = 'YYYY[年]MMMMDD[日] dddd';
-      this.timeFormat = 'A h:mm';
-    } else {
-      this.dateFormat = 'dddd, MMMM DD, YYYY';
-      this.timeFormat = 'h:mmA';
-    }
 
     this.historyRepo = Db.getDb().historyRepo();
 
@@ -176,12 +168,8 @@ export default {
       }
     },
 
-    importProgress() {
-      if (this.importTotal === 0) {
-        return '';
-      }
-
-      return ' (' + this.importedCount + '/' + this.importTotal + ')';
+    timeFormat() {
+      return this.$i18n.locale === 'zh_CN' ? 'A h:mm' : 'h:mmA';
     },
 
     disableBlurOnRText() {
@@ -193,7 +181,7 @@ export default {
     },
 
     coverSize() {
-      let height, size;
+      let height;
 
       switch (this.browserItems.workCoverSize) {
         case 1:
@@ -207,18 +195,10 @@ export default {
           height = 150;
       }
 
-      size = {
+      return {
         width: Math.floor(height * 1.25),
         height: height
       };
-
-      this.historyItems.forEach(item => {
-        if (undefined === item.time) {
-          item.size = size.height;
-        }
-      });
-
-      return size;
     }
   },
 
@@ -363,13 +343,9 @@ export default {
     disableBlurOnRClicked() {
       this.disableBlurOnR = !this.disableBlurOnR;
       browser.storage.local.set({ historyDisableBlurOnR: this.disableBlurOnR });
-    },
-
-    formatDate(time) {
-      return moment(time).format(this.dateFormat);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

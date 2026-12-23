@@ -15,15 +15,9 @@
 </template>
 
 <script>
-import cr from '@@/modules/cr';
-import Supports from '@@/components/Supports';
-import sponsersData from '@@/../statics/sponsors.json';
+import { defineComponent } from 'vue';
 
-export default {
-  components: {
-    supports: Supports
-  },
-
+export default defineComponent({
   data() {
     return {
       sponsors: null
@@ -31,33 +25,32 @@ export default {
   },
 
   mounted() {
-    let vm = this,
-      sponsorsUrl =
+    let sponsorsUrl =
         'https://raw.githubusercontent.com/leoding86/webextension-pixiv-toolkit/master/src/statics/sponsors.json',
       xhr = new XMLHttpRequest();
 
     xhr.open('get', sponsorsUrl);
 
-    xhr.onload = function () {
+    xhr.onload = () => {
       let sponsors = null;
 
-      if (this.status >= 200 && this.status < 300) {
+      if (xhr.status >= 200 && xhr.status < 300) {
         try {
-          sponsors = JSON.parse(this.responseText);
+          sponsors = JSON.parse(xhr.responseText);
         } catch (e) {}
       }
 
-      vm.sponsors =
+      this.sponsors =
         Object.prototype.toString.call(sponsors) === '[object Array]' && sponsors.length > 0 ? sponsors : [];
     };
 
-    xhr.onerror = function () {
-      vm.sponsors = [];
+    xhr.onerror = () => {
+      this.sponsors = [];
     };
 
     xhr.send();
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

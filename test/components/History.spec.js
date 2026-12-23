@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import moment from 'moment';
+import { reactive } from 'vue';
 import { VTextField } from 'vuetify/components';
 import browser from '../doubles/browser';
 import { shallowMountOption } from '../helpers/mountOptionComponent';
@@ -34,10 +35,10 @@ const servePages = (fn, ...pages) => fn.mockImplementation(async () => pages.shi
 // that would otherwise page the shared mockRepo in later tests.
 let mounted = [];
 
-const mountHistory = (browserItems = {}, locale = 'en') => {
+const mountHistory = (browserItems = {}, locale = 'en', i18n = { locale }) => {
   const wrapper = shallowMountOption(History, {
     browserItems: { enableSaveVisitHistory: true, ...browserItems },
-    mocks: { $i18n: { locale } },
+    mocks: { $i18n: i18n },
     global: { stubs: { 'recycle-scroller': false, 'cacheable-image': false } }
   });
 
@@ -367,5 +368,17 @@ describe('History', () => {
     await flushPromises();
 
     expect(wrapper.findAll('.history-item__info-entity--sub')[1].text()).toBe(moment.unix(1700000000).format(format));
+  });
+
+  test('visit times follow a language change while the page is open', async () => {
+    servePages(mockRepo.getItems, [item(1)]);
+    const i18n = reactive({ locale: 'en' });
+
+    const wrapper = mountHistory({}, undefined, i18n);
+    await flushPromises();
+    i18n.locale = 'zh_CN';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll('.history-item__info-entity--sub')[1].text()).toBe(moment.unix(1700000000).format('A h:mm'));
   });
 });

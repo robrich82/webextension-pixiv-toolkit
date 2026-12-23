@@ -25,8 +25,9 @@ import DownloadSaveMode from './options/option-items/DownloadSaveMode.vue';
 import ZipDownloads from './options/option-items/ZipDownloads.vue';
 import DontCreateWorkFolder from './options/option-items/DontCreateWorkFolder.vue';
 import CombineRenameRules from './options/option-items/CombineRenameRules.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'global-task-setting',
 
   components: {
@@ -35,7 +36,7 @@ export default {
     DontCreateWorkFolder,
     CombineRenameRules
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

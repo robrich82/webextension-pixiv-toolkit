@@ -26,8 +26,9 @@
 
 <script>
 import cr from '@@/modules/cr';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   data() {
     // Installed versions of the npm packages, from scripts/thirdPartyVersions.mjs.
     const npm = __THIRD_PARTY_VERSIONS__;
@@ -119,7 +120,7 @@ export default {
       return cr._e(string);
     }
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

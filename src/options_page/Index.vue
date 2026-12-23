@@ -88,13 +88,14 @@
 </template>
 
 <script>
-import Supports from '@@/components/Supports';
-import AppSuggest from '@@/components/AppSuggest';
-import UpdateNotice from '@@/components/UpdateNotice';
+import Supports from '@@/components/Supports.vue';
+import AppSuggest from '@@/components/AppSuggest.vue';
+import UpdateNotice from '@@/components/UpdateNotice.vue';
 import browser from '@/modules/Extension/browser';
 import HostPermissionsMixin from '@/mixins/HostPermissionsMixin';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'App',
 
   mixins: [HostPermissionsMixin],
@@ -125,8 +126,6 @@ export default {
   },
 
   beforeMount() {
-    let vm = this;
-
     window.addEventListener('resize', this.resizeHandle);
 
     this.resizeHandle();
@@ -199,7 +198,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

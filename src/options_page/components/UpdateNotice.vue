@@ -40,11 +40,13 @@
 </template>
 
 <script>
+import browser from '@/modules/Extension/browser';
 import SponsorsCard from '@/options_page/components/SponsorsCard.vue';
 import NewSettings from './NewSettings.vue';
-import ChangeLog from '@/options_page/components/ChangeLog';
+import ChangeLog from '@/options_page/components/ChangeLog.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'change-log': ChangeLog,
     'sponsors-card': SponsorsCard,
@@ -70,5 +72,5 @@ export default {
       this.show = false;
     }
   }
-};
+});
 </script>

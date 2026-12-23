@@ -10,9 +10,11 @@
 </template>
 
 <script>
+import browser from '@/modules/Extension/browser';
 import histories from '@/statics/histories.json';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   data() {
     return {
       loading: true,
@@ -62,7 +64,7 @@ export default {
         // The file has no extension, so Firefox would otherwise guess XML and log a parse error.
         xhr.overrideMimeType('text/plain; charset=utf-8');
 
-        xhr.onload = event => {
+        xhr.onload = () => {
           resolve(this.formatResult(xhr.responseText));
         };
 
@@ -70,5 +72,5 @@ export default {
       });
     }
   }
-};
+});
 </script>

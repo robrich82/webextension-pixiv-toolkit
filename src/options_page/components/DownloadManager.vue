@@ -47,8 +47,9 @@ import { RuntimeError } from '@/errors';
 import { CODEC_LABELS } from '@/options_page/modules/UgoiraEncoders/codecs';
 import { app } from '../DownloadsApplication';
 import DownloadTask from './DownloadTask.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     DownloadTask,
     'recycle-scroller': RecycleScroller
@@ -74,9 +75,7 @@ export default {
       return (event.returnValue = 'Close the tab will lose all download process. Close it ?');
     };
 
-    this.ready = false;
-    this.app = app();
-    this.downloadService = this.app.getService('download');
+    this.downloadService = app().getService('download');
   },
 
   mounted() {
@@ -178,7 +177,7 @@ export default {
       this.downloadService.showInFolder(download.downloadId);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

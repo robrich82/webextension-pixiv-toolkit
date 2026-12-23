@@ -10,7 +10,9 @@
 </template>
 
 <script>
-export default {
+import { defineComponent } from 'vue';
+
+export default defineComponent({
   props: {
     placeholder: {
       required: false,
@@ -66,7 +68,7 @@ export default {
     //   this.imageSrc = src;
     // });
   }
-};
+});
 </script>
 
 <style lang="scss">

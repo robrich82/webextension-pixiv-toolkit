@@ -29,11 +29,15 @@
 </template>
 
 <script>
-export default {
+import { defineComponent } from 'vue';
+
+export default defineComponent({
   name: 'download-task',
 
   props: {
     data: {
+      type: Object,
+      required: true,
       validator(data) {
         if (!data || typeof data !== 'object') {
           return false;
@@ -109,7 +113,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

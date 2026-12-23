@@ -25,8 +25,12 @@
 </template>
 
 <script>
-export default {
-  emits: ['close'],
+import { defineComponent } from 'vue';
+
+export default defineComponent({
+  emits: {
+    close: () => true
+  },
 
   props: {
     icon: {
@@ -49,7 +53,7 @@ export default {
       type: String
     }
   }
-};
+});
 </script>
 
 <style lang="scss">
