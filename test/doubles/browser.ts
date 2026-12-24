@@ -184,14 +184,15 @@ function createBrowserFake() {
    * A `storage.StorageArea` double.
    */
   class FakeStorageArea {
+    items = {};
+
+    get = api(keys => this.readItems(keys));
+    set = api(items => this.writeItems(items));
+    remove = api(keys => this.removeItems(keys));
+    clear = api(() => this.removeItems(Object.keys(this.items)));
+
     constructor(areaName) {
       this.areaName = areaName;
-      this.items = {};
-
-      this.get = api(keys => this.readItems(keys));
-      this.set = api(items => this.writeItems(items));
-      this.remove = api(keys => this.removeItems(keys));
-      this.clear = api(() => this.removeItems(Object.keys(this.items)));
     }
 
     readItems(keys) {
@@ -611,7 +612,7 @@ function createBrowserFake() {
    * Test-only controls. Not part of the extension API — everything under here
    * exists to set up or drive the fake from a spec.
    */
-  browser._fake = {
+  const fake = {
     state,
 
     /**
@@ -710,7 +711,7 @@ function createBrowserFake() {
      * @param {'complete'|'interrupted'} [state]
      */
     finishDownload(id, state = 'complete') {
-      browser._fake.changeDownload(id, { state });
+      fake.changeDownload(id, { state });
     },
 
     /**
@@ -719,7 +720,7 @@ function createBrowserFake() {
      * @param {number} id
      */
     pauseDownload(id) {
-      browser._fake.changeDownload(id, { state: 'interrupted', paused: true });
+      fake.changeDownload(id, { state: 'interrupted', paused: true });
     },
 
     /**
@@ -727,7 +728,7 @@ function createBrowserFake() {
      * @param {number} id
      */
     resumeDownload(id) {
-      browser._fake.changeDownload(id, { state: 'in_progress', paused: false });
+      fake.changeDownload(id, { state: 'in_progress', paused: false });
     },
 
     /** The most recently requested download, for the common one-call case. */
@@ -738,7 +739,7 @@ function createBrowserFake() {
     }
   };
 
-  return browser;
+  return Object.assign(browser, { _fake: fake });
 }
 
 const browserFake = createBrowserFake();

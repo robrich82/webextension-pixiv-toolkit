@@ -113,10 +113,6 @@ export function versionAdded(feature, browser) {
     added = earlier.version_added;
   }
 
-  if (added === true) {
-    return 0;
-  }
-
   return typeof added === 'string' && /^≤?\d/.test(added) ? parseFloat(added.replace('≤', '')) : Infinity;
 }
 
