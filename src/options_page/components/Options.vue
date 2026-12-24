@@ -14,18 +14,17 @@
   </v-container>
 </template>
 
-<script>
+<script lang="ts">
 import '@@/assets/global.scss';
-import CopyStr from '@/modules/Util/CopyStr';
-import DownloadTaskSettings from '@@/components/options/DownloadTaskSettings';
-import DownloadOptions from '@@/components/options/DownloadOptions';
-import HistoryOptions from '@@/components/options/HistoryOptions';
-import SearchOptions from '@@/components/options/SearchOptions';
-import InterfaceOptions from '@@/components/options/InterfaceOptions';
-import OtherOptions from '@@/components/options/OtherOptions';
-import defaultSettings from '@/config/default';
+import DownloadTaskSettings from '@@/components/options/DownloadTaskSettings.vue';
+import DownloadOptions from '@@/components/options/DownloadOptions.vue';
+import HistoryOptions from '@@/components/options/HistoryOptions.vue';
+import SearchOptions from '@@/components/options/SearchOptions.vue';
+import InterfaceOptions from '@@/components/options/InterfaceOptions.vue';
+import OtherOptions from '@@/components/options/OtherOptions.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   name: 'Options',
 
   components: {
@@ -36,7 +35,7 @@ export default {
     'interface-options': InterfaceOptions,
     'other-options': OtherOptions
   }
-};
+});
 </script>
 
 <style lang="scss">

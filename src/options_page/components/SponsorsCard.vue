@@ -14,50 +14,49 @@
   </v-card>
 </template>
 
-<script>
-import cr from '@@/modules/cr';
-import Supports from '@@/components/Supports';
-import sponsersData from '@@/../statics/sponsors.json';
+<script lang="ts">
+import { defineComponent } from 'vue';
 
-export default {
-  components: {
-    supports: Supports
-  },
+/** An entry of upstream's `sponsors.json`, fetched from its master branch. Only checked to be in a list. */
+interface Sponsor {
+  name: string;
+  level: number;
+}
 
+export default defineComponent({
   data() {
     return {
-      sponsors: null
+      /** Null until the list has loaded, or failed to. */
+      sponsors: null as Sponsor[] | null
     };
   },
 
   mounted() {
-    let vm = this,
-      sponsorsUrl =
+    let sponsorsUrl =
         'https://raw.githubusercontent.com/leoding86/webextension-pixiv-toolkit/master/src/statics/sponsors.json',
       xhr = new XMLHttpRequest();
 
     xhr.open('get', sponsorsUrl);
 
-    xhr.onload = function () {
-      let sponsors = null;
+    xhr.onload = () => {
+      let sponsors: unknown = null;
 
-      if (this.status >= 200 && this.status < 300) {
+      if (xhr.status >= 200 && xhr.status < 300) {
         try {
-          sponsors = JSON.parse(this.responseText);
+          sponsors = JSON.parse(xhr.responseText);
         } catch (e) {}
       }
 
-      vm.sponsors =
-        Object.prototype.toString.call(sponsors) === '[object Array]' && sponsors.length > 0 ? sponsors : [];
+      this.sponsors = Array.isArray(sponsors) ? (sponsors as Sponsor[]) : [];
     };
 
-    xhr.onerror = function () {
-      vm.sponsors = [];
+    xhr.onerror = () => {
+      this.sponsors = [];
     };
 
     xhr.send();
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

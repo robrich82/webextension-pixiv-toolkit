@@ -9,8 +9,11 @@
   </div>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
+
+export default defineComponent({
   props: {
     placeholder: {
       required: false,
@@ -31,14 +34,14 @@ export default {
 
     mode: {
       required: false,
-      type: String,
+      type: String as PropType<'image' | 'background'>,
       default: 'image'
     }
   },
 
   data() {
     return {
-      imageSrc: null
+      imageSrc: null as string | null
     };
   },
 
@@ -49,7 +52,7 @@ export default {
   },
 
   watch: {
-    src(val) {
+    src(val: string) {
       // console.log(val)
       this.imageSrc = val;
 
@@ -66,7 +69,7 @@ export default {
     //   this.imageSrc = src;
     // });
   }
-};
+});
 </script>
 
 <style lang="scss">

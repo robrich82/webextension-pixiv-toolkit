@@ -87,14 +87,30 @@
   </div>
 </template>
 
-<script>
-import Supports from '@@/components/Supports';
-import AppSuggest from '@@/components/AppSuggest';
-import UpdateNotice from '@@/components/UpdateNotice';
+<script lang="ts">
+import Supports from '@@/components/Supports.vue';
+import AppSuggest from '@@/components/AppSuggest.vue';
+import UpdateNotice from '@@/components/UpdateNotice.vue';
 import browser from '@/modules/Extension/browser';
 import HostPermissionsMixin from '@/mixins/HostPermissionsMixin';
+import { defineComponent } from 'vue';
+import type { BackgroundMessage, BackgroundResult } from '@/background/messages';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+interface AppData {
+  drawer: boolean;
+  drawerTemporary: boolean;
+  displayAppSuggest: boolean;
+  showAppSuggest: boolean;
+}
+
+/** Set in `created()`, so not reactive. */
+interface AppFields {
+  /** A click on the download manager link is still being handled. */
+  downloadManagerOpenning: boolean;
+}
+
+export default defineComponent({
   name: 'App',
 
   mixins: [HostPermissionsMixin],
@@ -111,7 +127,7 @@ export default {
       drawerTemporary: false,
       displayAppSuggest: false,
       showAppSuggest: false
-    };
+    } satisfies AppData as AppData as AppData & AppFields;
   },
 
   computed: {
@@ -125,8 +141,6 @@ export default {
   },
 
   beforeMount() {
-    let vm = this;
-
     window.addEventListener('resize', this.resizeHandle);
 
     this.resizeHandle();
@@ -163,7 +177,7 @@ export default {
 
     dismissAppSuggest() {
       this.displayAppSuggest = false;
-      browser.storage.local.set({ appSuggestDismissed: true });
+      browser.storage.local.set({ appSuggestDismissed: true } satisfies StoredSettings);
     },
 
     goToHistory() {
@@ -178,16 +192,16 @@ export default {
       this.downloadManagerOpenning = true;
 
       try {
-        const tab = await browser.runtime
+        const tab: BackgroundResult<'download:getDownloadManagerTab'> = await browser.runtime
           .sendMessage({
             to: 'ws',
             action: 'download:getDownloadManagerTab'
-          })
+          } satisfies BackgroundMessage)
           .catch(() => undefined);
 
         if (tab) {
           await browser.windows.update(tab.windowId, { focused: true });
-          browser.tabs.update(tab.id, { active: true });
+          browser.tabs.update(tab.id!, { active: true });
         } else {
           browser.tabs.create({
             url: browser.runtime.getURL('options_page/downloads.html'),
@@ -199,7 +213,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

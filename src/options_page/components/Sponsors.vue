@@ -4,14 +4,13 @@
   </v-container>
 </template>
 
-<script>
-import cr from '@@/modules/cr';
+<script lang="ts">
 import SponsorsCard from '@/options_page/components/SponsorsCard.vue';
-import sponsersData from '@@/../statics/sponsors.json';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'sponsors-card': SponsorsCard
   }
-};
+});
 </script>

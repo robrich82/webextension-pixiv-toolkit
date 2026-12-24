@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import moment from 'moment';
+import { reactive } from 'vue';
 import { VTextField } from 'vuetify/components';
 import browser from '../doubles/browser';
 import { shallowMountOption } from '../helpers/mountOptionComponent';
@@ -34,10 +35,10 @@ const servePages = (fn, ...pages) => fn.mockImplementation(async () => pages.shi
 // that would otherwise page the shared mockRepo in later tests.
 let mounted = [];
 
-const mountHistory = (browserItems = {}, locale = 'en') => {
+const mountHistory = (browserItems = {}, locale = 'en', i18n = { locale }) => {
   const wrapper = shallowMountOption(History, {
     browserItems: { enableSaveVisitHistory: true, ...browserItems },
-    mocks: { $i18n: { locale } },
+    mocks: { $i18n: i18n },
     global: { stubs: { 'recycle-scroller': false, 'cacheable-image': false } }
   });
 
@@ -316,6 +317,18 @@ describe('History', () => {
     expect(second.findAll('.history-item__thumb-body--blur')).toHaveLength(1);
   });
 
+  test('each thumbnail shows its cover, and an entry without one shows none', async () => {
+    servePages(mockRepo.getItems, [item(1), item(2, { cover: undefined })]);
+
+    const wrapper = mountHistory();
+    await flushPromises();
+    const covers = wrapper.findAll('.cacheable-image-bg').map(cover => cover.element.style.backgroundImage);
+
+    expect(covers[0]).toBe('url("1.jpg")');
+    // A missing cover passed on as it is fails here too: the prop is required, and a Vue warning fails the test.
+    expect(covers[1]).toBe('url("")');
+  });
+
   test('clicking a cover opens the work in a new tab', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     servePages(mockRepo.getItems, [item(1)]);
@@ -332,7 +345,7 @@ describe('History', () => {
     [2, { width: 137, height: 110 }],
     [3, { width: 187, height: 150 }],
     [undefined, { width: 187, height: 150 }]
-  ])('cover size setting %s gives a %o thumbnail', async (workCoverSize, size) => {
+  ])('cover size setting %s gives a %o thumbnail in a row 10px taller', async (workCoverSize, size) => {
     servePages(mockRepo.getItems, [item(1)]);
 
     const wrapper = mountHistory({ workCoverSize });
@@ -342,6 +355,7 @@ describe('History', () => {
       width: `${size.width}px`,
       height: `${size.height}px`
     });
+    expect(wrapper.find('.scroller').attributes('item-size')).toBe(String(size.height + 10));
   });
 
   test('labels each work type and downloaded items when asked to', async () => {
@@ -367,5 +381,17 @@ describe('History', () => {
     await flushPromises();
 
     expect(wrapper.findAll('.history-item__info-entity--sub')[1].text()).toBe(moment.unix(1700000000).format(format));
+  });
+
+  test('visit times follow a language change while the page is open', async () => {
+    servePages(mockRepo.getItems, [item(1)]);
+    const i18n = reactive({ locale: 'en' });
+
+    const wrapper = mountHistory({}, undefined, i18n);
+    await flushPromises();
+    i18n.locale = 'zh_CN';
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll('.history-item__info-entity--sub')[1].text()).toBe(moment.unix(1700000000).format('A h:mm'));
   });
 });

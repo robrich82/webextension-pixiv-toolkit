@@ -24,10 +24,11 @@
   </v-container>
 </template>
 
-<script>
+<script lang="ts">
 import cr from '@@/modules/cr';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   data() {
     // Installed versions of the npm packages, from scripts/thirdPartyVersions.mjs.
     const npm = __THIRD_PARTY_VERSIONS__;
@@ -111,15 +112,15 @@ export default {
   },
 
   methods: {
-    openInNew(url) {
+    openInNew(url: string): void {
       window.open(url, '_blank');
     },
 
-    tl(string) {
+    tl(string: string): string {
       return cr._e(string);
     }
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>

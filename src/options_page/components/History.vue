@@ -39,7 +39,7 @@
             <cacheable-image
               class="history-item__thumb-body"
               :class="{ 'history-item__thumb-body--blur': item.r && !disableBlurOnR }"
-              :src="item.cover"
+              :src="item.cover || ''"
               mode="background"
             ></cacheable-image>
           </div>
@@ -105,16 +105,45 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 import { RecycleScroller } from 'vue-virtual-scroller';
-import CacheableImage from '@@/components/CacheableImage';
+import CacheableImage from '@@/components/CacheableImage.vue';
 import Db from '@/modules/Db/Db';
 import itemTypeMaps from '@/config/itemTypeMaps';
 import moment from 'moment';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { BackgroundMessage } from '@/background/messages';
+import type { StoredHistoryEntry } from '@/modules/Db/Db';
+import type HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 
-export default {
+interface HistoryData {
+  total: number;
+  historyItems: StoredHistoryEntry[];
+  totalLoaded: number;
+  page: number;
+  disableBlurOnR: boolean;
+  loading: boolean;
+  allLoaded: boolean;
+  confirmDialog: boolean;
+  /** The entry the open delete prompt asks about. */
+  itemDeleteReady: StoredHistoryEntry | null;
+  searchQuery: string;
+  searchTimeout: ReturnType<typeof setTimeout> | null;
+  enableSaveVisitHistory: StoredSettings['enableSaveVisitHistory'];
+  itemTypeMaps: typeof itemTypeMaps;
+}
+
+/** Set in `created()`, so not reactive. */
+interface HistoryFields {
+  /** Bumped whenever the list is reset, so pages still in flight are discarded. */
+  listGeneration: number;
+  historyRepo: HistoryRepo;
+}
+
+export default defineComponent({
   components: {
     'cacheable-image': CacheableImage,
     'recycle-scroller': RecycleScroller
@@ -135,7 +164,7 @@ export default {
       searchTimeout: null,
       enableSaveVisitHistory: true,
       itemTypeMaps
-    };
+    } satisfies HistoryData as HistoryData as HistoryData & HistoryFields;
   },
 
   created() {
@@ -144,17 +173,7 @@ export default {
      */
     this.enableSaveVisitHistory = this.browserItems.enableSaveVisitHistory;
     this.disableBlurOnR = !!this.browserItems.historyDisableBlurOnR;
-    this.latestListDate = null;
-    // Bumped whenever the list is reset, so pages still in flight are discarded
     this.listGeneration = 0;
-
-    if (this.$i18n.locale === 'zh_CN') {
-      this.dateFormat = 'YYYY[年]MMMMDD[日] dddd';
-      this.timeFormat = 'A h:mm';
-    } else {
-      this.dateFormat = 'dddd, MMMM DD, YYYY';
-      this.timeFormat = 'h:mmA';
-    }
 
     this.historyRepo = Db.getDb().historyRepo();
 
@@ -168,7 +187,7 @@ export default {
   },
 
   computed: {
-    statusNotice() {
+    statusNotice(): string {
       if (this.historyItems.length <= 0) {
         return this.tl('_there_is_no_any_history');
       } else {
@@ -176,12 +195,8 @@ export default {
       }
     },
 
-    importProgress() {
-      if (this.importTotal === 0) {
-        return '';
-      }
-
-      return ' (' + this.importedCount + '/' + this.importTotal + ')';
+    timeFormat(): string {
+      return this.$i18n.locale === 'zh_CN' ? 'A h:mm' : 'h:mmA';
     },
 
     disableBlurOnRText() {
@@ -193,7 +208,7 @@ export default {
     },
 
     coverSize() {
-      let height, size;
+      let height;
 
       switch (this.browserItems.workCoverSize) {
         case 1:
@@ -207,23 +222,15 @@ export default {
           height = 150;
       }
 
-      size = {
+      return {
         width: Math.floor(height * 1.25),
         height: height
       };
-
-      this.historyItems.forEach(item => {
-        if (undefined === item.time) {
-          item.size = size.height;
-        }
-      });
-
-      return size;
     }
   },
 
   watch: {
-    searchQuery(val) {
+    searchQuery(val: string) {
       if (this.searchTimeout) {
         clearTimeout(this.searchTimeout);
       }
@@ -246,18 +253,13 @@ export default {
   },
 
   methods: {
-    castDate(time) {
+    castDate(time: number): string {
       return moment.unix(time).format(this.timeFormat);
     },
 
-    castWorkType(item) {
-      let type = itemTypeMaps[item.type];
-
-      if (type) {
-        return itemTypeMaps[item.type];
-      } else {
-        return 'uncatelogued';
-      }
+    castWorkType(item: StoredHistoryEntry): string {
+      // The cast is for an imported entry, whose type can be missing from the map, or empty.
+      return (itemTypeMaps as Record<string, string | undefined>)[item.type] || 'uncatelogued';
     },
 
     handleScroll() {
@@ -274,11 +276,11 @@ export default {
       }
     },
 
-    openInNew(item) {
+    openInNew(item: StoredHistoryEntry): void {
       window.open(item.url, '_blank');
     },
 
-    deleteOne(illust) {
+    deleteOne(illust: StoredHistoryEntry): void {
       this.confirmDialog = true;
 
       /**
@@ -287,10 +289,11 @@ export default {
       this.itemDeleteReady = illust;
     },
 
-    deleteIllust() {
+    /** Only call it once `deleteOne` has set the entry. */
+    deleteIllust(): void {
       this.confirmDialog = false;
 
-      let index = this.historyItems.indexOf(this.itemDeleteReady);
+      let index = this.historyItems.indexOf(this.itemDeleteReady!);
 
       if (index > -1) {
         this.historyItems.splice(index, 1);
@@ -301,15 +304,15 @@ export default {
         to: 'ws',
         action: 'history:deleteItem',
         args: {
-          uid: this.itemDeleteReady.uid
+          uid: this.itemDeleteReady!.uid
         }
-      });
+      } satisfies BackgroundMessage);
     },
 
     /**
      * Get history items
      */
-    async loadHistoryItems() {
+    async loadHistoryItems(): Promise<void> {
       if (this.loading) {
         return;
       }
@@ -336,7 +339,7 @@ export default {
     /**
      * Search histories
      */
-    async searchHistoryItems() {
+    async searchHistoryItems(): Promise<void> {
       if (this.loading) {
         return;
       }
@@ -362,14 +365,10 @@ export default {
 
     disableBlurOnRClicked() {
       this.disableBlurOnR = !this.disableBlurOnR;
-      browser.storage.local.set({ historyDisableBlurOnR: this.disableBlurOnR });
-    },
-
-    formatDate(time) {
-      return moment(time).format(this.dateFormat);
+      browser.storage.local.set({ historyDisableBlurOnR: this.disableBlurOnR } satisfies StoredSettings);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

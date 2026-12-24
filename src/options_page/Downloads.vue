@@ -66,12 +66,15 @@
   </div>
 </template>
 
-<script>
-import DownloadManager from '@@/components/DownloadManager';
-import Supports from '@@/components/Supports';
+<script lang="ts">
+import DownloadManager from '@@/components/DownloadManager.vue';
+import Supports from '@@/components/Supports.vue';
 import browser from '@/modules/Extension/browser';
+import { defineComponent } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
+import type { RootData } from './downloads';
 
-export default {
+export default defineComponent({
   name: 'App',
 
   components: {
@@ -91,33 +94,19 @@ export default {
       return 'v' + browser.runtime.getManifest().version;
     },
 
-    openedTabId() {
-      return this.$root.openedTabId;
+    openedTabId(): number {
+      return (this.$root as ComponentPublicInstance & RootData).openedTabId;
     },
 
-    openedWindowId() {
-      return this.$root.openedWindowId;
+    openedWindowId(): number {
+      return (this.$root as ComponentPublicInstance & RootData).openedWindowId;
     }
-  },
-
-  created() {
-    this.showStartupDialog = !this.browserItems.importantNoticeDisplayed;
   },
 
   beforeMount() {
     window.addEventListener('resize', this.resizeHandle);
 
     this.resizeHandle();
-
-    browser.runtime.getPlatformInfo(platformInfo => {
-      if (platformInfo.os === 'win' && platformInfo.arch !== 'arm') {
-        this.displayAppSuggest = true;
-
-        this.$nextTick(() => {
-          setTimeout(() => (this.showAppSuggest = true), 1000);
-        });
-      }
-    });
   },
 
   beforeUnmount() {
@@ -156,7 +145,7 @@ export default {
       window.close();
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

@@ -10,10 +10,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import browser from '@/modules/Extension/browser';
 import { trackedErrorLines } from '@@/modules/trackedErrors';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   data() {
     return {
       permissions: '',
@@ -42,7 +44,7 @@ export default {
       }
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

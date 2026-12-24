@@ -1,5 +1,6 @@
 import Event, { type Listener } from '@/modules/Event';
 import { RuntimeError } from '@/errors';
+import type { UgoiraCodec } from '../UgoiraEncoders/codecs';
 
 export type DownloadTaskEvents = {
   start: [];
@@ -28,7 +29,7 @@ export interface DownloadTaskJson {
   processProgress?: number;
   convertType?: string;
   /** The codec an ugoira was encoded with instead of the one asked for; null when there was no fallback. */
-  fallbackCodec?: string | null;
+  fallbackCodec?: UgoiraCodec | null;
 }
 
 abstract class AbstractDownloadTask<Context extends object = object> extends Event<DownloadTaskEvents> {

@@ -9,14 +9,22 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import browser from '@/modules/Extension/browser';
 import histories from '@/statics/histories.json';
+import { defineComponent } from 'vue';
 
-export default {
+/** One release's entries. */
+interface ChangeLogUpdate {
+  version: string;
+  list: string[];
+}
+
+export default defineComponent({
   data() {
     return {
       loading: true,
-      updateList: null
+      updateList: null as ChangeLogUpdate[] | null
     };
   },
 
@@ -27,8 +35,8 @@ export default {
   },
 
   methods: {
-    formatResult(result) {
-      let updateList = [];
+    formatResult(result: string): void {
+      let updateList: ChangeLogUpdate[] = [];
       let updates = result.trim().split(/(\r\n\r\n|\r\r|\n\n)/g);
 
       updates.forEach(update => {
@@ -38,7 +46,8 @@ export default {
           let _update = update.split(/\r\n|\r|\n/);
 
           updateList.push({
-            version: _update.shift(),
+            // `split` always gives at least one line.
+            version: _update.shift()!,
             list: _update.filter(i => i.trim().length > 0)
           });
         }
@@ -48,7 +57,7 @@ export default {
     },
 
     loadHistory() {
-      return new Promise(resolve => {
+      return new Promise<void>(resolve => {
         let language = this.$i18n.locale.replace('_', '-');
         let history = 'en-US';
 
@@ -62,7 +71,7 @@ export default {
         // The file has no extension, so Firefox would otherwise guess XML and log a parse error.
         xhr.overrideMimeType('text/plain; charset=utf-8');
 
-        xhr.onload = event => {
+        xhr.onload = () => {
           resolve(this.formatResult(xhr.responseText));
         };
 
@@ -70,5 +79,5 @@ export default {
       });
     }
   }
-};
+});
 </script>

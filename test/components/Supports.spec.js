@@ -4,7 +4,8 @@ import Supports from '@/options_page/components/Supports.vue';
 const userAgents = {
   chrome: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/130.0 Safari/537.36',
   edge: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/130.0 Safari/537.36 Edg/130.0',
-  firefox: 'Mozilla/5.0 (Windows NT 10.0; rv:130.0) Gecko/20100101 Firefox/130.0'
+  firefox: 'Mozilla/5.0 (Windows NT 10.0; rv:130.0) Gecko/20100101 Firefox/130.0',
+  other: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15'
 };
 
 // v-show's display:none; isVisible() misreads it on this detached, Vuetify-wrapped span.
@@ -46,8 +47,8 @@ describe('Supports', () => {
     expect(open).toHaveBeenCalledWith(url, '_blank');
   });
 
-  test('edge has no review button', () => {
-    expect(mountAs('edge').findAll('.support-btn')).toHaveLength(1);
+  test.each(['edge', 'other'])('%s has no review button', browserName => {
+    expect(mountAs(browserName).findAll('.support-btn')).toHaveLength(1);
   });
 
   test('the star button opens the GitHub repo', async () => {

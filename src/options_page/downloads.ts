@@ -18,7 +18,7 @@ import type { Locale } from '@/modules/I18n';
 import type { DownloadManagerMessage, DownloadManagerResult } from './messages';
 
 /** The root component's data, which SuperMixin and the components read through `$root`. */
-interface RootData {
+export interface RootData {
   appSettings: StoredSettings;
   isFirefox_: boolean;
   /** The active download manager tab's, if it answered within the boot window; 0 if none did. */

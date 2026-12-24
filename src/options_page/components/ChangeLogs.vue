@@ -17,14 +17,15 @@
   </v-container>
 </template>
 
-<script>
-import ChangeLog from '@/options_page/components/ChangeLog';
+<script lang="ts">
+import ChangeLog from '@/options_page/components/ChangeLog.vue';
+import { defineComponent } from 'vue';
 
-export default {
+export default defineComponent({
   components: {
     'change-log': ChangeLog
   }
-};
+});
 </script>
 
 <style lang="scss" scoped>
