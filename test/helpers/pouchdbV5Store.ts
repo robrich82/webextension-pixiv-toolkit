@@ -9,14 +9,30 @@
  */
 import fixture from '../fixtures/pouchdbV5/illustHistories.json';
 
+/** One object store of a dump: its options, indexes and `[key, value]` records, whose values differ by store. */
+interface StoreDump {
+  keyPath: string | null;
+  autoIncrement: boolean;
+  indexes: { name: string; keyPath: string; unique: boolean; multiEntry: boolean }[];
+  records: [key: IDBValidKey, value: any][];
+}
+
+interface DatabaseDump {
+  name: string;
+  version: number;
+  stores: Record<string, StoreDump>;
+}
+
+const databaseDumps = fixture.databases as unknown as DatabaseDump[];
+
 export { fixture };
 
 export const STORE = '_pouch_illust_histories';
 
 /** The fixture's dump of the store itself, without its index database. */
-export const storeDump = fixture.databases.find(db => db.name === STORE);
+export const storeDump = databaseDumps.find(db => db.name === STORE)!;
 
-export function request(req) {
+export function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -25,10 +41,8 @@ export function request(req) {
 
 /**
  * Creates each database exactly as dumped: version, stores, indexes, records.
- *
- * @param {Array} databases dumps in the fixture's format
  */
-export async function restoreDatabases(databases = fixture.databases) {
+export async function restoreDatabases(databases = databaseDumps): Promise<void> {
   for (const dump of databases) {
     const open = indexedDB.open(dump.name, dump.version);
 
@@ -51,8 +65,8 @@ export async function restoreDatabases(databases = fixture.databases) {
       records.forEach(([key, value]) => (keyPath === null ? store.put(value, key) : store.put(value)));
     });
 
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = resolve;
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
 
@@ -63,11 +77,9 @@ export async function restoreDatabases(databases = fixture.databases) {
 /**
  * Writes a store holding one revision of each document. A document with
  * `_deleted: true` is written as deleted.
- *
- * @param {Array<{ _id: string }>} docs
  */
-export async function writeStore(docs) {
-  const stores = Object.fromEntries(
+export async function writeStore(docs: { _id: string; _deleted?: boolean; [field: string]: unknown }[]): Promise<void> {
+  const stores: Record<string, StoreDump> = Object.fromEntries(
     Object.entries(storeDump.stores).map(([name, store]) => [name, { ...store, records: [] }])
   );
 
@@ -104,12 +116,12 @@ export async function writeStore(docs) {
   await restoreDatabases([{ name: STORE, version: storeDump.version, stores }]);
 }
 
-export async function databaseNames() {
-  return (await indexedDB.databases()).map(db => db.name).sort();
+export async function databaseNames(): Promise<string[]> {
+  return (await indexedDB.databases()).map(db => db.name!).sort();
 }
 
 /** Deletes every PouchDB database; Dexie's is left to its own `delete()`. */
-export async function deletePouchDatabases() {
+export async function deletePouchDatabases(): Promise<void> {
   const names = (await databaseNames()).filter(name => name.startsWith('_pouch_'));
 
   await Promise.all(names.map(name => request(indexedDB.deleteDatabase(name))));

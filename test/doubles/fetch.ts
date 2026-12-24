@@ -19,14 +19,15 @@ const encoder = new TextEncoder();
  * actually iterates. A single-chunk body would leave the concatenation path —
  * the part that would corrupt a multi-byte character — untested.
  */
-const chunksOf = body => {
+const chunksOf = (body: unknown): Uint8Array[] => {
   const bytes = encoder.encode(typeof body === 'string' ? body : JSON.stringify(body));
   const split = Math.floor(bytes.length / 2);
 
   return [bytes.slice(0, split), bytes.slice(split)];
 };
 
-const responseOf = body => {
+/** The part of a `Response` that `Request` reads. */
+const responseOf = (body: unknown) => {
   const chunks = chunksOf(body);
   let index = 0;
 
@@ -48,13 +49,13 @@ const responseOf = body => {
 /**
  * Install a fake `fetch` for the duration of a test.
  *
- * @param {Object.<string, any>} routes url -> response body. A body that is an
+ * @param routes url -> response body. A body that is an
  *        `Error` is rejected instead of served, which is how the failure paths
  *        (`Request` dispatching `onerror`) get exercised.
- * @returns {vi.Mock} the installed fetch, for call assertions
+ * @returns the installed fetch, for call assertions
  */
-export const installFetch = routes => {
-  const fetchFake = vi.fn(url => {
+export const installFetch = (routes: Record<string, unknown>) => {
+  const fetchFake = vi.fn((url: string) => {
     if (!(url in routes)) {
       return Promise.reject(new Error(`No fixture registered for ${url}`));
     }
@@ -64,7 +65,7 @@ export const installFetch = routes => {
     return body instanceof Error ? Promise.reject(body) : Promise.resolve(responseOf(body));
   });
 
-  globalThis.fetch = fetchFake;
+  globalThis.fetch = fetchFake as unknown as typeof fetch;
 
   return fetchFake;
 };

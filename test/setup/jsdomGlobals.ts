@@ -10,7 +10,7 @@ import { config } from '@vue/test-utils';
  * jsdom throws `ReferenceError: CSS is not defined` without this stub.
  */
 if (typeof globalThis.CSS === 'undefined') {
-  globalThis.CSS = { supports: () => false };
+  globalThis.CSS = { supports: () => false } as unknown as typeof CSS;
 }
 
 /**
@@ -43,7 +43,7 @@ if (typeof globalThis.visualViewport === 'undefined') {
  * re-entrancy flag and resumes reactivity tracking only after the handler
  * returns, so a throw would silence every later warning in the file.
  */
-const vueWarnings = [];
+const vueWarnings: string[] = [];
 
 config.global.config.warnHandler = (msg, instance, trace) => {
   vueWarnings.push(`[Vue warn]: ${msg}\n${trace}`);
@@ -60,7 +60,7 @@ console.warn = (...args) => {
   consoleWarn(...args);
 };
 
-const failOnVueWarnings = when => {
+const failOnVueWarnings = (when: string) => {
   if (vueWarnings.length) {
     throw new Error(`Vue warned ${when}:\n\n${vueWarnings.splice(0).join('\n\n')}`);
   }

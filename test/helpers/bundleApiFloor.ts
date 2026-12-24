@@ -21,10 +21,16 @@ import path from 'path';
 import bcd from '@mdn/browser-compat-data' with { type: 'json' };
 import { ESLint } from 'eslint';
 import compat from 'eslint-plugin-compat';
+import type { Identifier, SimpleSupportStatement } from '@mdn/browser-compat-data';
+
+type Browser = 'chrome' | 'firefox';
+
+/** A browser-compat-data feature's path, and a pattern for its uses. */
+type ApiPattern = [feature: string, pattern: RegExp];
 
 const SCRIPT = /\.[cm]?js$/;
 
-const JS_APIS = [
+const JS_APIS: ApiPattern[] = [
   ['javascript.builtins.Array.at', /\.at\(/],
   ['javascript.builtins.Array.findLast', /\.findLast(Index)?\(/],
   ['javascript.builtins.Array.toSorted', /\.(toSorted|toReversed|toSpliced)\(/],
@@ -69,12 +75,15 @@ const JS_APIS = [
   ...Object.entries(bcd.api).flatMap(([name, members]) =>
     Object.keys(members)
       .filter(member => member.endsWith('_static'))
-      .map(member => [`api.${name}.${member}`, new RegExp(`\\b${name}\\.${member.slice(0, -'_static'.length)}\\b`)])
+      .map((member): ApiPattern => [
+        `api.${name}.${member}`,
+        new RegExp(`\\b${name}\\.${member.slice(0, -'_static'.length)}\\b`)
+      ])
   )
 ];
 
 // Properties an older browser just ignores (text-wrap, interpolate-size) aren't listed.
-const CSS_APIS = [
+const CSS_APIS: ApiPattern[] = [
   ['css.at-rules.container', /@container\b/],
   ['css.at-rules.property', /@property\b/],
   ['css.at-rules.scope', /@scope\b/],
@@ -96,15 +105,17 @@ const CSS_APIS = [
  * web-API static only has to exist, so a partial implementation counts, back
  * through any earlier statement the current one continues.
  */
-export function versionAdded(feature, browser) {
-  const compatData = feature.split('.').reduce((node, key) => node?.[key], bcd)?.__compat;
+export function versionAdded(feature: string, browser: Browser): number {
+  const compatData = feature
+    .split('.')
+    .reduce<Identifier | undefined>((node, key) => node?.[key], bcd as unknown as Identifier)?.__compat;
 
   if (!compatData) {
     throw new Error(`browser-compat-data has no ${feature}`);
   }
 
   const callable = feature.startsWith('api.');
-  const statements = []
+  const statements = ([] as SimpleSupportStatement[])
     .concat(compatData.support[browser] ?? [])
     .filter(s => !s.flags && !s.prefix && !s.alternative_name && (callable || !s.partial_implementation));
   let added = statements.find(s => !s.version_removed)?.version_added;
@@ -116,9 +127,9 @@ export function versionAdded(feature, browser) {
   return typeof added === 'string' && /^≤?\d/.test(added) ? parseFloat(added.replace('≤', '')) : Infinity;
 }
 
-function filesIn(dir, pattern) {
+function filesIn(dir: string, pattern: RegExp): string[] {
   return fs
-    .readdirSync(dir, { recursive: true })
+    .readdirSync(dir, { encoding: 'utf8', recursive: true })
     .filter(file => pattern.test(file))
     .map(file => file.split(path.sep).join('/'));
 }
@@ -128,13 +139,16 @@ function filesIn(dir, pattern) {
  * floor doesn't support. `guarded` lists patterns to remove first, for uses
  * behind a feature check.
  */
-export function newerApiUses(out, { browser, floor, guarded = [] }) {
-  const found = [];
+export function newerApiUses(
+  out: string,
+  { browser, floor, guarded = [] }: { browser: Browser; floor: number; guarded?: RegExp[] }
+): string[] {
+  const found: string[] = [];
 
   for (const [files, apis] of [
     [SCRIPT, JS_APIS],
     [/\.css$/, CSS_APIS]
-  ]) {
+  ] as const) {
     const newer = apis.filter(([feature]) => versionAdded(feature, browser) > floor);
 
     for (const file of filesIn(out, files)) {
@@ -160,7 +174,10 @@ export function newerApiUses(out, { browser, floor, guarded = [] }) {
  * the `lib/` vendor files are copied without being lowered. The plugin adds
  * the targets of any browserslist config above `out` to these.
  */
-export async function compatReports(out, { browser, floor }) {
+export async function compatReports(
+  out: string,
+  { browser, floor }: { browser: Browser; floor: number }
+): Promise<string[]> {
   const eslint = new ESLint({
     cwd: path.resolve(out),
     overrideConfigFile: true,

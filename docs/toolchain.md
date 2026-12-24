@@ -185,15 +185,14 @@ converted yet (#531) import and be imported unchecked.
 | --- | --- | --- |
 | `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
 | `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines, gifenc's types |
-| `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, `src/types` |
+| `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, Vitest's globals, `src/types` |
 | `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, the build defines, gifenc's types |
 | `tsconfig.node.json` | `scripts`, `e2e-firefox` | Node |
 | `tsconfig.e2e.json` | `e2e`, the root `*.config.*` | DOM (for `page.evaluate`), Node |
 
 No `@types` package loads unless a project's `types` names it. `@types/node`
 stays on the major of the Node in `mise.toml`, which `test/toolchainPins.spec.js`
-checks; Renovate leaves its majors to the PR that bumps Node. Vitest's globals
-join the test projects with the batch that converts the specs.
+checks; Renovate leaves its majors to the PR that bumps Node.
 
 tsc checks each file a spec imports under the spec's project as well as its
 own, so the test projects carry the globals of the projects they import from,

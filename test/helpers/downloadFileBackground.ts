@@ -6,6 +6,24 @@
  * listener answers some saves must exclude them with leaveSaves().
  */
 import browser from '../doubles/browser';
+import type { FakePort } from '../doubles/browser';
+
+/** The args of a `download:saveFile` message. */
+interface SaveArgs {
+  url: string;
+  filename: string;
+}
+
+type SavePredicate = (save: SaveArgs) => boolean;
+
+/** A file a `Downloader` asked for, which the spec answers. */
+interface FileRequest {
+  url: string;
+  options: unknown;
+  port: FakePort;
+  complete(body?: string | Uint8Array, mimeType?: string): void;
+  fail(error?: string): void;
+}
 
 /**
  * Answers `download:saveFile` as the background does: it starts a download and
@@ -14,17 +32,20 @@ import browser from '../doubles/browser';
  * with `browser._fake.finishDownload(id)`.
  */
 export function answerSaves() {
-  const answerer = {
+  const answerer: {
+    saves: (SaveArgs & { downloadId?: number })[];
+    fail: SavePredicate;
+    leave: SavePredicate;
+  } = {
     /** The args of every save asked for, in order, with the `downloadId` it got. */
     saves: [],
-    /** @type {(save: { url: string, filename: string }) => boolean} */
     fail: () => false,
     /** Saves left for another listener to answer. */
     leave: () => false
   };
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.to === 'ws' && message.action === 'download:saveFile' && !answerer.leave(message.args)) {
-      const save = { ...message.args };
+      const save: SaveArgs & { downloadId?: number } = { ...message.args };
       answerer.saves.push(save);
 
       if (answerer.fail(message.args)) {
@@ -44,8 +65,8 @@ export function answerSaves() {
 }
 
 export function fakeDownloadFileBackground() {
-  const requests = [];
-  const aborted = [];
+  const requests: FileRequest[] = [];
+  const aborted: (string | undefined)[] = [];
   const saveAnswerer = answerSaves();
 
   browser.runtime.onConnect.addListener(port => {
@@ -60,7 +81,7 @@ export function fakeDownloadFileBackground() {
           options: message.options,
           port,
           complete(body = 'file', mimeType = 'image/png') {
-            const data = `data:${mimeType};base64,${Buffer.from(body).toString('base64')}`;
+            const data = `data:${mimeType};base64,${Buffer.from(body as string).toString('base64')}`;
             port.postMessage({ event: 'complete', data: { data, mimeType } });
           },
           fail(error = 'network error') {
@@ -77,18 +98,18 @@ export function fakeDownloadFileBackground() {
   return {
     requests,
     /** The latest request for `url`. */
-    request(url) {
+    request(url: string): FileRequest | undefined {
       return requests.filter(request => request.url === url).pop();
     },
     /** The url of each request the page aborted, in order. */
     aborted,
     saves: saveAnswerer.saves,
     /** Pick which saves the background can't make. */
-    failSaves(predicate) {
+    failSaves(predicate: SavePredicate) {
       saveAnswerer.fail = predicate;
     },
     /** Leave some saves for the spec's own listener to answer. */
-    leaveSaves(predicate) {
+    leaveSaves(predicate: SavePredicate) {
       saveAnswerer.leave = predicate;
     }
   };

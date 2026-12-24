@@ -12,9 +12,9 @@
  * The padding rules themselves are `DateFormatter`'s own, and are covered in
  * `DateFormatter.spec.js`.
  */
-const pad = value => String(value).padStart(2, '0');
+const pad = (value: number) => String(value).padStart(2, '0');
 
-const localDateParts = timestamp => {
+const localDateParts = (timestamp: string) => {
   const date = new Date(timestamp);
 
   return {

@@ -12,10 +12,10 @@
  */
 import browser from '../doubles/browser';
 
-globalThis.chrome = browser;
-globalThis.browser = browser;
-globalThis.self = globalThis;
-globalThis.window = globalThis;
+globalThis.chrome = browser as unknown as typeof chrome;
+globalThis.browser = globalThis.chrome;
+globalThis.self = globalThis as typeof self;
+globalThis.window = globalThis as typeof window;
 
 beforeEach(() => {
   browser._fake.reset();

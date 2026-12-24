@@ -1,3 +1,5 @@
+type FakeXhrResponse = string | { networkError: true } | { networkError?: false; status: number; body: string };
+
 /**
  * Fake `window.XMLHttpRequest`: answers each request with `respond(url)` on a
  * microtask, with the request as `this`. `respond` returns the body (status 200),
@@ -5,17 +7,24 @@
  * `onload`. Returns `{ urls, mimeTypes, restore }`; `mimeTypes` holds each
  * request's `overrideMimeType()` argument, or undefined.
  */
-export function installFakeXhr(respond) {
+export function installFakeXhr(respond: (url: string) => FakeXhrResponse) {
   const original = window.XMLHttpRequest;
-  const urls = [];
-  const mimeTypes = [];
+  const urls: string[] = [];
+  const mimeTypes: (string | undefined)[] = [];
 
   window.XMLHttpRequest = class FakeXMLHttpRequest {
-    open(method, url) {
+    declare url: string;
+    declare mimeType: string | undefined;
+    declare status: number;
+    declare responseText: string;
+    declare onload?: (this: FakeXMLHttpRequest, event: object) => void;
+    declare onerror?: (this: FakeXMLHttpRequest, event: object) => void;
+
+    open(method: string, url: string) {
       this.url = url;
     }
 
-    overrideMimeType(mimeType) {
+    overrideMimeType(mimeType: string) {
       this.mimeType = mimeType;
     }
 
@@ -26,7 +35,7 @@ export function installFakeXhr(respond) {
       Promise.resolve().then(() => {
         const response = respond(this.url);
 
-        if (response && response.networkError) {
+        if (typeof response !== 'string' && response.networkError) {
           this.status = 0;
           this.onerror && this.onerror.call(this, {});
           return;
@@ -39,7 +48,7 @@ export function installFakeXhr(respond) {
         this.onload && this.onload.call(this, {});
       });
     }
-  };
+  } as unknown as typeof XMLHttpRequest;
 
   return {
     urls,

@@ -1,3 +1,9 @@
+interface FakeResourceOptions {
+  pages?: string[];
+  pageResolver?: ((page: string) => Promise<string>) | null;
+  context?: object;
+}
+
 /**
  * The slice of an AbstractResource that content_scripts/components/App.vue
  * reads after a `pagechange`.
@@ -6,7 +12,7 @@ export function fakeResource({
   pages = ['p0.jpg'],
   pageResolver = null,
   context = { type: 'Illust', illustType: 0 }
-} = {}) {
+}: FakeResourceOptions = {}) {
   return {
     context,
     getUid: () => 'illust:1',
@@ -18,7 +24,7 @@ export function fakeResource({
     getR: () => false,
     getPages: () => pages,
     getPageResolver: () => pageResolver,
-    getDownloadTaskId: type => (type ? `task-${type}` : 'task'),
+    getDownloadTaskId: (type?: string) => (type ? `task-${type}` : 'task'),
     unpack: () => ({ type: 'Illust' })
   };
 }
