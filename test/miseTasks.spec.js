@@ -134,8 +134,8 @@ describe('mise tasks', { timeout: 30000 }, () => {
   });
 
   test('arguments after the task name reach its command', () => {
-    expect(dryRun('test', '--coverage.enabled=false', 'test/NameFormatter.spec.js')).toEqual([
-      'test: pnpm exec vp test run --coverage.enabled=false test/NameFormatter.spec.js'
+    expect(dryRun('test', '--coverage.enabled=false', 'test/NameFormatter.spec.ts')).toEqual([
+      'test: pnpm exec vp test run --coverage.enabled=false test/NameFormatter.spec.ts'
     ]);
   });
 

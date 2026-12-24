@@ -2,7 +2,7 @@ import EpisodeParser from '../src/modules/Parser/PixivComic/EpisodeParser';
 import { decrypteImage } from '../src/modules/Parser/PixivComic/ImageDecrypte';
 import { installFetch } from './doubles/fetch';
 
-// A canvas job node can't run; decrypteImage.spec.js covers it.
+// A canvas job node can't run; decrypteImage.spec.ts covers it.
 vi.mock('../src/modules/Parser/PixivComic/ImageDecrypte', () => ({ decrypteImage: vi.fn() }));
 
 import episode from './fixtures/pixivComic/episode.json';

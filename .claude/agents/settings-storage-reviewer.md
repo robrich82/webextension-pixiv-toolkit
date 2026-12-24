@@ -23,14 +23,14 @@ Get the diff you were pointed at (for example `git diff origin/main...HEAD`). Re
 4. **A migration that isn't idempotent on the new shape.** Fresh installs run every migration above 6.0.0, so each one must be a no-op on settings already in the new shape and on settings that never had the old key. Look for unconditional writes, removing or rewriting a key that fresh installs already hold in the new shape, and rewrites of a value the user may have set.
 5. **A migration the import doesn't mirror.** A migration that rewrites a value an older backup can carry needs the matching step in `pickImportableSettings`, or importing that backup writes the old shape back for good.
 6. **The wrong key.** The key must be the version the change ships in: `package.json`'s version if that is above the latest release (`gh release list --repo robrich82/webextension-pixiv-toolkit --limit 1`), otherwise the version the next bump sets. A key above the shipped version reruns on every update until the stored version passes it. A key at or below an already released version never runs for users who already have that release.
-7. **Registration.** The migration has to be imported and `set` in `updates/index.ts` in ascending version order (`test/updates.spec.js` asserts the order). If that version already has a migration, the change extends it rather than adding a second entry.
+7. **Registration.** The migration has to be imported and `set` in `updates/index.ts` in ascending version order (`test/updates.spec.ts` asserts the order). If that version already has a migration, the change extends it rather than adding a second entry.
 8. **Removing a key by writing `undefined`.** `updateSettings({ key: undefined })` leaves the key in storage. Removal uses `removeSettings`.
 9. **Payloads.** A setting written from a Vue component must not be a reactive proxy. Firefox's `storage.local.set` throws `DataCloneError` on one where Chrome copies it.
 10. **Spec coverage.** The migration's spec (`test/updateX_Y_Z.spec.js`) covers the transformation, leaves every other setting alone, is a no-op when the old key was never there, and, for a rename, states and tests which value wins when both keys exist.
 
 ## Verify where you can
 
-- `pnpm exec vp test run --coverage.enabled=false test/update`, which matches `updates.spec.js` and every `update<version>.spec.js`
+- `pnpm exec vp test run --coverage.enabled=false test/update`, which matches `updates.spec.ts` and every `update<version>.spec.js`
 - For a new fallback, run the related specs: `pnpm exec vp test related <files> --run --coverage.enabled=false`
 
 ## Report

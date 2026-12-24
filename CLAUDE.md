@@ -16,7 +16,7 @@ mise run build:firefox     # production build -> dist/firefox
 mise run dev               # watch build (dev:firefox); restart it after editing src/statics or reinstalling dependencies
 mise run test              # Vitest, unit + components projects, with coverage thresholds
 # Subsets need --coverage.enabled=false, or the global coverage thresholds fail the run
-mise run test --coverage.enabled=false test/NameFormatter.spec.js
+mise run test --coverage.enabled=false test/NameFormatter.spec.ts
 mise run test --coverage.enabled=false --project components
 mise run test:e2e          # Playwright; builds dist/chrome first (`mise run --skip-deps test:e2e` tests the build already there)
 mise run test:e2e:firefox  # node --test in real Firefox; builds dist/firefox first, prerequisites in docs/testing.md "Firefox"

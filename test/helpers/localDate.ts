@@ -10,7 +10,7 @@
  * suite to one timezone.
  *
  * The padding rules themselves are `DateFormatter`'s own, and are covered in
- * `DateFormatter.spec.js`.
+ * `DateFormatter.spec.ts`.
  */
 const pad = (value: number) => String(value).padStart(2, '0');
 

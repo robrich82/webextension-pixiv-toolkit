@@ -183,7 +183,7 @@ Two helpers stand in for the ends of the download pipeline:
   AbortError, as the fetch spec says.
 
 The background reads each finished file with `FileReader`, which Node lacks, so
-`test/Downloader.spec.js` stays in the `unit` project but opts into jsdom with a
+`test/Downloader.spec.ts` stays in the `unit` project but opts into jsdom with a
 `// @vitest-environment jsdom` docblock.
 
 WEBM, MP4, MKV and MOV are encoded through WebCodecs, which Node lacks. `test/UgoiraDownloadTask.spec.js`

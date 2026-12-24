@@ -2,7 +2,7 @@
 /**
  * decrypteImage paints the scrambled page on a canvas, unscrambles the pixels
  * and reads the canvas back. jsdom has no canvas or image decoding, so both are
- * stubbed; ImageDecrypte itself is covered in ImageDecrypte.spec.js.
+ * stubbed; ImageDecrypte itself is covered in ImageDecrypte.spec.ts.
  */
 import { decrypteImage } from '../src/modules/Parser/PixivComic/ImageDecrypte';
 import { ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypteCore';
