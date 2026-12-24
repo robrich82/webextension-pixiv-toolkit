@@ -3,7 +3,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2023", "webworker"],
-    "types": ["node"],
+    "types": ["node", "vite-plus/test/globals"],
     "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsc/test-worker.tsbuildinfo",
     "paths": {

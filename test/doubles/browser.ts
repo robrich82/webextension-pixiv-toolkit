@@ -23,23 +23,77 @@
  * `runtime.ports`) is readable for the assertions a call log can't express.
  */
 
-const isFunction = value => typeof value === 'function';
+import type { Mock } from 'vite-plus/test';
 
-const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+/** Told whatever the event passes on; `runtime.onMessage` reads what it returns. */
+type Listener<Args extends unknown[]> = (...args: Args) => unknown;
+
+/** An extension API function as `api()` fakes it. */
+type AsyncApi<Args extends unknown[], Result> = (
+  ...args: [...Args, callback?: (result: Result) => void]
+) => Promise<Result>;
+
+/** Only the fields a spec seeds, or the fake fills in, are there. `currentWindow` is for `tabs.query()` to match. */
+type FakeTab = Partial<chrome.tabs.Tab> & { id: number; windowId: number; currentWindow?: boolean };
+
+/** What was asked for, plus the fields the fake fills in and the ones a spec changes. */
+type FakeDownload = Partial<Omit<chrome.downloads.DownloadItem, 'id' | 'state'>> &
+  Partial<chrome.downloads.DownloadOptions> & { id: number; state: `${chrome.downloads.State}` };
+
+type FakeCookie = Partial<chrome.cookies.Cookie>;
+
+interface FakePermissions {
+  permissions: string[];
+  origins: string[];
+}
+
+/** `downloads.onChanged`'s argument: the id, and a `{ previous, current }` for each changed field. */
+interface FakeDownloadDelta {
+  id: number;
+  [field: string]: unknown;
+}
+
+type StorageItems = Record<string, unknown>;
+
+type NotificationOptions = Partial<chrome.notifications.NotificationCreateOptions>;
+
+/** `manifest_version` is a plain number so that an imported manifest.json fits. */
+type FakeManifest = Partial<Omit<chrome.runtime.ManifestV3, 'manifest_version'>> & { manifest_version?: number };
+
+interface FakeState {
+  /** Handed back by `i18n.getUILanguage()`. */
+  uiLanguage: string;
+  manifest: FakeManifest;
+  platformInfo: { os: string; arch: string };
+  /** Set to make `runtime.lastError` report a failure. */
+  lastError: chrome.runtime.LastError | undefined;
+  currentTab: Partial<chrome.tabs.Tab> | undefined;
+  nextTabId: number;
+  nextWindowId: number;
+  nextDownloadId: number;
+  nextNotificationId: number;
+  grantedPermissions: FakePermissions;
+}
+
+const isFunction = (value: unknown): boolean => typeof value === 'function';
+
+const clone = <T>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)));
 
 /**
  * A `chrome.events.Event` double.
  */
-class FakeEvent {
+class FakeEvent<Args extends unknown[]> {
+  listeners: Listener<Args>[];
+
   constructor() {
     this.listeners = [];
   }
 
-  addListener(listener) {
+  addListener(listener: Listener<Args>): void {
     this.listeners.push(listener);
   }
 
-  removeListener(listener) {
+  removeListener(listener: Listener<Args>): void {
     const index = this.listeners.indexOf(listener);
 
     if (index > -1) {
@@ -47,11 +101,11 @@ class FakeEvent {
     }
   }
 
-  hasListener(listener) {
+  hasListener(listener: Listener<Args>): boolean {
     return this.listeners.indexOf(listener) > -1;
   }
 
-  hasListeners() {
+  hasListeners(): boolean {
     return this.listeners.length > 0;
   }
 
@@ -60,11 +114,11 @@ class FakeEvent {
    * values matter for `runtime.onMessage`, where `true` keeps the response
    * channel open.
    */
-  emit(...args) {
+  emit(...args: Args): unknown[] {
     return this.listeners.slice().map(listener => listener(...args));
   }
 
-  clear() {
+  clear(): void {
     this.listeners = [];
   }
 }
@@ -74,19 +128,27 @@ class FakeEvent {
  * microtask, to the `onMessage` of the other.
  */
 class FakePort {
-  constructor(name, sender) {
+  name: string | undefined;
+  sender: { id: string };
+  /** The message is `any`, as in @types/chrome: each port has its own protocol. */
+  onMessage: FakeEvent<[message: any, port: FakePort]>;
+  onDisconnect: FakeEvent<[port: FakePort]>;
+  /** The other end. Set by `connect()`, which makes ports in pairs. */
+  declare peer: FakePort;
+  disconnected: boolean;
+  /** Everything posted *from* this end, in order; `any` as for `onMessage`. */
+  postedMessages: any[];
+
+  constructor(name: string | undefined, sender: { id: string }) {
     this.name = name;
     this.sender = sender;
     this.onMessage = new FakeEvent();
     this.onDisconnect = new FakeEvent();
-    this.peer = null;
     this.disconnected = false;
-
-    /** Everything posted *from* this end, in order. */
     this.postedMessages = [];
   }
 
-  postMessage(message) {
+  postMessage(message: unknown): void {
     if (this.disconnected) {
       throw new Error('Attempting to use a disconnected port object');
     }
@@ -100,16 +162,14 @@ class FakePort {
     // connect() reaches the listeners the other side attaches in onConnect.
     const peer = this.peer;
 
-    if (peer) {
-      Promise.resolve().then(() => {
-        if (!peer.disconnected) {
-          peer.onMessage.emit(clone(payload), peer);
-        }
-      });
-    }
+    Promise.resolve().then(() => {
+      if (!peer.disconnected) {
+        peer.onMessage.emit(clone(payload), peer);
+      }
+    });
   }
 
-  disconnect() {
+  disconnect(): void {
     if (this.disconnected) {
       return;
     }
@@ -120,31 +180,31 @@ class FakePort {
 
     // Queued behind any message already posted, so the order holds. Until it
     // runs, the peer can still post; the browser drops those messages.
-    if (peer) {
-      Promise.resolve().then(() => {
-        if (!peer.disconnected) {
-          peer.disconnected = true;
-          peer.onDisconnect.emit(peer);
-        }
-      });
-    }
+    Promise.resolve().then(() => {
+      if (!peer.disconnected) {
+        peer.disconnected = true;
+        peer.onDisconnect.emit(peer);
+      }
+    });
   }
 }
 
 function createBrowserFake() {
   /** Every `vi.fn` handed out, so `reset()` can clear the call logs. */
-  const mocks = [];
+  const mocks: Pick<Mock, 'mockClear'>[] = [];
 
   /**
    * Wrap an implementation in the shape the extension APIs have: a promise
    * back, plus an optional trailing callback called with the same value.
    */
-  const api = impl => {
-    const fn = vi.fn(function (...args) {
-      const callback = isFunction(args[args.length - 1]) ? args.pop() : null;
+  const api = <Args extends unknown[], Result>(
+    impl: (...args: Args) => Result | Promise<Result>
+  ): Mock<AsyncApi<Args, Result>> => {
+    const fn = vi.fn<AsyncApi<Args, Result>>(function (this: unknown, ...args: unknown[]) {
+      const callback = isFunction(args[args.length - 1]) ? (args.pop() as (result: Result) => void) : null;
 
       return Promise.resolve()
-        .then(() => impl.apply(this, args))
+        .then(() => impl.apply(this, args as Args))
         .then(result => {
           if (callback) {
             callback(result);
@@ -160,7 +220,7 @@ function createBrowserFake() {
   };
 
   /** Plain `vi.fn`, for the APIs that are synchronous in the browser too. */
-  const syncApi = impl => {
+  const syncApi = <Args extends unknown[], Result>(impl: (...args: Args) => Result) => {
     const fn = vi.fn(impl);
 
     mocks.push(fn);
@@ -168,38 +228,40 @@ function createBrowserFake() {
     return fn;
   };
 
-  const events = [];
+  const events: { clear(): void }[] = [];
 
-  const event = () => {
-    const instance = new FakeEvent();
+  const event = <Args extends unknown[] = []>() => {
+    const instance = new FakeEvent<Args>();
 
     events.push(instance);
 
     return instance;
   };
 
-  const storageOnChanged = event();
+  const storageOnChanged = event<[changes: Record<string, chrome.storage.StorageChange>, areaName: string]>();
 
   /**
    * A `storage.StorageArea` double.
    */
   class FakeStorageArea {
-    constructor(areaName) {
-      this.areaName = areaName;
-      this.items = {};
+    areaName: string;
+    items: StorageItems = {};
 
-      this.get = api(keys => this.readItems(keys));
-      this.set = api(items => this.writeItems(items));
-      this.remove = api(keys => this.removeItems(keys));
-      this.clear = api(() => this.removeItems(Object.keys(this.items)));
+    get = api((keys?: string | string[] | StorageItems | null) => this.readItems(keys));
+    set = api((items: StorageItems) => this.writeItems(items));
+    remove = api((keys: string | string[]) => this.removeItems(keys));
+    clear = api(() => this.removeItems(Object.keys(this.items)));
+
+    constructor(areaName: string) {
+      this.areaName = areaName;
     }
 
-    readItems(keys) {
+    readItems(keys?: string | string[] | StorageItems | null): StorageItems {
       if (keys === undefined || keys === null) {
         return clone(this.items);
       }
 
-      const picked = {};
+      const picked: StorageItems = {};
 
       if (typeof keys === 'string') {
         keys = [keys];
@@ -225,11 +287,11 @@ function createBrowserFake() {
       return picked;
     }
 
-    writeItems(items) {
-      const changes = {};
+    writeItems(items: StorageItems): void {
+      const changes: Record<string, chrome.storage.StorageChange> = {};
 
       Object.keys(items).forEach(key => {
-        const change = { newValue: clone(items[key]) };
+        const change: chrome.storage.StorageChange = { newValue: clone(items[key]) };
 
         if (key in this.items) {
           change.oldValue = clone(this.items[key]);
@@ -242,12 +304,12 @@ function createBrowserFake() {
       this.emitChanges(changes);
     }
 
-    removeItems(keys) {
+    removeItems(keys: string | string[]): void {
       if (typeof keys === 'string') {
         keys = [keys];
       }
 
-      const changes = {};
+      const changes: Record<string, chrome.storage.StorageChange> = {};
 
       keys.forEach(key => {
         if (key in this.items) {
@@ -259,7 +321,7 @@ function createBrowserFake() {
       this.emitChanges(changes);
     }
 
-    emitChanges(changes) {
+    emitChanges(changes: Record<string, chrome.storage.StorageChange>): void {
       if (Object.keys(changes).length > 0) {
         storageOnChanged.emit(changes, this.areaName);
       }
@@ -268,26 +330,28 @@ function createBrowserFake() {
 
   const local = new FakeStorageArea('local');
 
-  const runtimeOnMessage = event();
-  const runtimeOnConnect = event();
-  const downloadsOnDeterminingFilename = event();
-  const downloadsOnChanged = event();
-  const downloadsOnErased = event();
-  const permissionsOnAdded = event();
-  const permissionsOnRemoved = event();
+  // The message is `any`, as in @types/chrome: what it holds depends on its action.
+  const runtimeOnMessage = event<[message: any, sender: { id: string }, sendResponse: (response?: unknown) => void]>();
+  const runtimeOnConnect = event<[port: FakePort]>();
+  const downloadsOnDeterminingFilename =
+    event<
+      [item: Partial<chrome.downloads.DownloadItem>, suggest: (value?: chrome.downloads.FilenameSuggestion) => void]
+    >();
+  const downloadsOnChanged = event<[delta: FakeDownloadDelta]>();
+  const downloadsOnErased = event<[downloadId: number]>();
+  const permissionsOnAdded = event<[added: FakePermissions]>();
+  const permissionsOnRemoved = event<[removed: FakePermissions]>();
 
   /** Matches on the query's fields by equality; enough for `{ id }` and `{ state }`. */
-  const findDownloads = query =>
+  const findDownloads = (query: Partial<FakeDownload>): FakeDownload[] =>
     Array.from(browser.downloads.items.values()).filter(item =>
-      Object.entries(query).every(([key, value]) => item[key] === value)
+      Object.entries(query).every(([key, value]) => item[key as keyof FakeDownload] === value)
     );
 
-  const defaults = () => ({
-    /** Handed back by `i18n.getUILanguage()`. */
+  const defaults = (): FakeState => ({
     uiLanguage: 'en-US',
     manifest: { version: '0.0.0', manifest_version: 3 },
     platformInfo: { os: 'linux', arch: 'x86-64' },
-    /** Set to make `runtime.lastError` report a failure. */
     lastError: undefined,
     currentTab: undefined,
     nextTabId: 1,
@@ -308,11 +372,11 @@ function createBrowserFake() {
       },
 
       /** The caller's end of every port opened through `connect()`. */
-      ports: [],
+      ports: [] as FakePort[],
 
       onMessage: runtimeOnMessage,
       onConnect: runtimeOnConnect,
-      onInstalled: event(),
+      onInstalled: event<[details: Partial<chrome.runtime.InstalledDetails>]>(),
       onStartup: event(),
       onSuspend: event(),
       onSuspendCanceled: event(),
@@ -325,11 +389,12 @@ function createBrowserFake() {
        * listener keeps the response channel open.
        */
       sendMessage: api(
-        message =>
+        // `any` as for `onMessage`.
+        (message: any): Promise<unknown> =>
           new Promise(resolve => {
             let responded = false;
 
-            const sendResponse = response => {
+            const sendResponse = (response?: unknown) => {
               if (!responded) {
                 responded = true;
                 resolve(response);
@@ -350,7 +415,7 @@ function createBrowserFake() {
        * `onConnect` on a later tick, so the caller can attach its listeners
        * first — the same ordering the browser gives.
        */
-      connect: syncApi((connectInfo = {}) => {
+      connect: syncApi((connectInfo: string | chrome.runtime.ConnectInfo = {}): FakePort => {
         const name = typeof connectInfo === 'string' ? connectInfo : connectInfo.name;
         const sender = { id: browser.runtime.id };
 
@@ -367,7 +432,9 @@ function createBrowserFake() {
         return clientPort;
       }),
 
-      getURL: syncApi(path => `chrome-extension://${browser.runtime.id}/${String(path).replace(/^\//, '')}`),
+      getURL: syncApi(
+        (path: string): string => `chrome-extension://${browser.runtime.id}/${String(path).replace(/^\//, '')}`
+      ),
       getManifest: syncApi(() => clone(state.manifest)),
       getPlatformInfo: api(() => clone(state.platformInfo)),
       openOptionsPage: api(() => undefined),
@@ -381,24 +448,24 @@ function createBrowserFake() {
 
     downloads: {
       /** Every requested download, keyed by the id handed back. */
-      items: new Map(),
+      items: new Map<number, FakeDownload>(),
 
       onDeterminingFilename: downloadsOnDeterminingFilename,
       onChanged: downloadsOnChanged,
       onErased: downloadsOnErased,
 
-      download: api(options => {
+      download: api((options: chrome.downloads.DownloadOptions): number => {
         const id = state.nextDownloadId++;
 
-        browser.downloads.items.set(id, Object.assign({ id, state: 'in_progress' }, options));
+        browser.downloads.items.set(id, { id, state: 'in_progress', ...options });
 
         return id;
       }),
 
-      search: api(query => findDownloads(query).map(clone)),
+      search: api((query: Partial<FakeDownload>) => findDownloads(query).map(clone)),
 
       /** Forgets the matching downloads, firing `onErased` for each. */
-      erase: api(query =>
+      erase: api((query: Partial<FakeDownload>) =>
         findDownloads(query).map(({ id }) => {
           browser.downloads.items.delete(id);
           downloadsOnErased.emit(id);
@@ -407,27 +474,27 @@ function createBrowserFake() {
         })
       ),
 
-      show: api(() => undefined),
-      setShelfEnabled: syncApi(() => undefined)
+      show: api((downloadId: number) => undefined),
+      setShelfEnabled: syncApi((enabled: boolean) => undefined)
     },
 
     tabs: {
       /** Every known tab, keyed by id. */
-      items: new Map(),
+      items: new Map<number, FakeTab>(),
 
-      onCreated: event(),
-      onUpdated: event(),
-      onRemoved: event(),
+      onCreated: event<[tab: FakeTab]>(),
+      onUpdated: event<[tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo, tab: FakeTab]>(),
+      onRemoved: event<[tabId: number, removeInfo: chrome.tabs.OnRemovedInfo]>(),
 
-      get: api(tabId => {
+      get: api((tabId: number): FakeTab => {
         if (!browser.tabs.items.has(tabId)) {
           throw new Error(`No tab with id: ${tabId}.`);
         }
 
-        return clone(browser.tabs.items.get(tabId));
+        return clone(browser.tabs.items.get(tabId)!);
       }),
 
-      create: api((createProperties = {}) => {
+      create: api((createProperties: chrome.tabs.CreateProperties = {}): FakeTab => {
         const tab = Object.assign(
           {
             id: state.nextTabId++,
@@ -444,12 +511,12 @@ function createBrowserFake() {
         return clone(tab);
       }),
 
-      update: api((tabId, updateProperties) => {
+      update: api((tabId: number, updateProperties: chrome.tabs.UpdateProperties): FakeTab => {
         if (!browser.tabs.items.has(tabId)) {
           throw new Error(`No tab with id: ${tabId}.`);
         }
 
-        return clone(Object.assign(browser.tabs.items.get(tabId), updateProperties));
+        return clone(Object.assign(browser.tabs.items.get(tabId)!, updateProperties));
       }),
 
       /**
@@ -457,55 +524,61 @@ function createBrowserFake() {
        * match patterns are not supported; a spec that needs one should assert
        * on the call instead.
        */
-      query: api((queryInfo = {}) =>
+      query: api((queryInfo: chrome.tabs.QueryInfo = {}): FakeTab[] =>
         Array.from(browser.tabs.items.values())
-          .filter(tab => Object.keys(queryInfo).every(key => tab[key] === queryInfo[key]))
+          .filter(tab => Object.entries(queryInfo).every(([key, value]) => tab[key as keyof FakeTab] === value))
           .map(clone)
       ),
 
-      remove: api(tabId => {
+      remove: api((tabId: number): void => {
         browser.tabs.items.delete(tabId);
         browser.tabs.onRemoved.emit(tabId, { windowId: state.nextWindowId, isWindowClosing: false });
       }),
 
       getCurrent: api(() => clone(state.currentTab)),
-      executeScript: api(() => [])
+      executeScript: api((): unknown[] => [])
     },
 
     windows: {
-      update: api((windowId, updateInfo) => Object.assign({ id: windowId }, updateInfo))
+      update: api((windowId: number, updateInfo: chrome.windows.UpdateInfo) =>
+        Object.assign({ id: windowId }, updateInfo)
+      )
     },
 
     i18n: {
       getUILanguage: syncApi(() => state.uiLanguage),
-      getMessage: syncApi(messageName => messageName)
+      getMessage: syncApi((messageName: string) => messageName)
     },
 
     action: {
       /** The badge as the last call left it. */
-      badge: { text: '', backgroundColor: '', icon: undefined },
+      badge: { text: '', backgroundColor: '', icon: undefined } as {
+        text: string;
+        backgroundColor: unknown;
+        icon: unknown;
+      },
 
-      setBadgeText: api(({ text }) => {
+      setBadgeText: api(({ text }: { text: string }): void => {
         browser.action.badge.text = text;
       }),
 
-      getBadgeText: api(() => browser.action.badge.text),
+      getBadgeText: api((): string => browser.action.badge.text),
 
-      setBadgeBackgroundColor: api(({ color }) => {
+      setBadgeBackgroundColor: api(({ color }: { color: string | chrome.extensionTypes.ColorArray }): void => {
         browser.action.badge.backgroundColor = color;
       }),
 
-      setIcon: api(details => {
+      setIcon: api((details: chrome.action.TabIconDetails): void => {
         browser.action.badge.icon = details;
       })
     },
 
     cookies: {
       /** Every cookie, unfiltered; seed it directly. `url` isn't matched: specs set only the cookies they mean. */
-      items: [],
+      items: [] as FakeCookie[],
 
       /** Without `partitionKey`, only unpartitioned cookies, as in Chrome; `{}` means every partition. */
-      getAll: api(({ name, partitionKey } = {}) =>
+      getAll: api(({ name, partitionKey }: chrome.cookies.GetAllDetails = {}): FakeCookie[] =>
         clone(
           browser.cookies.items.filter(
             cookie =>
@@ -520,31 +593,35 @@ function createBrowserFake() {
 
     declarativeNetRequest: {
       /** The session rules in place. */
-      sessionRules: [],
+      sessionRules: [] as chrome.declarativeNetRequest.Rule[],
 
-      getSessionRules: api(() => clone(browser.declarativeNetRequest.sessionRules)),
+      getSessionRules: api((): chrome.declarativeNetRequest.Rule[] =>
+        clone(browser.declarativeNetRequest.sessionRules)
+      ),
 
       /** Removes, then adds, rejecting a duplicate id as the browser does. */
-      updateSessionRules: api(({ removeRuleIds = [], addRules = [] } = {}) => {
-        const rules = browser.declarativeNetRequest.sessionRules.filter(rule => !removeRuleIds.includes(rule.id));
+      updateSessionRules: api(
+        ({ removeRuleIds = [], addRules = [] }: chrome.declarativeNetRequest.UpdateRuleOptions = {}): void => {
+          const rules = browser.declarativeNetRequest.sessionRules.filter(rule => !removeRuleIds.includes(rule.id));
 
-        addRules.forEach(rule => {
-          if (rules.some(existing => existing.id === rule.id)) {
-            throw new Error(`Rule with id ${rule.id} does not have a unique ID.`);
-          }
+          addRules.forEach(rule => {
+            if (rules.some(existing => existing.id === rule.id)) {
+              throw new Error(`Rule with id ${rule.id} does not have a unique ID.`);
+            }
 
-          rules.push(clone(rule));
-        });
+            rules.push(clone(rule));
+          });
 
-        browser.declarativeNetRequest.sessionRules = rules;
-      })
+          browser.declarativeNetRequest.sessionRules = rules;
+        }
+      )
     },
 
     permissions: {
       getAll: api(() => clone(state.grantedPermissions)),
 
       contains: api(
-        ({ permissions = [], origins = [] }) =>
+        ({ permissions = [], origins = [] }: Partial<FakePermissions>) =>
           permissions.every(name => state.grantedPermissions.permissions.includes(name)) &&
           origins.every(origin => state.grantedPermissions.origins.includes(origin))
       ),
@@ -553,7 +630,7 @@ function createBrowserFake() {
       onRemoved: permissionsOnRemoved,
 
       /** Grants everything asked for, firing `onAdded` with what was new. */
-      request: api(({ permissions = [], origins = [] }) => {
+      request: api(({ permissions = [], origins = [] }: Partial<FakePermissions>) => {
         const added = {
           permissions: permissions.filter(name => !state.grantedPermissions.permissions.includes(name)),
           origins: origins.filter(origin => !state.grantedPermissions.origins.includes(origin))
@@ -569,7 +646,7 @@ function createBrowserFake() {
         return true;
       }),
 
-      remove: api(({ permissions = [], origins = [] }) => {
+      remove: api(({ permissions = [], origins = [] }: Partial<FakePermissions>) => {
         const removed = {
           permissions: state.grantedPermissions.permissions.filter(name => permissions.includes(name)),
           origins: state.grantedPermissions.origins.filter(origin => origins.includes(origin))
@@ -590,9 +667,9 @@ function createBrowserFake() {
 
     notifications: {
       /** Live notifications, keyed by id. */
-      items: new Map(),
+      items: new Map<string, NotificationOptions | undefined>(),
 
-      create: api((notificationId, options) => {
+      create: api((notificationId: string | NotificationOptions, options?: NotificationOptions): string => {
         if (typeof notificationId !== 'string') {
           options = notificationId;
           notificationId = `notification-${state.nextNotificationId++}`;
@@ -603,7 +680,7 @@ function createBrowserFake() {
         return notificationId;
       }),
 
-      clear: api(notificationId => browser.notifications.items.delete(notificationId))
+      clear: api((notificationId: string): boolean => browser.notifications.items.delete(notificationId))
     }
   };
 
@@ -611,15 +688,15 @@ function createBrowserFake() {
    * Test-only controls. Not part of the extension API — everything under here
    * exists to set up or drive the fake from a spec.
    */
-  browser._fake = {
+  const fake = {
     state,
 
     /**
      * Put the fake back to how it started: empty stores, no listeners, no
-     * recorded calls. `test/setup/extensionGlobals.js` runs this before every
+     * recorded calls. `test/setup/extensionGlobals.ts` runs this before every
      * test, so specs rarely call it themselves.
      */
-    reset() {
+    reset(): void {
       mocks.forEach(mock => mock.mockClear());
       events.forEach(instance => instance.clear());
 
@@ -640,12 +717,12 @@ function createBrowserFake() {
      * `postMessage()` or `disconnect()`, whose delivery is deferred. It waits on
      * a real timer, so under `vi.useFakeTimers()` use `advanceTimersByTimeAsync`.
      */
-    flush() {
+    flush(): Promise<void> {
       return new Promise(resolve => setTimeout(resolve, 0));
     },
 
     /** Seed a tab without going through `tabs.create()`. */
-    addTab(tab) {
+    addTab(tab: Partial<FakeTab>): FakeTab {
       const seeded = Object.assign({ id: state.nextTabId++, windowId: state.nextWindowId }, tab);
 
       browser.tabs.items.set(seeded.id, seeded);
@@ -654,20 +731,20 @@ function createBrowserFake() {
     },
 
     /** What `tabs.getCurrent()` resolves with. */
-    setCurrentTab(tab) {
+    setCurrentTab(tab: Partial<chrome.tabs.Tab> | undefined): void {
       state.currentTab = tab;
     },
 
-    setUILanguage(language) {
+    setUILanguage(language: string): void {
       state.uiLanguage = language;
     },
 
-    setManifest(manifest) {
+    setManifest(manifest: FakeManifest): void {
       state.manifest = manifest;
     },
 
     /** What `runtime.lastError` reports until it is cleared again. */
-    setLastError(error) {
+    setLastError(error: chrome.runtime.LastError | undefined): void {
       state.lastError = error;
     },
 
@@ -676,8 +753,10 @@ function createBrowserFake() {
      * listeners settled on — this is how a spec sees the filename a download
      * would actually be written under.
      */
-    determineFilename(downloadItem) {
-      let suggestion;
+    determineFilename(
+      downloadItem: Partial<chrome.downloads.DownloadItem>
+    ): chrome.downloads.FilenameSuggestion | undefined {
+      let suggestion: chrome.downloads.FilenameSuggestion | undefined;
 
       downloadsOnDeterminingFilename.emit(downloadItem, value => {
         suggestion = value;
@@ -689,12 +768,10 @@ function createBrowserFake() {
     /**
      * Change a download's fields the way the browser would, firing
      * `downloads.onChanged` with a `{ previous, current }` delta per field.
-     * @param {number} id
-     * @param {object} fields
      */
-    changeDownload(id, fields) {
-      const item = browser.downloads.items.get(id);
-      const delta = { id };
+    changeDownload(id: number, fields: Partial<FakeDownload>): void {
+      const item = browser.downloads.items.get(id) as Record<string, unknown>;
+      const delta: FakeDownloadDelta = { id };
 
       Object.entries(fields).forEach(([key, current]) => {
         delta[key] = { previous: item[key], current };
@@ -704,41 +781,33 @@ function createBrowserFake() {
       downloadsOnChanged.emit(delta);
     },
 
-    /**
-     * End a download, firing `downloads.onChanged`.
-     * @param {number} id
-     * @param {'complete'|'interrupted'} [state]
-     */
-    finishDownload(id, state = 'complete') {
-      browser._fake.changeDownload(id, { state });
+    /** End a download, firing `downloads.onChanged`. */
+    finishDownload(id: number, state: 'complete' | 'interrupted' = 'complete'): void {
+      fake.changeDownload(id, { state });
     },
 
     /**
      * Pause a download as Firefox does: it cancels it, so the download reports
      * `interrupted` with `paused` set. Chrome keeps it `in_progress`.
-     * @param {number} id
      */
-    pauseDownload(id) {
-      browser._fake.changeDownload(id, { state: 'interrupted', paused: true });
+    pauseDownload(id: number): void {
+      fake.changeDownload(id, { state: 'interrupted', paused: true });
     },
 
-    /**
-     * Resume a paused download, firing `downloads.onChanged`.
-     * @param {number} id
-     */
-    resumeDownload(id) {
-      browser._fake.changeDownload(id, { state: 'in_progress', paused: false });
+    /** Resume a paused download, firing `downloads.onChanged`. */
+    resumeDownload(id: number): void {
+      fake.changeDownload(id, { state: 'in_progress', paused: false });
     },
 
     /** The most recently requested download, for the common one-call case. */
-    lastDownload() {
+    lastDownload(): FakeDownload | undefined {
       const downloads = Array.from(browser.downloads.items.values());
 
       return downloads[downloads.length - 1];
     }
   };
 
-  return browser;
+  return Object.assign(browser, { _fake: fake });
 }
 
 const browserFake = createBrowserFake();

@@ -19,10 +19,33 @@
 import { mount, shallowMount } from '@vue/test-utils';
 import { createAppVuetify } from '@/options_page/vuetify';
 import SuperMixin from '@/mixins/SuperMixin';
+import type { ComponentMountingOptions } from '@vue/test-utils';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+
+type GlobalMountOptions = NonNullable<ComponentMountingOptions<object>['global']>;
+
+/** What `mount` takes for `T`. Its props depend on `T`, so the generic helpers below cast to it. */
+type MountArgument<T> = Parameters<typeof mount<T>>[1];
+
+/** The test-utils mounting options the specs use, plus the two these helpers add. */
+interface MountOptionOptions extends Pick<ComponentMountingOptions<object>, 'slots'> {
+  /** The settings the component reads as `this.browserItems`. */
+  browserItems?: StoredSettings;
+  /** Shorthand for `global.mocks`. */
+  mocks?: Record<string, unknown>;
+  global?: GlobalMountOptions;
+  props?: Record<string, unknown>;
+  attachTo?: Element | string;
+}
 
 const vuetify = createAppVuetify();
 
-function buildMountOptions({ browserItems = {}, mocks = {}, global: globalOverrides = {}, ...options } = {}) {
+function buildMountOptions({
+  browserItems = {},
+  mocks = {},
+  global: globalOverrides = {},
+  ...options
+}: MountOptionOptions = {}) {
   const browserItemsMixin = {
     data() {
       return { globalBrowserItems: browserItems };
@@ -44,7 +67,7 @@ function buildMountOptions({ browserItems = {}, mocks = {}, global: globalOverri
       plugins: [vuetify, ...extraPlugins],
       mixins: [SuperMixin, browserItemsMixin, ...extraMixins],
       mocks: {
-        $t: key => key,
+        $t: (key: string) => key,
         ...mocks,
         ...extraMocks
       },
@@ -54,10 +77,10 @@ function buildMountOptions({ browserItems = {}, mocks = {}, global: globalOverri
   };
 }
 
-export function shallowMountOption(Component, options) {
+export function shallowMountOption<T>(Component: T, options?: MountOptionOptions): ReturnType<typeof mount<T>> {
   const built = buildMountOptions(options);
 
-  return shallowMount(Component, {
+  return shallowMount<T>(Component, {
     ...built,
     global: {
       // Vuetify layout components (v-card, v-list, ...) are registered, so
@@ -69,17 +92,17 @@ export function shallowMountOption(Component, options) {
       ...built.global,
       stubs: withRealTextField(built.global.stubs)
     }
-  });
+  } as MountArgument<T>);
 }
 
 // A stub renders its props as attributes, and Vue warns setting `prefix`, which
 // is read-only on a DOM element. v-select and v-textarea have the same prop, but
 // no spec renders their stubs yet.
 const realTextField = { VTextField: false, VInput: false, VField: false };
-const pascal = name => name.replace(/(^|-)(\w)/g, (_, dash, c) => c.toUpperCase());
+const pascal = (name: string) => name.replace(/(^|-)(\w)/g, (_, dash: string, c: string) => c.toUpperCase());
 
 // A caller's own entry for these wins, in either casing.
-function withRealTextField(stubs = {}) {
+function withRealTextField(stubs: GlobalMountOptions['stubs'] = {}): GlobalMountOptions['stubs'] {
   if (Array.isArray(stubs)) {
     stubs = Object.fromEntries(stubs.map(name => [name, true]));
   }
@@ -97,6 +120,6 @@ function withRealTextField(stubs = {}) {
  * `item-value` prop mapping actually reaches the DOM, which `shallowMount`
  * can't see (its stub only ever renders the *default* slot).
  */
-export function mountOption(Component, options) {
-  return mount(Component, buildMountOptions(options));
+export function mountOption<T>(Component: T, options?: MountOptionOptions): ReturnType<typeof mount<T>> {
+  return mount<T>(Component, buildMountOptions(options) as MountArgument<T>);
 }

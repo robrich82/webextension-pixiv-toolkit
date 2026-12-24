@@ -7,8 +7,9 @@
 import v8 from 'v8';
 
 if (typeof globalThis.structuredClone === 'undefined') {
-  globalThis.structuredClone = value => v8.deserialize(v8.serialize(value));
+  globalThis.structuredClone = <T>(value: T): T => v8.deserialize(v8.serialize(value));
 }
 
 // After the polyfill: a static import would be hoisted above it.
+// @ts-expect-error -- the package types only its main entry.
 await import('fake-indexeddb/auto');

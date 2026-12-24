@@ -185,15 +185,14 @@ converted yet (#531) import and be imported unchecked.
 | --- | --- | --- |
 | `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
 | `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines, gifenc's types |
-| `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, `src/types` |
-| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, the build defines, gifenc's types |
+| `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, Vitest's globals, `src/types` |
+| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, Vitest's globals, the build defines, gifenc's types |
 | `tsconfig.node.json` | `scripts`, `e2e-firefox` | Node |
 | `tsconfig.e2e.json` | `e2e`, the root `*.config.*` | DOM (for `page.evaluate`), Node |
 
 No `@types` package loads unless a project's `types` names it. `@types/node`
 stays on the major of the Node in `mise.toml`, which `test/toolchainPins.spec.js`
-checks; Renovate leaves its majors to the PR that bumps Node. Vitest's globals
-join the test projects with the batch that converts the specs.
+checks; Renovate leaves its majors to the PR that bumps Node.
 
 tsc checks each file a spec imports under the spec's project as well as its
 own, so the test projects carry the globals of the projects they import from,
@@ -277,7 +276,7 @@ from `.editorconfig`, so `scripts/ciChanges.mjs` runs `lint` for a change to it.
 as GitHub's blame does on its own.
 
 `eslint` and `eslint-plugin-compat` are not a source linter. They drive the
-bundle API floor check (`test/helpers/bundleApiFloor.js`) over the built
+bundle API floor check (`test/helpers/bundleApiFloor.ts`) over the built
 bundles. Oxlint can load eslint-plugin-compat as a JS plugin (`jsPlugins`), and
 it reports the same APIs in a file it reads, but it can't replace ESLint here:
 
@@ -312,7 +311,7 @@ rejects the `:has()` selector Vuetify finds focusable elements with, and below
 Change them in `package.json`'s `browserslist`: `scripts/build.mjs` derives
 Vite's `build.target`, the Lightning CSS targets that add vendor prefixes, and
 the manifests' minimum versions from it. `test/build.spec.js` checks the
-built JS and CSS against the floors (`test/helpers/bundleApiFloor.js`, whose
+built JS and CSS against the floors (`test/helpers/bundleApiFloor.ts`, whose
 header lists what it can't see), so a dependency bump that uses a newer API it
 knows fails `mise run test`.
 Either raise the floor, or add the use to `GUARDED`/`GUARDED_COMPAT` (behind a
