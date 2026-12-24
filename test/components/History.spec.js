@@ -326,7 +326,7 @@ describe('History', () => {
 
     expect(covers[0]).toBe('url("1.jpg")');
     // A missing cover passed on as it is fails here too: the prop is required, and a Vue warning fails the test.
-    expect(covers[1]).not.toContain('undefined');
+    expect(covers[1]).toBe('url("")');
   });
 
   test('clicking a cover opens the work in a new tab', async () => {

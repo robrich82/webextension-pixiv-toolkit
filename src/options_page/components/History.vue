@@ -258,7 +258,7 @@ export default defineComponent({
     },
 
     castWorkType(item: StoredHistoryEntry): string {
-      // Any string: an imported entry can have a type that isn't in the map, or an empty one.
+      // The cast is for an imported entry, whose type can be missing from the map, or empty.
       return (itemTypeMaps as Record<string, string | undefined>)[item.type] || 'uncatelogued';
     },
 
