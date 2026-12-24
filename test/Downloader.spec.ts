@@ -356,7 +356,6 @@ test('with room for several files, all of them download at once', async () => {
 test.each([0, -1, NaN, undefined, 'x'])(
   'a processors setting of %s still downloads, one file at a time',
   async processors => {
-    // What's stored isn't always a number.
     createDownloader([1, 2], { processors: processors as number });
     const finished = nextEvent('finish');
 

@@ -51,7 +51,7 @@ describe('HistoryRepo (Dexie)', () => {
 
   test('a download-only entry is listed by its download time', async () => {
     await repo.saveItem(item(1, 200));
-    await repo.saveItem({ ...item(2, 300), visited_at: undefined, downloaded_at: 300 });
+    await repo.saveItem({ ...item(2, 100), visited_at: undefined, downloaded_at: 300 });
 
     expect(uids(await repo.getItems({ page: 1 }))).toEqual(['pixiv_illust:2', 'pixiv_illust:1']);
   });

@@ -37,7 +37,7 @@ const stubFetch = (response: () => Promise<Response> = () => Promise.resolve(ok(
 
 /** A fetch that waits for `release`, so a spec can look at the rules while it's in flight. */
 const pendingFetch = () => {
-  let release!: (response: Response) => void;
+  let release: (response: Response) => void;
   const response = new Promise<Response>(resolve => (release = resolve));
 
   return {

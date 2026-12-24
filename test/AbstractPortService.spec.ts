@@ -57,7 +57,7 @@ test('broadcasts to every open port, and forgets a port once it disconnects', as
 });
 
 test('throws a RuntimeError for a message that is not an object', () => {
-  let listener!: (message: unknown, port: Port) => void;
+  let listener: (message: unknown, port: Port) => void;
   const port = {
     onMessage: { addListener: (fn: typeof listener) => (listener = fn) },
     onDisconnect: { addListener: () => {} }

@@ -61,7 +61,7 @@ describe('trackedErrorLines', () => {
   test('still lists an error whose time is missing', async () => {
     await Db.getDb()
       .trackedErrorRepo()
-      .addItem({ error: new Error('no time') } as TrackedError);
+      .addItem({ error: new Error('no time') } as Omit<TrackedError, 'id'>);
 
     expect(await trackedErrorLines()).toEqual(['Error: no time']);
   });
