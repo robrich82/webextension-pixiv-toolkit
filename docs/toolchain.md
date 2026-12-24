@@ -277,7 +277,7 @@ from `.editorconfig`, so `scripts/ciChanges.mjs` runs `lint` for a change to it.
 as GitHub's blame does on its own.
 
 `eslint` and `eslint-plugin-compat` are not a source linter. They drive the
-bundle API floor check (`test/helpers/bundleApiFloor.js`) over the built
+bundle API floor check (`test/helpers/bundleApiFloor.ts`) over the built
 bundles. Oxlint can load eslint-plugin-compat as a JS plugin (`jsPlugins`), and
 it reports the same APIs in a file it reads, but it can't replace ESLint here:
 
@@ -312,7 +312,7 @@ rejects the `:has()` selector Vuetify finds focusable elements with, and below
 Change them in `package.json`'s `browserslist`: `scripts/build.mjs` derives
 Vite's `build.target`, the Lightning CSS targets that add vendor prefixes, and
 the manifests' minimum versions from it. `test/build.spec.js` checks the
-built JS and CSS against the floors (`test/helpers/bundleApiFloor.js`, whose
+built JS and CSS against the floors (`test/helpers/bundleApiFloor.ts`, whose
 header lists what it can't see), so a dependency bump that uses a newer API it
 knows fails `mise run test`.
 Either raise the floor, or add the use to `GUARDED`/`GUARDED_COMPAT` (behind a

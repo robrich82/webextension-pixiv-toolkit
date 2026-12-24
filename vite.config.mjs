@@ -52,12 +52,12 @@ export default defineConfig({
     extensions: ['.mjs', '.js', '.mts', '.ts', '.json', '.vue'],
     alias: [
       // Before `@`, which would otherwise claim it.
-      { find: /^@\/modules\/Extension\/browser$/, replacement: here('test/doubles/browser.js') },
+      { find: /^@\/modules\/Extension\/browser$/, replacement: here('test/doubles/browser.ts') },
       { find: /^@@\//, replacement: here('src/options_page/') },
       { find: /^@\//, replacement: here('src/') },
       // scripts/build.mjs reads `locales` from a global.
-      { find: /^locales$/, replacement: here('test/doubles/locales.js') },
-      { find: /^vue-virtual-scroller$/, replacement: here('test/doubles/vueVirtualScroller.js') }
+      { find: /^locales$/, replacement: here('test/doubles/locales.ts') },
+      { find: /^vue-virtual-scroller$/, replacement: here('test/doubles/vueVirtualScroller.ts') }
     ]
   },
   test: {
@@ -65,7 +65,7 @@ export default defineConfig({
     // Vuetify's components import their own CSS, which Node can't load, so Vite
     // has to transform it rather than hand it to Node.
     server: { deps: { inline: ['vuetify'] } },
-    setupFiles: ['test/setup/extensionGlobals.js'],
+    setupFiles: ['test/setup/extensionGlobals.ts'],
     coverage: {
       enabled: true,
       provider: 'v8',
@@ -126,7 +126,7 @@ export default defineConfig({
           name: 'components',
           environment: 'jsdom',
           include: ['test/components/**/*.spec.{js,ts}'],
-          setupFiles: ['test/setup/jsdomGlobals.js']
+          setupFiles: ['test/setup/jsdomGlobals.ts']
         }
       }
     ]

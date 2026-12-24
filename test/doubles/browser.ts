@@ -616,7 +616,7 @@ function createBrowserFake() {
 
     /**
      * Put the fake back to how it started: empty stores, no listeners, no
-     * recorded calls. `test/setup/extensionGlobals.js` runs this before every
+     * recorded calls. `test/setup/extensionGlobals.ts` runs this before every
      * test, so specs rarely call it themselves.
      */
     reset() {

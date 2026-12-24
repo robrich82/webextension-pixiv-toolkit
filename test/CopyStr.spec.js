@@ -89,7 +89,7 @@ beforeEach(() => {
     execCommand: dom.execCommand
   };
 
-  // `test/setup/extensionGlobals.js` points `window` at `globalThis`, so this
+  // `test/setup/extensionGlobals.ts` points `window` at `globalThis`, so this
   // is the same `getSelection` the module reaches through `window`.
   globalThis.getSelection = vi.fn(() => dom.selection);
 });
