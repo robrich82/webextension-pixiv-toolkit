@@ -23,7 +23,7 @@ import {
   deletePouchDatabases
 } from './helpers/pouchdbV5Store';
 
-const v5 = (id, viewed_at, overrides) => ({
+const v5 = (id: number | string, viewed_at: number | string, overrides?: object) => ({
   _id: String(id),
   id: String(id),
   title: `Old ${id}`,
@@ -38,7 +38,7 @@ const v5 = (id, viewed_at, overrides) => ({
 const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(item => item.uid);
 
 describe('migrateIllustHistory', () => {
-  let app;
+  let app: Application;
 
   beforeEach(() => {
     Application.instance = undefined;
@@ -64,8 +64,8 @@ describe('migrateIllustHistory', () => {
 
       await migrateIllustHistory(app.getService('history'));
 
-      const sortById = docs => [...docs].sort((a, b) => a._id.localeCompare(b._id));
-      expect(sortById(importItems.mock.calls[0][0].items)).toEqual(sortById(fixture.allDocs));
+      const sortById = (docs: { _id: string }[]) => [...docs].sort((a, b) => a._id.localeCompare(b._id));
+      expect(sortById(importItems.mock.calls[0][0].items as { _id: string }[])).toEqual(sortById(fixture.allDocs));
     });
 
     test('moves the entries into the History page', async () => {
@@ -99,8 +99,8 @@ describe('migrateIllustHistory', () => {
   });
 
   test("writeStore's records have the shape PouchDB wrote", async () => {
-    const [, real] = storeDump.stores['document-store'].records.find(([key]) => key === '1001');
-    const keysOf = record => Object.keys(record).sort();
+    const [, real] = storeDump.stores['document-store'].records.find(([key]) => key === '1001')!;
+    const keysOf = (record: object) => Object.keys(record).sort();
 
     await writeStore([v5(1001, 1)]);
     const db = await request(indexedDB.open(STORE));
@@ -146,6 +146,7 @@ describe('migrateIllustHistory', () => {
         {
           uid: 'pixiv_illust:1',
           title: 'Seen since',
+          userName: undefined,
           url: 'https://www.pixiv.net/artworks/1',
           cover: '',
           type: 'pixiv_illust',

@@ -8,7 +8,7 @@ const PAGE_KEY = 'aaaaaaaaaaaaaaaa';
  * A block of pixel data whose bytes are all distinct enough to tell apart, so
  * a column that moved can be identified by its contents.
  */
-const pixels = (width, height) => {
+const pixels = (width: number, height: number) => {
   const data = new Uint8ClampedArray(width * height * BYTES_PER_PIXEL);
 
   for (let i = 0; i < data.length; i++) {
@@ -18,8 +18,14 @@ const pixels = (width, height) => {
   return data;
 };
 
-const shuffle = (data, width, height, gridsize, reverse, key = PAGE_KEY) =>
-  ImageDecrypte(data, BYTES_PER_PIXEL, width, height, gridsize, gridsize, decrypteKey, key, reverse);
+const shuffle = (
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+  gridsize: number,
+  reverse: boolean,
+  key = PAGE_KEY
+) => ImageDecrypte(data, BYTES_PER_PIXEL, width, height, gridsize, gridsize, decrypteKey, key, reverse);
 
 describe('unscrambling', () => {
   test('reverses the scramble it applies', async () => {
@@ -72,7 +78,7 @@ describe('unscrambling', () => {
 
     const scrambled = await shuffle(original, width, 2, 2, false);
 
-    const lastColumnOf = data =>
+    const lastColumnOf = (data: Uint8ClampedArray) =>
       [0, 1].map(row => {
         const start = (row * width + 8) * BYTES_PER_PIXEL;
         return Array.from(data.slice(start, start + BYTES_PER_PIXEL));
@@ -89,7 +95,16 @@ describe('unscrambling', () => {
 });
 
 describe('argument validation', () => {
-  test.each([
+  type SizeArgs = [
+    data: Uint8ClampedArray,
+    bytesPerElement: number,
+    width: number,
+    height: number,
+    blockSizeH: number,
+    blockSizeV: number
+  ];
+
+  test.each<[name: string, args: SizeArgs]>([
     ['a zero bytesPerElement', [pixels(8, 4), 0, 8, 4, 2, 2]],
     ['a zero width', [pixels(8, 4), BYTES_PER_PIXEL, 0, 4, 2, 2]],
     ['a zero height', [pixels(8, 4), BYTES_PER_PIXEL, 8, 0, 2, 2]],

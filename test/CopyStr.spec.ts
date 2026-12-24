@@ -12,7 +12,26 @@
  */
 import CopyStr from '../src/modules/Util/CopyStr';
 
-let dom;
+interface FakeNode {
+  tagName: string;
+  style: Partial<CSSStyleDeclaration>;
+  innerText: string;
+  attached: boolean;
+  remove(): void;
+}
+
+interface FakeRange {
+  selectedNode: FakeNode | undefined;
+  selectNode(node: FakeNode): void;
+}
+
+interface CopyCall {
+  command: string;
+  selectedNodes: (FakeNode | undefined)[];
+  attachedChildren: FakeNode[];
+}
+
+let dom: ReturnType<typeof createDomFake>;
 
 /**
  * The slice of the DOM `CopyStr` touches. Every call is recorded, and nodes
@@ -21,9 +40,9 @@ let dom;
  */
 function createDomFake() {
   const body = {
-    children: [],
+    children: [] as FakeNode[],
 
-    appendChild(node) {
+    appendChild(node: FakeNode) {
       body.children.push(node);
       node.attached = true;
 
@@ -32,20 +51,20 @@ function createDomFake() {
   };
 
   const selection = {
-    ranges: [],
+    ranges: [] as FakeRange[],
     removeAllRanges: vi.fn(() => {
       selection.ranges = [];
     }),
-    addRange: vi.fn(range => selection.ranges.push(range))
+    addRange: vi.fn((range: FakeRange) => selection.ranges.push(range))
   };
 
-  const createElement = vi.fn(tagName => ({
+  const createElement = vi.fn((tagName: string): FakeNode => ({
     tagName,
     style: {},
     innerText: '',
     attached: false,
 
-    remove: vi.fn(function () {
+    remove: vi.fn(function (this: FakeNode) {
       const index = body.children.indexOf(this);
 
       if (index > -1) {
@@ -56,17 +75,17 @@ function createDomFake() {
     })
   }));
 
-  const createRange = vi.fn(() => ({
+  const createRange = vi.fn((): FakeRange => ({
     selectedNode: undefined,
-    selectNode: vi.fn(function (node) {
+    selectNode: vi.fn(function (this: FakeRange, node: FakeNode) {
       this.selectedNode = node;
     })
   }));
 
   /** What the copy saw: the selection and the document as it stood. */
-  const copyCalls = [];
+  const copyCalls: CopyCall[] = [];
 
-  const execCommand = vi.fn(command => {
+  const execCommand = vi.fn((command: string) => {
     copyCalls.push({
       command,
       selectedNodes: selection.ranges.map(range => range.selectedNode),
@@ -109,7 +128,7 @@ test('copies through a selection over a node holding the text', () => {
   expect(dom.execCommand).toHaveBeenCalledTimes(1);
   expect(copy.command).toBe('copy');
   expect(copy.selectedNodes).toHaveLength(1);
-  expect(copy.selectedNodes[0].innerText).toBe('https://www.pixiv.net/artworks/12345');
+  expect(copy.selectedNodes[0]!.innerText).toBe('https://www.pixiv.net/artworks/12345');
 });
 
 test('the node is still in the document when the copy runs', () => {
@@ -154,7 +173,7 @@ test('sets the text as innerText, so markup in it is not parsed', () => {
   // would pick up the rendered text instead of what was asked for.
   CopyStr.copy('<b>title</b> & more');
 
-  expect(dom.copyCalls[0].selectedNodes[0].innerText).toBe('<b>title</b> & more');
+  expect(dom.copyCalls[0].selectedNodes[0]!.innerText).toBe('<b>title</b> & more');
 });
 
 test('each copy uses a fresh node', () => {
@@ -164,6 +183,6 @@ test('each copy uses a fresh node', () => {
   const [first, second] = dom.createElement.mock.results.map(result => result.value);
 
   expect(second).not.toBe(first);
-  expect(dom.copyCalls.map(copy => copy.selectedNodes[0].innerText)).toEqual(['first', 'second']);
+  expect(dom.copyCalls.map(copy => copy.selectedNodes[0]!.innerText)).toEqual(['first', 'second']);
   expect(dom.body.children).toHaveLength(0);
 });

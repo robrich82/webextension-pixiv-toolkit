@@ -8,7 +8,7 @@ import ServiceProvider from '@/background/services/ServiceProvider';
 import services from '@/background/services';
 import { RuntimeError } from '@/errors';
 
-let app;
+let app: Application;
 
 beforeEach(() => {
   Application.instance = undefined;
@@ -28,15 +28,18 @@ test('listens for downloads.onDeterminingFilename once it has booted', async () 
   expect(browser.downloads.onDeterminingFilename.hasListeners()).toBe(true);
 });
 
-test.each(Object.keys(services))('%s is one instance, whichever case its name is asked for in', className => {
-  const name = className.replace(/Service$/, '');
-  const lower = name.charAt(0).toLowerCase() + name.substring(1);
+test.each(Object.keys(services) as (keyof typeof services)[])(
+  '%s is one instance, whichever case its name is asked for in',
+  className => {
+    const name = className.replace(/Service$/, '');
+    const lower = name.charAt(0).toLowerCase() + name.substring(1);
 
-  const service = app.getService(lower);
+    const service = app.getService(lower);
 
-  expect(app.getService(name)).toBe(service);
-  expect(services[className].getService()).toBe(service);
-});
+    expect(app.getService(name)).toBe(service);
+    expect(services[className].getService()).toBe(service);
+  }
+);
 
 test('throws a RuntimeError for a service that does not exist', () => {
   expect(() => ServiceProvider.createService('nope', app)).toThrow(RuntimeError);

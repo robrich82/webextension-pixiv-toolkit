@@ -1,8 +1,9 @@
 import '../../helpers/fakeIndexedDb';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { HistoryEntry } from '@/modules/HistoryItem';
 
-const item = (id, visited_at, overrides) => ({
+const item = (id: number, visited_at: number, overrides?: Partial<HistoryEntry>): HistoryEntry => ({
   uid: `pixiv_illust:${id}`,
   title: `Work ${id}`,
   userName: `Artist ${id}`,
@@ -14,10 +15,10 @@ const item = (id, visited_at, overrides) => ({
   ...overrides
 });
 
-const uids = items => items.map(i => i.uid);
+const uids = (items: HistoryEntry[]) => items.map(i => i.uid);
 
 describe('HistoryRepo (Dexie)', () => {
-  let repo;
+  let repo: HistoryRepo;
 
   beforeEach(() => {
     Db.instance = undefined;

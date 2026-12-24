@@ -10,10 +10,11 @@ import HistoryService from '@/background/services/HistoryService';
 import SettingService from '@/background/services/SettingService';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { HistoryEntry } from '@/modules/HistoryItem';
 
-const send = (action, args) => browser.runtime.sendMessage({ to: 'ws', action, args });
+const send = (action: string, args?: object) => browser.runtime.sendMessage({ to: 'ws', action, args });
 
-const entry = (id, visited_at, overrides) => ({
+const entry = (id: number, visited_at: number | undefined, overrides?: Partial<HistoryEntry>) => ({
   uid: `pixiv_illust:${id}`,
   title: `Work ${id}`,
   url: `https://www.pixiv.net/artworks/${id}`,
@@ -27,7 +28,7 @@ const entry = (id, visited_at, overrides) => ({
 const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(i => i.uid);
 
 describe('HistoryService', () => {
-  let app;
+  let app: Application;
 
   beforeEach(() => {
     Application.instance = undefined;
@@ -129,7 +130,7 @@ describe('HistoryService', () => {
   });
 
   describe('download history', () => {
-    const download = (id, downloaded_at) => entry(id, undefined, { downloaded_at });
+    const download = (id: number, downloaded_at: number) => entry(id, undefined, { downloaded_at });
 
     // undefined: an install whose storage doesn't have the key yet.
     test.each([1, 2, undefined])('enableSaveDownloadHistory %s records downloads and reports them', async value => {
@@ -233,7 +234,7 @@ describe('HistoryService', () => {
     test('answers a routed message, and leaves the others for the download manager to answer', async () => {
       const forDownloadManager = vi.fn();
       const noAction = vi.fn();
-      let routed;
+      let routed!: (response?: unknown) => void;
       const answered = new Promise(resolve => (routed = vi.fn(resolve)));
 
       // The unrouted messages go first, so a stray answer to either would land before the routed one.

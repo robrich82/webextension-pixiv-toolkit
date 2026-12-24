@@ -7,7 +7,7 @@ import article from './fixtures/fanbox/post-article.json';
 import legacyImagePost from './fixtures/fanbox/post-image-legacy-body.json';
 import restrictedPost from './fixtures/fanbox/post-restricted.json';
 
-const clone = fixture => JSON.parse(JSON.stringify(fixture));
+const clone = <T>(fixture: T): T => JSON.parse(JSON.stringify(fixture));
 
 /**
  * Stand in for the background service worker. The parser doesn't fetch the
@@ -15,7 +15,7 @@ const clone = fixture => JSON.parse(JSON.stringify(fixture));
  * on CORS under manifest v3 — so it asks the worker over runtime messaging and
  * the response is what the fixtures stand in for.
  */
-const backgroundReplies = response => {
+const backgroundReplies = (response: unknown) => {
   const listener = vi.fn((message, sender, sendResponse) => {
     sendResponse(response);
     return true;
@@ -26,7 +26,7 @@ const backgroundReplies = response => {
   return listener;
 };
 
-const parse = async (url, response) => {
+const parse = async (url: string, response: unknown) => {
   const listener = backgroundReplies(response);
   const parser = PostParser.create(url);
 
@@ -108,7 +108,7 @@ describe('an article post', () => {
   test('skips an image block whose id is missing from the map', async () => {
     const response = clone(article);
 
-    delete response.body.post.body.imageMap.img2;
+    delete (response.body.post.body.imageMap as Partial<typeof response.body.post.body.imageMap>).img2;
 
     const { context } = await parse(articleUrl, response);
 
@@ -168,7 +168,7 @@ describe('a response missing a field we depend on', () => {
     // behaviour that exists, not the behaviour that is wanted.
     const response = clone(article);
 
-    delete response.body.post.publishedDatetime;
+    delete (response.body.post as Partial<typeof response.body.post>).publishedDatetime;
 
     const { context } = await parse(articleUrl, response);
 
@@ -202,7 +202,7 @@ describe('a response missing a field we depend on', () => {
     // message, with nothing in the console to debug from.
     const response = clone(restrictedPost);
 
-    delete response.body.post.isRestricted;
+    delete (response.body.post as Partial<typeof response.body.post>).isRestricted;
 
     backgroundReplies(response);
 
@@ -234,7 +234,7 @@ describe('a post the session is not entitled to', () => {
   test('goes by the flag, even if a body comes back with it', async () => {
     const response = clone(article);
 
-    response.body.post.isRestricted = true;
+    Object.assign(response.body.post, { isRestricted: true });
 
     backgroundReplies(response);
 

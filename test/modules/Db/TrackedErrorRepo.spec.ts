@@ -1,12 +1,12 @@
 import '../../helpers/fakeIndexedDb';
-import Db from '@/modules/Db/Db';
+import Db, { type TrackedErrorTable } from '@/modules/Db/Db';
 import TrackedErrorRepo from '@/modules/Db/Repository/TrackedErrorRepo';
 
 // TrackedErrorRepo is the one repository that runs on AbstractRepo's own
 // addItem/deleteItem; HistoryRepo overrides the add.
 describe('TrackedErrorRepo (Dexie)', () => {
-  let repo;
-  let table;
+  let repo: TrackedErrorRepo;
+  let table: TrackedErrorTable;
 
   beforeEach(() => {
     Db.instance = undefined;

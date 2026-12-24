@@ -9,7 +9,7 @@ import { trackedErrorLines } from '@/options_page/modules/trackedErrors';
 import BackgroundApplication from '@/background/Application';
 import BackgroundDownloadService from '@/background/services/DownloadService';
 import BackgroundSettingService from '@/background/services/SettingService';
-import Db from '@/modules/Db/Db';
+import Db, { type TrackedError } from '@/modules/Db/Db';
 import TrackedErrorRepo from '@/modules/Db/Repository/TrackedErrorRepo';
 
 beforeEach(() => {
@@ -61,7 +61,7 @@ describe('trackedErrorLines', () => {
   test('still lists an error whose time is missing', async () => {
     await Db.getDb()
       .trackedErrorRepo()
-      .addItem({ error: new Error('no time') });
+      .addItem({ error: new Error('no time') } as TrackedError);
 
     expect(await trackedErrorLines()).toEqual(['Error: no time']);
   });

@@ -14,12 +14,12 @@ import missingCreateDate from './fixtures/pixiv/illust-missing-create-date.json'
 // JSON imports are cached, and `standardContext` keeps a reference to the response
 // body in `__raw`. A test that reaches into the context and mutates it would
 // otherwise leak into every later test in the file.
-const clone = fixture => JSON.parse(JSON.stringify(fixture));
+const clone = <T>(fixture: T): T => JSON.parse(JSON.stringify(fixture));
 
-const infoUrl = id => `https://www.pixiv.net/ajax/illust/${id}`;
-const pagesUrl = id => `${infoUrl(id)}/pages`;
+const infoUrl = (id: string) => `https://www.pixiv.net/ajax/illust/${id}`;
+const pagesUrl = (id: string) => `${infoUrl(id)}/pages`;
 
-const parse = async (url, routes) => {
+const parse = async (url: string, routes: Record<string, unknown>) => {
   const fetchFake = installFetch(routes);
   const parser = IllustParser.create(url);
 

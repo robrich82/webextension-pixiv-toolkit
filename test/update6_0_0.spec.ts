@@ -42,7 +42,7 @@ const v5Settings = () => ({
 /**
  * Seed storage, run the migration, hand back what it left behind.
  */
-async function migrate(settings) {
+async function migrate(settings: Record<string, unknown>) {
   await browser.storage.local.set(settings);
 
   await update6_0_0();

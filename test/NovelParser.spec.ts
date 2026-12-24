@@ -6,12 +6,12 @@ import single from './fixtures/pixiv/novel-single.json';
 import series from './fixtures/pixiv/novel-series.json';
 import missingCreateDate from './fixtures/pixiv/novel-missing-create-date.json';
 
-const clone = fixture => JSON.parse(JSON.stringify(fixture));
+const clone = <T>(fixture: T): T => JSON.parse(JSON.stringify(fixture));
 
-const contextUrl = id => `https://www.pixiv.net/ajax/novel/${id}`;
-const pageUrl = id => `https://www.pixiv.net/novel/show.php?id=${id}`;
+const contextUrl = (id: string) => `https://www.pixiv.net/ajax/novel/${id}`;
+const pageUrl = (id: string) => `https://www.pixiv.net/novel/show.php?id=${id}`;
 
-const parse = async (id, body) => {
+const parse = async (id: string, body: unknown) => {
   const fetchFake = installFetch({ [contextUrl(id)]: body });
   const parser = NovelParser.create(pageUrl(id));
 
@@ -134,7 +134,7 @@ describe('a response missing a field we depend on', () => {
   test('rejects when content is gone, since the sections are split out of it', async () => {
     const body = clone(single);
 
-    delete body.body.content;
+    delete (body.body as Partial<typeof body.body>).content;
 
     const parser = NovelParser.create(pageUrl('40000001'));
 
