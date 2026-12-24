@@ -14,7 +14,7 @@ import update6_4_7 from '@/background/updates/update6_4_7';
 import migrateHistoryBackup from '@/background/modules/migrateHistoryBackup';
 import { writeStore, deletePouchDatabases } from './helpers/pouchdbV5Store';
 
-const v5 = (id, viewed_at, overrides) => ({
+const v5 = (id: number | string, viewed_at: number | string, overrides?: object) => ({
   id: String(id),
   title: `Old ${id}`,
   userName: `Artist ${id}`,
@@ -28,7 +28,7 @@ const v5 = (id, viewed_at, overrides) => ({
 const storedUids = async () => (await Db.getDb().historyRepo().getItems({ page: 1, count: 100 })).map(item => item.uid);
 
 describe('the 6.4.7 historyBackup migration', () => {
-  let app;
+  let app: Application;
 
   beforeEach(() => {
     Application.instance = undefined;
@@ -76,6 +76,7 @@ describe('the 6.4.7 historyBackup migration', () => {
         {
           uid: 'pixiv_illust:1',
           title: 'New 1',
+          userName: undefined,
           url: 'https://www.pixiv.net/artworks/1',
           cover: '',
           type: 'pixiv_illust',
@@ -117,7 +118,9 @@ describe('the 6.4.7 historyBackup migration', () => {
   });
 
   test('keeps the setting when the import fails', async () => {
-    const history = { importItems: vi.fn().mockRejectedValue(new Error('closed')) };
+    const history = {
+      importItems: vi.fn().mockRejectedValue(new Error('closed'))
+    } as Partial<HistoryService> as HistoryService;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     await browser.storage.local.set({ historyBackup: [v5(1, 100)] });
 

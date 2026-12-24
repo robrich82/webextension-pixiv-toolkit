@@ -3,7 +3,7 @@
 `mise run test` runs Vitest over every `*.spec.{js,ts}` under `test/`, with coverage
 collected from `src/**/*.{js,mjs,ts,mts,vue}` (declaration files aside). `vite.config.mjs` defines two projects:
 `unit` (everything under `test/` except `test/components/`, in the `node`
-environment, see below for why; one spec opts into jsdom, see "Downloads") and `components` (`test/components/**/*.spec.{js,ts}`,
+environment, see below for why; two specs, `Downloader` and `decrypteImage`, opt into jsdom) and `components` (`test/components/**/*.spec.{js,ts}`,
 under `jsdom`, covered in its own section further down). Vite transforms both
 specs and sources, so everything is ESM.
 
@@ -183,7 +183,7 @@ Two helpers stand in for the ends of the download pipeline:
   AbortError, as the fetch spec says.
 
 The background reads each finished file with `FileReader`, which Node lacks, so
-`test/Downloader.spec.js` stays in the `unit` project but opts into jsdom with a
+`test/Downloader.spec.ts` stays in the `unit` project but opts into jsdom with a
 `// @vitest-environment jsdom` docblock.
 
 WEBM, MP4, MKV and MOV are encoded through WebCodecs, which Node lacks. `test/UgoiraDownloadTask.spec.js`

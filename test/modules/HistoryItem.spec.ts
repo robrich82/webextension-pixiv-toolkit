@@ -1,6 +1,6 @@
 import { toHistoryItem } from '@/modules/HistoryItem';
 
-const current = overrides => ({
+const current = (overrides: object) => ({
   id: 7,
   uid: 'pixiv_illust:1',
   title: 'Work',
@@ -13,7 +13,7 @@ const current = overrides => ({
   ...overrides
 });
 
-const legacy = overrides => ({
+const legacy = (overrides?: object) => ({
   id: '100',
   title: 'Old work',
   userId: '9',
@@ -60,7 +60,7 @@ describe('toHistoryItem', () => {
     });
 
     test('blanks a cover that is not a web url', () => {
-      expect(toHistoryItem(current({ cover: 'javascript:alert(1)' })).cover).toBe('');
+      expect(toHistoryItem(current({ cover: 'javascript:alert(1)' }))!.cover).toBe('');
     });
   });
 
@@ -84,7 +84,7 @@ describe('toHistoryItem', () => {
       [2, 'pixiv_ugoira'],
       [9, 'pixiv_illust']
     ])('illust type %s becomes %s', (type, expected) => {
-      expect(toHistoryItem(legacy({ type })).type).toBe(expected);
+      expect(toHistoryItem(legacy({ type }))!.type).toBe(expected);
     });
 
     test('maps a novel, whose id carries an N prefix', () => {
@@ -99,11 +99,11 @@ describe('toHistoryItem', () => {
     });
 
     test('reads a millisecond viewed_at as seconds', () => {
-      expect(toHistoryItem(legacy({ viewed_at: 1600000000123 })).visited_at).toBe(1600000000);
+      expect(toHistoryItem(legacy({ viewed_at: 1600000000123 }))!.visited_at).toBe(1600000000);
     });
 
     test('a missing thumbnail leaves the cover blank', () => {
-      expect(toHistoryItem(legacy({ images: {} })).cover).toBe('');
+      expect(toHistoryItem(legacy({ images: {} }))!.cover).toBe('');
     });
 
     test.each([

@@ -1,18 +1,18 @@
-import EpisodeParser from '../src/modules/Parser/PixivComic/EpisodeParser';
+import EpisodeParser, { type ComicPage } from '../src/modules/Parser/PixivComic/EpisodeParser';
 import { decrypteImage } from '../src/modules/Parser/PixivComic/ImageDecrypte';
 import { installFetch } from './doubles/fetch';
 
-// A canvas job node can't run; decrypteImage.spec.js covers it.
+// A canvas job node can't run; decrypteImage.spec.ts covers it.
 vi.mock('../src/modules/Parser/PixivComic/ImageDecrypte', () => ({ decrypteImage: vi.fn() }));
 
 import episode from './fixtures/pixivComic/episode.json';
 
-const clone = fixture => JSON.parse(JSON.stringify(fixture));
+const clone = <T>(fixture: T): T => JSON.parse(JSON.stringify(fixture));
 
-const contextUrl = id => `https://comic.pixiv.net/api/app/episodes/${id}/read_v4`;
-const viewerUrl = id => `https://comic.pixiv.net/viewer/stories/${id}`;
+const contextUrl = (id: string) => `https://comic.pixiv.net/api/app/episodes/${id}/read_v4`;
+const viewerUrl = (id: string) => `https://comic.pixiv.net/viewer/stories/${id}`;
 
-const parse = async (id, body) => {
+const parse = async (id: string, body: unknown) => {
   const fetchFake = installFetch({ [contextUrl(id)]: body });
   const parser = EpisodeParser.create(viewerUrl(id));
 
@@ -20,6 +20,10 @@ const parse = async (id, body) => {
 
   return { context: parser.getContext(), fetchFake };
 };
+
+/** The headers of the first request, which are always a plain object. */
+const headersOf = (fetchFake: ReturnType<typeof installFetch>) =>
+  fetchFake.mock.calls[0][1]!.headers as Record<string, string>;
 
 describe('parseUrl', () => {
   test('takes the episode id out of a viewer url', () => {
@@ -49,7 +53,8 @@ describe('an episode', () => {
     // the api answers with an error rather than the pages.
     const { fetchFake } = await parse('70000001', clone(episode));
 
-    const { headers, credentials } = fetchFake.mock.calls[0][1];
+    const { credentials } = fetchFake.mock.calls[0][1]!;
+    const headers = headersOf(fetchFake);
 
     expect(credentials).toBe('include');
     expect(headers['x-requested-with']).toBe('pixivcomic');
@@ -106,7 +111,7 @@ describe('a response missing a field we depend on', () => {
   test('rejects when reading_episode is gone', async () => {
     const body = clone(episode);
 
-    delete body.data.reading_episode;
+    delete (body.data as Partial<typeof body.data>).reading_episode;
 
     const parser = EpisodeParser.create(viewerUrl('70000001'));
 
@@ -137,32 +142,34 @@ describe('a response missing a field we depend on', () => {
 
 describe('the preview resolver', () => {
   const [page] = episode.data.reading_episode.pages;
+  // mocked() types an overloaded function by its last signature, the Blob one; the resolver uses the url one.
+  const decrypteToUrl = vi.mocked(decrypteImage as (page: ComicPage, blob: Blob) => Promise<string>);
 
-  const resolverFor = async pageBody => {
+  const resolverFor = async (pageBody: unknown) => {
     const { context } = await parse('70000001', clone(episode));
     const fetchFake = installFetch({ [page.url]: pageBody });
 
-    return { pageResolver: context.pageResolver, fetchFake };
+    return { pageResolver: context.pageResolver!, fetchFake };
   };
 
   beforeEach(() => {
-    vi.mocked(decrypteImage).mockReset();
+    decrypteToUrl.mockReset();
   });
 
   test('fetches the page with its gridshuffle key and resolves the decrypted image', async () => {
-    vi.mocked(decrypteImage).mockResolvedValue('blob:decrypted');
+    decrypteToUrl.mockResolvedValue('blob:decrypted');
     const { pageResolver, fetchFake } = await resolverFor('scrambled');
 
     await expect(pageResolver(page)).resolves.toBe('blob:decrypted');
 
-    expect(fetchFake.mock.calls[0][1].headers['X-Cobalt-Thumber-Parameter-Gridshuffle-Key']).toBe(page.key);
-    const [decryptedPage, blob] = vi.mocked(decrypteImage).mock.calls[0];
+    expect(headersOf(fetchFake)['X-Cobalt-Thumber-Parameter-Gridshuffle-Key']).toBe(page.key);
+    const [decryptedPage, blob] = decrypteToUrl.mock.calls[0];
     expect(decryptedPage).toBe(page);
     expect(await blob.text()).toBe('scrambled');
   });
 
   test('rejects when the page cannot be decrypted', async () => {
-    vi.mocked(decrypteImage).mockRejectedValue(new Error("Couldn't load the encrypted image"));
+    decrypteToUrl.mockRejectedValue(new Error("Couldn't load the encrypted image"));
     const { pageResolver } = await resolverFor('scrambled');
 
     await expect(pageResolver(page)).rejects.toThrow("Couldn't load the encrypted image");

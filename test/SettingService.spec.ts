@@ -3,10 +3,11 @@
  * which is what `vite.config.mjs` resolves `@/modules/Extension/browser` to.
  */
 import browser from './doubles/browser';
+import type Application from '../src/background/Application';
 import SettingService from '../src/background/services/SettingService';
 
-let service;
-let application;
+let service: SettingService;
+let application: Application;
 
 beforeEach(() => {
   /**
@@ -16,7 +17,7 @@ beforeEach(() => {
   SettingService.instance = undefined;
 
   service = SettingService.getService();
-  application = { settings: {} };
+  application = { settings: {} } as Application;
 
   service.setApplication(application);
 });

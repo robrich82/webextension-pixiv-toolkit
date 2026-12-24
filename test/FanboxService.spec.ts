@@ -15,19 +15,19 @@ const POST = { body: { id: '60000001' } };
 const postInfo = (postId = '60000001') =>
   browser.runtime.sendMessage({ to: 'ws', action: 'fanbox:postInfo', args: { postId } });
 
-const clearance = (value, topLevelSite) => ({
+const clearance = (value: string, topLevelSite?: string) => ({
   name: 'cf_clearance',
   value,
   domain: '.fanbox.cc',
   ...(topLevelSite && { partitionKey: { topLevelSite, hasCrossSiteAncestor: false } })
 });
 
-const ok = body => new Response(JSON.stringify(body), { status: 200 });
+const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 const forbidden = (headers = {}) => new Response('', { status: 403, headers });
 const challenged = () => forbidden({ 'cf-mitigated': 'challenge' });
 
 /** Answer every fetch with `response`, or with POST. */
-const stubFetch = (response = () => Promise.resolve(ok(POST))) => {
+const stubFetch = (response: () => Promise<Response> = () => Promise.resolve(ok(POST))) => {
   const fetch = vi.fn(response);
 
   vi.stubGlobal('fetch', fetch);
@@ -37,15 +37,18 @@ const stubFetch = (response = () => Promise.resolve(ok(POST))) => {
 
 /** A fetch that waits for `release`, so a spec can look at the rules while it's in flight. */
 const pendingFetch = () => {
-  let release;
-  const response = new Promise(resolve => (release = resolve));
+  let release: (response: Response) => void;
+  const response = new Promise<Response>(resolve => (release = resolve));
 
-  return { fetch: vi.fn(() => response), release: body => release(body instanceof Response ? body : ok(body)) };
+  return {
+    fetch: vi.fn(() => response),
+    release: (body: unknown) => release(body instanceof Response ? body : ok(body))
+  };
 };
 
 const appendedCookies = () =>
   browser.declarativeNetRequest.sessionRules.flatMap(rule =>
-    rule.action.requestHeaders.filter(header => header.header === 'cookie').map(header => header.value)
+    rule.action.requestHeaders!.filter(header => header.header === 'cookie').map(header => header.value)
   );
 
 describe('FanboxService', () => {
@@ -167,7 +170,7 @@ describe('FanboxService', () => {
   test('leaves an in-flight request’s rule in place for a request without a clearance, and says so', async () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
     const first = pendingFetch();
-    let appended;
+    let appended: unknown[] | undefined;
     const second = vi.fn(() => {
       appended = appendedCookies();
       return Promise.resolve(forbidden());
@@ -195,16 +198,16 @@ describe('FanboxService', () => {
   test('waits for another request’s rule to apply before saying what went', async () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
     const { updateSessionRules } = browser.declarativeNetRequest;
-    const update = updateSessionRules.getMockImplementation();
-    let applyAdd;
+    const update = updateSessionRules.getMockImplementation()!;
+    let applyAdd!: () => void;
     updateSessionRules.mockImplementationOnce(
-      options => new Promise(resolve => (applyAdd = () => resolve(update(options))))
+      options => new Promise<void>(resolve => (applyAdd = () => resolve(update(options))))
     );
     const first = pendingFetch();
     // By post, not by call: the second request may fetch first once the add applies.
     vi.stubGlobal(
       'fetch',
-      vi.fn(url => (url.endsWith('=2') ? Promise.resolve(forbidden()) : first.fetch()))
+      vi.fn((url: string) => (url.endsWith('=2') ? Promise.resolve(forbidden()) : first.fetch()))
     );
 
     const firstResponse = postInfo();
@@ -228,15 +231,15 @@ describe('FanboxService', () => {
   test('says its own clearance went when a later request’s rule replaces it before the answer', async () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
     const { updateSessionRules } = browser.declarativeNetRequest;
-    const update = updateSessionRules.getMockImplementation();
-    let applyAdd;
+    const update = updateSessionRules.getMockImplementation()!;
+    let applyAdd!: () => void;
     updateSessionRules.mockImplementationOnce(
-      options => new Promise(resolve => (applyAdd = () => resolve(update(options))))
+      options => new Promise<void>(resolve => (applyAdd = () => resolve(update(options))))
     );
     const second = pendingFetch();
     vi.stubGlobal(
       'fetch',
-      vi.fn(url => (url.endsWith('=2') ? second.fetch() : Promise.resolve(forbidden())))
+      vi.fn((url: string) => (url.endsWith('=2') ? second.fetch() : Promise.resolve(forbidden())))
     );
 
     const firstResponse = postInfo();
@@ -266,7 +269,7 @@ describe('FanboxService', () => {
     // Session rules outlive the worker; the count of requests using one doesn't.
     const leaveRule = async () => {
       browser.cookies.items = [clearance('stale', 'https://fanbox.cc')];
-      let rule;
+      let rule!: chrome.declarativeNetRequest.Rule;
       stubFetch(() => {
         rule = browser.declarativeNetRequest.sessionRules[0];
         return Promise.resolve(ok(POST));
@@ -278,7 +281,7 @@ describe('FanboxService', () => {
     test('is replaced by the next clearance', async () => {
       await leaveRule();
       browser.cookies.items = [clearance('fresh', 'https://fanbox.cc')];
-      let appended;
+      let appended: unknown[] | undefined;
       stubFetch(() => {
         appended = appendedCookies();
         return Promise.resolve(ok(POST));
@@ -292,7 +295,7 @@ describe('FanboxService', () => {
     test('is removed before a request without a clearance', async () => {
       await leaveRule();
       browser.cookies.items = [];
-      let appended;
+      let appended: unknown[] | undefined;
       stubFetch(() => {
         appended = appendedCookies();
         return Promise.resolve(ok(POST));
@@ -306,7 +309,7 @@ describe('FanboxService', () => {
       await leaveRule();
       // A fresh worker doesn't know what rule is in place.
       FanboxService.instance = undefined;
-      Application.instance.serviceContainer.clear();
+      Application.instance!.serviceContainer.clear();
       browser.cookies.items = [];
       browser.declarativeNetRequest.updateSessionRules.mockRejectedValueOnce(new Error('Gone away'));
       stubFetch(() => Promise.resolve(challenged()));
@@ -321,7 +324,7 @@ describe('FanboxService', () => {
   test('says which clearance went when the rule can’t be replaced while another request’s is in place', async () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
     const first = pendingFetch();
-    let appended;
+    let appended: unknown[] | undefined;
     const second = vi.fn(() => {
       appended = appendedCookies();
       return Promise.resolve(challenged());
@@ -403,7 +406,7 @@ describe('FanboxService', () => {
     browser.cookies.items = [clearance('clear-1', 'https://fanbox.cc')];
     const { updateSessionRules } = browser.declarativeNetRequest;
     updateSessionRules
-      .mockImplementationOnce(updateSessionRules.getMockImplementation())
+      .mockImplementationOnce(updateSessionRules.getMockImplementation()!)
       .mockImplementationOnce(() => Promise.reject(new Error('Gone away')));
     stubFetch();
 

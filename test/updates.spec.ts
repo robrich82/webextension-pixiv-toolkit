@@ -10,7 +10,7 @@
 import browser from './doubles/browser';
 import Application from '../src/background/Application';
 import SettingService from '../src/background/services/SettingService';
-import Updater from '../src/background/modules/Updater';
+import Updater, { type Updates } from '../src/background/modules/Updater';
 import updates from '../src/background/updates';
 import versionCompare from '../src/modules/Util/versionCompare';
 import manifest from '../src/statics/manifest.json';
@@ -25,9 +25,9 @@ beforeEach(() => {
 /**
  * A map of stand-in migrations that record the order they ran in.
  */
-function fakeUpdates(...versions) {
-  const ran = [];
-  const map = new Map();
+function fakeUpdates(...versions: string[]) {
+  const ran: string[] = [];
+  const map: Updates = new Map();
 
   versions.forEach(version => {
     map.set(version, async () => {
@@ -96,7 +96,17 @@ describe('the registered updates', () => {
 });
 
 describe('Application.onInstalled', () => {
-  const install = ({ reason, manifestVersion, settings, hostPermissions }) => {
+  type InstallReason = Parameters<Application['onInstalled']>[0]['reason'];
+
+  interface InstallOptions {
+    reason: InstallReason;
+    manifestVersion: string;
+    /** What storage holds, settings that have since been removed included. */
+    settings: Record<string, unknown>;
+    hostPermissions?: string[];
+  }
+
+  const install = ({ reason, manifestVersion, settings, hostPermissions }: InstallOptions) => {
     browser._fake.setManifest({ version: manifestVersion, manifest_version: 3, host_permissions: hostPermissions });
 
     return browser.storage.local.set(settings).then(() => Application.app().onInstalled({ reason }));
@@ -157,7 +167,7 @@ describe('Application.onInstalled', () => {
   });
 
   describe('without site access', () => {
-    const installWithOrigins = (reason, granted, settings = {}) => {
+    const installWithOrigins = (reason: InstallReason, granted: string[], settings = {}) => {
       browser._fake.state.grantedPermissions.origins = granted;
 
       return install({ reason, manifestVersion: '6.4.3', settings, hostPermissions: manifest.host_permissions });

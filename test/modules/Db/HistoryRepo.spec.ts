@@ -1,8 +1,9 @@
 import '../../helpers/fakeIndexedDb';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { HistoryEntry } from '@/modules/HistoryItem';
 
-const item = (id, visited_at, overrides) => ({
+const item = (id: number, visited_at: number, overrides?: Partial<HistoryEntry>): HistoryEntry => ({
   uid: `pixiv_illust:${id}`,
   title: `Work ${id}`,
   userName: `Artist ${id}`,
@@ -14,10 +15,10 @@ const item = (id, visited_at, overrides) => ({
   ...overrides
 });
 
-const uids = items => items.map(i => i.uid);
+const uids = (items: HistoryEntry[]) => items.map(i => i.uid);
 
 describe('HistoryRepo (Dexie)', () => {
-  let repo;
+  let repo: HistoryRepo;
 
   beforeEach(() => {
     Db.instance = undefined;
@@ -50,7 +51,7 @@ describe('HistoryRepo (Dexie)', () => {
 
   test('a download-only entry is listed by its download time', async () => {
     await repo.saveItem(item(1, 200));
-    await repo.saveItem(item(2, undefined, { downloaded_at: 300 }));
+    await repo.saveItem({ ...item(2, 100), visited_at: undefined, downloaded_at: 300 });
 
     expect(uids(await repo.getItems({ page: 1 }))).toEqual(['pixiv_illust:2', 'pixiv_illust:1']);
   });

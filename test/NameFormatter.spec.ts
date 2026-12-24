@@ -1,6 +1,7 @@
 import NameFormatter from '../src/modules/Util/NameFormatter';
 
-const format = (rule, context = {}, fallback) => NameFormatter.getFormatter({ context }).format(rule, fallback);
+const format = (rule: string | undefined, context: object = {}, fallback?: string | number) =>
+  NameFormatter.getFormatter({ context }).format(rule, fallback);
 
 describe('meta placeholders', () => {
   test('substitutes a placeholder from the context', () => {

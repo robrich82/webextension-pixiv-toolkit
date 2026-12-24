@@ -1,7 +1,7 @@
 import browser from './doubles/browser';
 import DownloadService from '../src/background/services/DownloadService';
 
-let service;
+let service: DownloadService;
 
 beforeEach(() => {
   DownloadService.instance = undefined;
@@ -42,7 +42,7 @@ test('gives up when the manager never answers', async () => {
 });
 
 test('waits for a tab that is already open but still booting', async () => {
-  vi.spyOn(service, 'getDownloadManagerTab').mockResolvedValue({ id: 1 });
+  vi.spyOn(service, 'getDownloadManagerTab').mockResolvedValue({ id: 1 } as chrome.tabs.Tab);
   vi.spyOn(browser.runtime, 'sendMessage')
     .mockImplementationOnce(noReceiver)
     .mockImplementation(() => Promise.resolve(true));
@@ -87,8 +87,9 @@ describe('onDeterminingFilename', () => {
 
   test('skips the listener where the browser has no onDeterminingFilename (Firefox), and tries again next time', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const event = browser.downloads.onDeterminingFilename;
-    delete browser.downloads.onDeterminingFilename;
+    const downloads: Partial<typeof browser.downloads> = browser.downloads;
+    const event = downloads.onDeterminingFilename;
+    delete downloads.onDeterminingFilename;
     DownloadService.onDeterminingFilenameListenered = false;
 
     try {
@@ -97,7 +98,7 @@ describe('onDeterminingFilename', () => {
       expect(DownloadService.onDeterminingFilenameListenered).toBe(false);
       expect(warn).toHaveBeenCalled();
     } finally {
-      browser.downloads.onDeterminingFilename = event;
+      downloads.onDeterminingFilename = event;
     }
   });
 });

@@ -1,29 +1,30 @@
 import browser from './doubles/browser';
-import AbstractPortService from '../src/background/services/AbstractPortService';
+import type { FakePort } from './doubles/browser';
+import AbstractPortService, { type Port, type PortMessage } from '../src/background/services/AbstractPortService';
 import { RuntimeError } from '../src/errors';
 
 class EchoService extends AbstractPortService {
-  messages = [];
-  disconnected = [];
+  messages: PortMessage[] = [];
+  disconnected: Port[] = [];
 
-  onMessage(message) {
+  onMessage(message: PortMessage) {
     this.messages.push(message);
   }
 
-  onDisconnect(port) {
+  onDisconnect(port: Port) {
     this.disconnected.push(port);
   }
 }
 
-let service;
-let backgroundPorts;
+let service: EchoService;
+let backgroundPorts: FakePort[];
 
 beforeEach(() => {
   service = new EchoService();
   backgroundPorts = [];
   browser.runtime.onConnect.addListener(port => {
     backgroundPorts.push(port);
-    service.appendPort(port);
+    service.appendPort(port as unknown as Port);
   });
 });
 
@@ -39,7 +40,7 @@ test('hands each message to onMessage with the port it came on', async () => {
 test('broadcasts to every open port, and forgets a port once it disconnects', async () => {
   const first = browser.runtime.connect({ name: 'Echo' });
   const second = browser.runtime.connect({ name: 'Echo' });
-  const received = [];
+  const received: unknown[] = [];
   second.onMessage.addListener(message => received.push(message));
   await browser._fake.flush();
 
@@ -56,11 +57,11 @@ test('broadcasts to every open port, and forgets a port once it disconnects', as
 });
 
 test('throws a RuntimeError for a message that is not an object', () => {
-  let listener;
+  let listener: (message: unknown, port: Port) => void;
   const port = {
-    onMessage: { addListener: fn => (listener = fn) },
+    onMessage: { addListener: (fn: typeof listener) => (listener = fn) },
     onDisconnect: { addListener: () => {} }
-  };
+  } as unknown as Port;
 
   service.appendPort(port);
 

@@ -25,8 +25,8 @@ Settings are read raw from `storage.local` everywhere (e.g. `background/Applicat
 ## Steps
 
 1. Create `src/background/updates/updateX_Y_Z.ts` from `template.js` in this skill folder, adding its types. Use `app().getService('setting')`: `getSetting(keys)`, `getSettings()`, `updateSettings(obj)`, `removeSettings(keys)`. To drop a key use `removeSettings`; writing `undefined` over it leaves the key in storage. A key not in `StoredSettings` (`src/modules/GlobalSettings.ts`) reads as `unknown`: narrow it to the type of the setting it is written to (the template's `'string'` is a placeholder for that type). A re-typed key reads as its new type though storage can still hold the old one, so assign it to `unknown` and narrow that.
-2. Register it in `src/background/updates/index.ts` (the import and `updates.set('X.Y.Z', updateX_Y_Z)`) **in ascending version order**. `test/updates.spec.js` asserts that order.
-3. Write `test/updateX_Y_Z.spec.js` from `spec.template.js`. Cover:
+2. Register it in `src/background/updates/index.ts` (the import and `updates.set('X.Y.Z', updateX_Y_Z)`) **in ascending version order**. `test/updates.spec.ts` asserts that order.
+3. Write `test/updateX_Y_Z.spec.ts` from `spec.template.js`. Cover:
    - the transformation itself;
    - every other setting being left alone;
    - a no-op when the old key was never there;

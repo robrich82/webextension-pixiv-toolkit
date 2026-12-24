@@ -3,7 +3,7 @@ import DateFormatter from '../src/modules/Util/DateFormatter';
 // Pixiv serves ISO 8601 timestamps with a UTC offset, but the getters below
 // read local-time fields. Fixtures therefore use a plain local-time string, so
 // these tests do not depend on the timezone of the machine running them.
-const format = date => DateFormatter.getDefault(date);
+const format = (date: string) => DateFormatter.getDefault(date);
 
 test('getYear returns a four digit year', () => {
   expect(format('2024-03-07T10:20:30').getYear()).toBe('2024');
@@ -41,7 +41,8 @@ describe('getDefault validation', () => {
     ['undefined', undefined],
     ['null', null]
   ])('rejects %s', (_name, date) => {
-    expect(() => DateFormatter.getDefault(date)).toThrow('Invalid date time');
+    // null and undefined, as a response missing its date gives, are outside its type.
+    expect(() => DateFormatter.getDefault(date as string)).toThrow('Invalid date time');
   });
 
   test('accepts a valid date', () => {

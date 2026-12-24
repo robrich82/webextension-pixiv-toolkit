@@ -2,31 +2,39 @@
 /**
  * decrypteImage paints the scrambled page on a canvas, unscrambles the pixels
  * and reads the canvas back. jsdom has no canvas or image decoding, so both are
- * stubbed; ImageDecrypte itself is covered in ImageDecrypte.spec.js.
+ * stubbed; ImageDecrypte itself is covered in ImageDecrypte.spec.ts.
  */
 import { decrypteImage } from '../src/modules/Parser/PixivComic/ImageDecrypte';
 import { ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypteCore';
 import { decrypteKey } from '../src/modules/Parser/PixivComic/config';
+import type { Mock } from 'vite-plus/test';
 
-const page = { width: 8, height: 4, gridsize: 2, key: 'aaaaaaaaaaaaaaaa' };
+const page = { url: 'https://img-comic.pximg.net/1.jpg', width: 8, height: 4, gridsize: 2, key: 'aaaaaaaaaaaaaaaa' };
 const original = Uint8ClampedArray.from({ length: page.width * page.height * 4 }, (_, i) => i % 251);
 
-let imageLoads;
-let revokedBeforeLoad;
-let encoded;
-let context;
+let imageLoads: boolean;
+let revokedBeforeLoad: boolean;
+let encoded: Blob | null;
+let context: { drawImage: Mock; getImageData: Mock; putImageData: Mock<(imageData: FakeImageData) => void> };
 
 class FakeImage {
-  set src(url) {
+  declare onload: () => void;
+  declare onerror: () => void;
+
+  set src(url: string) {
     setTimeout(() => {
-      revokedBeforeLoad = URL.revokeObjectURL.mock.calls.length > 0;
+      revokedBeforeLoad = vi.mocked(URL.revokeObjectURL).mock.calls.length > 0;
       imageLoads ? this.onload() : this.onerror();
     });
   }
 }
 
 class FakeImageData {
-  constructor(data, width, height) {
+  declare data: Uint8ClampedArray;
+  declare width: number;
+  declare height: number;
+
+  constructor(data: Uint8ClampedArray, width: number, height: number) {
     Object.assign(this, { data, width, height });
   }
 }
@@ -53,7 +61,7 @@ beforeEach(async () => {
   };
   vi.stubGlobal('Image', FakeImage);
   vi.stubGlobal('ImageData', FakeImageData);
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(encoded));
   vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:encrypted').mockReturnValue('blob:decrypted');
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -106,7 +114,7 @@ test('rejects when painting the image throws', async () => {
 test('pages decrypting at once each get their own canvas', async () => {
   await Promise.all([decrypteImage(page, new Blob(['a']), 'blob'), decrypteImage(page, new Blob(['b']), 'blob')]);
 
-  const canvases = HTMLCanvasElement.prototype.getContext.mock.contexts;
+  const canvases = vi.mocked(HTMLCanvasElement.prototype.getContext).mock.contexts;
   expect(canvases).toHaveLength(2);
   expect(canvases[0]).not.toBe(canvases[1]);
 });

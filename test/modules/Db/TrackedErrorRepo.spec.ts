@@ -1,12 +1,12 @@
 import '../../helpers/fakeIndexedDb';
-import Db from '@/modules/Db/Db';
+import Db, { type TrackedErrorTable } from '@/modules/Db/Db';
 import TrackedErrorRepo from '@/modules/Db/Repository/TrackedErrorRepo';
 
 // TrackedErrorRepo is the one repository that runs on AbstractRepo's own
 // addItem/deleteItem; HistoryRepo overrides the add.
 describe('TrackedErrorRepo (Dexie)', () => {
-  let repo;
-  let table;
+  let repo: TrackedErrorRepo;
+  let table: TrackedErrorTable;
 
   beforeEach(() => {
     Db.instance = undefined;
@@ -20,7 +20,8 @@ describe('TrackedErrorRepo (Dexie)', () => {
   });
 
   test('stores only the error and its time', async () => {
-    await repo.addItem({ error: 'boom', created_at: 100, extra: 'dropped' });
+    const entry = { error: 'boom', created_at: 100, extra: 'dropped' };
+    await repo.addItem(entry);
 
     const rows = await table.toArray();
     expect(rows).toEqual([{ id: expect.any(Number), error: 'boom', created_at: 100 }]);

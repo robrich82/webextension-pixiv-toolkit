@@ -249,7 +249,7 @@ run = "echo plain"
 
   test.each([
     ["a task that doesn't ask", runTask('plain')],
-    ['one with arguments', runTask('plain', ['--coverage.enabled=false', 'test/NameFormatter.spec.js'])],
+    ['one with arguments', runTask('plain', ['--coverage.enabled=false', 'test/NameFormatter.spec.ts'])],
     // Arguments go after a `--`, so this can't start a second task.
     ['a chain in the arguments', runTask('plain', [':::', 'ask'])],
     ['a call without arguments', JSON.stringify({ tool_input: { task: 'plain' } })],
