@@ -8,7 +8,7 @@ import { decrypteImage } from '../src/modules/Parser/PixivComic/ImageDecrypte';
 import { ImageDecrypte } from '../src/modules/Parser/PixivComic/ImageDecrypteCore';
 import { decrypteKey } from '../src/modules/Parser/PixivComic/config';
 
-const page = { width: 8, height: 4, gridsize: 2, key: 'aaaaaaaaaaaaaaaa' };
+const page = { url: 'https://img-comic.pximg.net/1.jpg', width: 8, height: 4, gridsize: 2, key: 'aaaaaaaaaaaaaaaa' };
 const original = Uint8ClampedArray.from({ length: page.width * page.height * 4 }, (_, i) => i % 251);
 
 let imageLoads;

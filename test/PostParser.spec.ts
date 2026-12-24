@@ -52,7 +52,7 @@ describe('parseUrl', () => {
 
     parser.parseUrl(parser.url);
 
-    expect(parser.getContext().postId).toBe('60000001');
+    expect(parser.getContext()).toMatchObject({ postId: '60000001' });
   });
 
   test('throws when the url is not a post url', () => {

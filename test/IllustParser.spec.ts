@@ -171,8 +171,8 @@ describe('a multi page manga', () => {
     // fixture.
     const { context } = await parse('https://www.pixiv.net/artworks/10000002', routes);
 
-    expect(context.seriesId).toBeUndefined();
-    expect(context.__raw.seriesNavData.seriesId).toBe('30000001');
+    expect(context).not.toHaveProperty('seriesId');
+    expect(context.__raw).toMatchObject({ seriesNavData: { seriesId: '30000001' } });
   });
 });
 

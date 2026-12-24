@@ -20,7 +20,8 @@ describe('TrackedErrorRepo (Dexie)', () => {
   });
 
   test('stores only the error and its time', async () => {
-    await repo.addItem({ error: 'boom', created_at: 100, extra: 'dropped' });
+    const entry = { error: 'boom', created_at: 100, extra: 'dropped' };
+    await repo.addItem(entry);
 
     const rows = await table.toArray();
     expect(rows).toEqual([{ id: expect.any(Number), error: 'boom', created_at: 100 }]);

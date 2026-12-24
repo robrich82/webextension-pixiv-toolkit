@@ -82,21 +82,23 @@ function createDomFake() {
 beforeEach(() => {
   dom = createDomFake();
 
-  globalThis.document = {
+  vi.stubGlobal('document', {
     body: dom.body,
     createElement: dom.createElement,
     createRange: dom.createRange,
     execCommand: dom.execCommand
-  };
+  });
 
   // `test/setup/extensionGlobals.ts` points `window` at `globalThis`, so this
   // is the same `getSelection` the module reaches through `window`.
-  globalThis.getSelection = vi.fn(() => dom.selection);
+  vi.stubGlobal(
+    'getSelection',
+    vi.fn(() => dom.selection)
+  );
 });
 
 afterEach(() => {
-  delete globalThis.document;
-  delete globalThis.getSelection;
+  vi.unstubAllGlobals();
 });
 
 test('copies through a selection over a node holding the text', () => {
@@ -119,14 +121,16 @@ test('the node is still in the document when the copy runs', () => {
 });
 
 test('drops any existing selection before selecting its own node', () => {
-  const stale = { selectedNode: 'something the user had selected' };
+  // Something the user had selected.
+  const stale = dom.createRange();
+  stale.selectNode(dom.createElement('p'));
 
   dom.selection.ranges.push(stale);
 
   CopyStr.copy('12345');
 
   expect(dom.selection.removeAllRanges).toHaveBeenCalled();
-  expect(dom.copyCalls[0].selectedNodes).not.toContain(stale);
+  expect(dom.copyCalls[0].selectedNodes).not.toContain(stale.selectedNode);
 });
 
 test('takes the node away again, leaving the document as it was', () => {

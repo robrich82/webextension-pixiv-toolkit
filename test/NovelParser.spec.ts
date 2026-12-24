@@ -84,7 +84,7 @@ describe('a standalone novel', () => {
     // sets it. Pinned so the difference between the two parsers is deliberate.
     const { context } = await parse('40000001', clone(single));
 
-    expect(context.__raw).toBeUndefined();
+    expect(context).not.toHaveProperty('__raw');
   });
 });
 
