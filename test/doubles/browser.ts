@@ -33,12 +33,12 @@ type AsyncApi<Args extends unknown[], Result> = (
   ...args: [...Args, callback?: (result: Result) => void]
 ) => Promise<Result>;
 
-/** Only the fields a spec seeds, or the fake fills in, are there. */
-type FakeTab = Partial<chrome.tabs.Tab> & { id: number; windowId: number };
+/** Only the fields a spec seeds, or the fake fills in, are there. `currentWindow` is for `tabs.query()` to match. */
+type FakeTab = Partial<chrome.tabs.Tab> & { id: number; windowId: number; currentWindow?: boolean };
 
 /** What was asked for, plus the fields the fake fills in and the ones a spec changes. */
 type FakeDownload = Partial<Omit<chrome.downloads.DownloadItem, 'id' | 'state'>> &
-  Partial<chrome.downloads.DownloadOptions> & { id: number; state: string };
+  Partial<chrome.downloads.DownloadOptions> & { id: number; state: `${chrome.downloads.State}` };
 
 type FakeCookie = Partial<chrome.cookies.Cookie>;
 
@@ -57,10 +57,13 @@ type StorageItems = Record<string, unknown>;
 
 type NotificationOptions = Partial<chrome.notifications.NotificationCreateOptions>;
 
+/** `manifest_version` is a plain number so that an imported manifest.json fits. */
+type FakeManifest = Partial<Omit<chrome.runtime.ManifestV3, 'manifest_version'>> & { manifest_version?: number };
+
 interface FakeState {
   /** Handed back by `i18n.getUILanguage()`. */
   uiLanguage: string;
-  manifest: Partial<chrome.runtime.Manifest>;
+  manifest: FakeManifest;
   platformInfo: { os: string; arch: string };
   /** Set to make `runtime.lastError` report a failure. */
   lastError: chrome.runtime.LastError | undefined;
@@ -130,7 +133,8 @@ class FakePort {
   /** The message is `any`, as in @types/chrome: each port has its own protocol. */
   onMessage: FakeEvent<[message: any, port: FakePort]>;
   onDisconnect: FakeEvent<[port: FakePort]>;
-  peer: FakePort | null;
+  /** The other end. Set by `connect()`, which makes ports in pairs. */
+  declare peer: FakePort;
   disconnected: boolean;
   /** Everything posted *from* this end, in order; `any` as for `onMessage`. */
   postedMessages: any[];
@@ -140,7 +144,6 @@ class FakePort {
     this.sender = sender;
     this.onMessage = new FakeEvent();
     this.onDisconnect = new FakeEvent();
-    this.peer = null;
     this.disconnected = false;
     this.postedMessages = [];
   }
@@ -159,13 +162,11 @@ class FakePort {
     // connect() reaches the listeners the other side attaches in onConnect.
     const peer = this.peer;
 
-    if (peer) {
-      Promise.resolve().then(() => {
-        if (!peer.disconnected) {
-          peer.onMessage.emit(clone(payload), peer);
-        }
-      });
-    }
+    Promise.resolve().then(() => {
+      if (!peer.disconnected) {
+        peer.onMessage.emit(clone(payload), peer);
+      }
+    });
   }
 
   disconnect(): void {
@@ -179,14 +180,12 @@ class FakePort {
 
     // Queued behind any message already posted, so the order holds. Until it
     // runs, the peer can still post; the browser drops those messages.
-    if (peer) {
-      Promise.resolve().then(() => {
-        if (!peer.disconnected) {
-          peer.disconnected = true;
-          peer.onDisconnect.emit(peer);
-        }
-      });
-    }
+    Promise.resolve().then(() => {
+      if (!peer.disconnected) {
+        peer.disconnected = true;
+        peer.onDisconnect.emit(peer);
+      }
+    });
   }
 }
 
@@ -344,7 +343,7 @@ function createBrowserFake() {
   const permissionsOnRemoved = event<[removed: FakePermissions]>();
 
   /** Matches on the query's fields by equality; enough for `{ id }` and `{ state }`. */
-  const findDownloads = (query: Record<string, unknown>): FakeDownload[] =>
+  const findDownloads = (query: Partial<FakeDownload>): FakeDownload[] =>
     Array.from(browser.downloads.items.values()).filter(item =>
       Object.entries(query).every(([key, value]) => item[key as keyof FakeDownload] === value)
     );
@@ -390,7 +389,8 @@ function createBrowserFake() {
        * listener keeps the response channel open.
        */
       sendMessage: api(
-        (message: unknown): Promise<unknown> =>
+        // `any` as for `onMessage`.
+        (message: any): Promise<unknown> =>
           new Promise(resolve => {
             let responded = false;
 
@@ -457,15 +457,15 @@ function createBrowserFake() {
       download: api((options: chrome.downloads.DownloadOptions): number => {
         const id = state.nextDownloadId++;
 
-        browser.downloads.items.set(id, Object.assign({ id, state: 'in_progress' }, options));
+        browser.downloads.items.set(id, { id, state: 'in_progress', ...options });
 
         return id;
       }),
 
-      search: api((query: Record<string, unknown>) => findDownloads(query).map(clone)),
+      search: api((query: Partial<FakeDownload>) => findDownloads(query).map(clone)),
 
       /** Forgets the matching downloads, firing `onErased` for each. */
-      erase: api((query: Record<string, unknown>) =>
+      erase: api((query: Partial<FakeDownload>) =>
         findDownloads(query).map(({ id }) => {
           browser.downloads.items.delete(id);
           downloadsOnErased.emit(id);
@@ -722,7 +722,7 @@ function createBrowserFake() {
     },
 
     /** Seed a tab without going through `tabs.create()`. */
-    addTab(tab: Partial<chrome.tabs.Tab>): FakeTab {
+    addTab(tab: Partial<FakeTab>): FakeTab {
       const seeded = Object.assign({ id: state.nextTabId++, windowId: state.nextWindowId }, tab);
 
       browser.tabs.items.set(seeded.id, seeded);
@@ -739,7 +739,7 @@ function createBrowserFake() {
       state.uiLanguage = language;
     },
 
-    setManifest(manifest: Partial<chrome.runtime.Manifest>): void {
+    setManifest(manifest: FakeManifest): void {
       state.manifest = manifest;
     },
 

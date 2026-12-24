@@ -27,8 +27,8 @@ type GlobalMountOptions = NonNullable<ComponentMountingOptions<object>['global']
 /** What `mount` takes for `T`. Its props depend on `T`, so the generic helpers below cast to it. */
 type MountArgument<T> = Parameters<typeof mount<T>>[1];
 
-/** Test-utils' own mounting options, plus the two these helpers add. */
-interface MountOptionOptions {
+/** The test-utils mounting options the specs use, plus the two these helpers add. */
+interface MountOptionOptions extends Pick<ComponentMountingOptions<object>, 'slots'> {
   /** The settings the component reads as `this.browserItems`. */
   browserItems?: StoredSettings;
   /** Shorthand for `global.mocks`. */

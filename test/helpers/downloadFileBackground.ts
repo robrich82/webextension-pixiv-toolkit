@@ -7,6 +7,7 @@
  */
 import browser from '../doubles/browser';
 import type { FakePort } from '../doubles/browser';
+import type { RequestOptions } from '@/modules/Net/Request';
 
 /** The args of a `download:saveFile` message. */
 interface SaveArgs {
@@ -19,7 +20,7 @@ type SavePredicate = (save: SaveArgs) => boolean;
 /** A file a `Downloader` asked for, which the spec answers. */
 interface FileRequest {
   url: string;
-  options: unknown;
+  options: RequestOptions;
   port: FakePort;
   complete(body?: string | Uint8Array, mimeType?: string): void;
   fail(error?: string): void;
@@ -97,9 +98,15 @@ export function fakeDownloadFileBackground() {
 
   return {
     requests,
-    /** The latest request for `url`. */
-    request(url: string): FileRequest | undefined {
-      return requests.filter(request => request.url === url).pop();
+    /** The latest request for `url`; throws if there is none yet. */
+    request(url: string): FileRequest {
+      const latest = requests.filter(request => request.url === url).pop();
+
+      if (!latest) {
+        throw new Error(`No request for ${url}`);
+      }
+
+      return latest;
     },
     /** The url of each request the page aborted, in order. */
     aborted,

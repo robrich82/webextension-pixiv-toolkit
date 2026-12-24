@@ -1,3 +1,5 @@
+import type { PageResource } from '@/modules/PageResource';
+
 interface FakeResourceOptions {
   pages?: string[];
   pageResolver?: ((page: string) => Promise<string>) | null;
@@ -12,7 +14,7 @@ export function fakeResource({
   pages = ['p0.jpg'],
   pageResolver = null,
   context = { type: 'Illust', illustType: 0 }
-}: FakeResourceOptions = {}) {
+}: FakeResourceOptions = {}): PageResource {
   return {
     context,
     getUid: () => 'illust:1',
@@ -26,5 +28,5 @@ export function fakeResource({
     getPageResolver: () => pageResolver,
     getDownloadTaskId: (type?: string) => (type ? `task-${type}` : 'task'),
     unpack: () => ({ type: 'Illust' })
-  };
+  } as unknown as PageResource;
 }

@@ -252,7 +252,7 @@ supplies both:
   `@vue/test-utils@2`. A global mixin's `data()` does reach that internal root,
   so `browserItemsMixin` (built fresh per `shallowMountOption()` call, closing
   over that call's `browserItems`) is what seeds it — see the comment in
-  `mountOptionComponent.js` for the full reasoning.
+  `mountOptionComponent.ts` for the full reasoning.
 - `global.mocks: { $t: key => key }` — a passthrough, not a real vue-i18n
   instance, since these specs assert behaviour, not translated copy.
 - `createAppVuetify()` (the same factory the two production entry points use,
@@ -276,7 +276,7 @@ component's `#title`/`#subtitle`/`#append` *named* slots (see
 `option-items/*.vue`) never render under `shallowMount`, stub or not, so a
 `shallowMount` spec cannot assert on that component's actual rendered markup.
 Prefer `wrapper.vm.*` state for behavior, but pin a template's slot names and prop mappings (e.g. `v-select`'s `item-title`) with
-one real `mountOption()` (also exported by `mountOptionComponent.js`) per
+one real `mountOption()` (also exported by `mountOptionComponent.ts`) per
 established pattern — see `DownloadSaveMode.spec.js` for the shape. One
 caveat of `renderStubDefaultSlot`: it also renders a stubbed dialog/menu's
 body regardless of visibility, so a future "X is not visible" assertion needs

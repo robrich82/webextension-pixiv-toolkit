@@ -186,7 +186,7 @@ converted yet (#531) import and be imported unchecked.
 | `tsconfig.app.json` | `src`, except `src/statics` and the workers | DOM, `chrome` (`@types/chrome`), `src/types` |
 | `tsconfig.worker.json` | `src/**/*.worker.*` | WebWorker, the build defines, gifenc's types |
 | `tsconfig.test.json` | `test`, except the worker specs | DOM, `chrome`, Node, Vitest's globals, `src/types` |
-| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, the build defines, gifenc's types |
+| `tsconfig.test-worker.json` | `test/**/*Worker.spec.*`, which import a worker | WebWorker, Node, Vitest's globals, the build defines, gifenc's types |
 | `tsconfig.node.json` | `scripts`, `e2e-firefox` | Node |
 | `tsconfig.e2e.json` | `e2e`, the root `*.config.*` | DOM (for `page.evaluate`), Node |
 

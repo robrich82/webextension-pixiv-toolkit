@@ -55,7 +55,7 @@ const responseOf = (body: unknown) => {
  * @returns the installed fetch, for call assertions
  */
 export const installFetch = (routes: Record<string, unknown>) => {
-  const fetchFake = vi.fn((url: string) => {
+  const fetchFake = vi.fn((url: string, init?: RequestInit) => {
     if (!(url in routes)) {
       return Promise.reject(new Error(`No fixture registered for ${url}`));
     }
