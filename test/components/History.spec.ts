@@ -1,8 +1,12 @@
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import moment from 'moment';
 import { reactive } from 'vue';
 import { VTextField } from 'vuetify/components';
+import type { Mock } from 'vite-plus/test';
 import browser from '../doubles/browser';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { HistoryEntry } from '@/modules/HistoryItem';
 import { shallowMountOption } from '../helpers/mountOptionComponent';
 import History from '@/options_page/components/History.vue';
 
@@ -16,7 +20,7 @@ vi.mock('@/modules/Db/Db', () => ({
   default: { getDb: () => ({ historyRepo: () => mockRepo }) }
 }));
 
-const item = (id, overrides) => ({
+const item = (id: number, overrides?: Partial<HistoryEntry>) => ({
   id,
   uid: `illust:${id}`,
   title: `Work ${id}`,
@@ -29,13 +33,13 @@ const item = (id, overrides) => ({
 });
 
 // Serves `pages` one call at a time, then empty pages.
-const servePages = (fn, ...pages) => fn.mockImplementation(async () => pages.shift() || []);
+const servePages = (fn: Mock, ...pages: object[][]) => fn.mockImplementation(async () => pages.shift() || []);
 
 // Unmounted after each test: a live History keeps a window scroll listener
 // that would otherwise page the shared mockRepo in later tests.
-let mounted = [];
+let mounted: VueWrapper[] = [];
 
-const mountHistory = (browserItems = {}, locale = 'en', i18n = { locale }) => {
+const mountHistory = (browserItems: StoredSettings = {}, locale = 'en', i18n = { locale }) => {
   const wrapper = shallowMountOption(History, {
     browserItems: { enableSaveVisitHistory: true, ...browserItems },
     mocks: { $i18n: i18n },
@@ -47,8 +51,8 @@ const mountHistory = (browserItems = {}, locale = 'en', i18n = { locale }) => {
   return wrapper;
 };
 
-const titles = wrapper => wrapper.findAll('.history-item__info-entity--blod').map(e => e.text());
-const dialogButton = (wrapper, label) =>
+const titles = (wrapper: VueWrapper) => wrapper.findAll('.history-item__info-entity--blod').map(e => e.text());
+const dialogButton = (wrapper: VueWrapper, label: string) =>
   wrapper
     .find('v-dialog-stub')
     .findAll('v-btn-stub')
@@ -199,7 +203,7 @@ describe('History', () => {
 
   test('a search typed while a page is loading runs at once and drops that stale page', async () => {
     vi.useFakeTimers();
-    let resolveLoad;
+    let resolveLoad!: (items: object[]) => void;
     mockRepo.getItems.mockReturnValueOnce(
       new Promise(resolve => {
         resolveLoad = resolve;
@@ -235,7 +239,7 @@ describe('History', () => {
     vi.advanceTimersByTime(600);
     await flushPromises();
 
-    await dialogButton(wrapper, '_delete.message').trigger('click');
+    await dialogButton(wrapper, '_delete.message')!.trigger('click');
     await flushPromises();
 
     expect(titles(wrapper)).toEqual(['Work 2', 'Work 3']);
@@ -255,7 +259,7 @@ describe('History', () => {
     await wrapper.findAll('.history-item__actions-btn')[1].trigger('click');
     expect(wrapper.vm.confirmDialog).toBe(true);
 
-    await dialogButton(wrapper, '_delete.message').trigger('click');
+    await dialogButton(wrapper, '_delete.message')!.trigger('click');
     await flushPromises();
 
     expect(titles(wrapper)).toEqual(['Work 1', 'Work 3']);
@@ -273,7 +277,7 @@ describe('History', () => {
     await flushPromises();
 
     await wrapper.find('.history-item__actions-btn').trigger('click');
-    await dialogButton(wrapper, '_keep.message').trigger('click');
+    await dialogButton(wrapper, '_keep.message')!.trigger('click');
 
     expect(wrapper.vm.confirmDialog).toBe(false);
     expect(titles(wrapper)).toEqual(['Work 1']);
@@ -322,7 +326,9 @@ describe('History', () => {
 
     const wrapper = mountHistory();
     await flushPromises();
-    const covers = wrapper.findAll('.cacheable-image-bg').map(cover => cover.element.style.backgroundImage);
+    const covers = wrapper
+      .findAll<HTMLElement>('.cacheable-image-bg')
+      .map(cover => cover.element.style.backgroundImage);
 
     expect(covers[0]).toBe('url("1.jpg")');
     // A missing cover passed on as it is fails here too: the prop is required, and a Vue warning fails the test.
@@ -351,7 +357,7 @@ describe('History', () => {
     const wrapper = mountHistory({ workCoverSize });
     await flushPromises();
 
-    expect(wrapper.find('.history-item__thumb').element.style).toMatchObject({
+    expect(wrapper.find<HTMLElement>('.history-item__thumb').element.style).toMatchObject({
       width: `${size.width}px`,
       height: `${size.height}px`
     });

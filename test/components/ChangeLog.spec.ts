@@ -10,8 +10,8 @@ import ChangeLog from '@/options_page/components/ChangeLog.vue';
 const history = 'v2.0.0\nAdd a thing;\nFix a bug.\n\nv1.0.0\nFirst release.\n';
 
 describe('ChangeLog', () => {
-  let xhr;
-  let body;
+  let xhr: ReturnType<typeof installFakeXhr>;
+  let body: string;
 
   beforeEach(() => {
     body = history;
@@ -22,7 +22,7 @@ describe('ChangeLog', () => {
     xhr.restore();
   });
 
-  const mountChangeLog = locale => shallowMountOption(ChangeLog, { mocks: { $i18n: { locale } } });
+  const mountChangeLog = (locale: string) => shallowMountOption(ChangeLog, { mocks: { $i18n: { locale } } });
 
   test('renders each version with its entries', async () => {
     const wrapper = mountChangeLog('en');
@@ -77,16 +77,16 @@ describe('ChangeLog', () => {
 
 // The shipped files, parsed by the component: a version bump without its entries fails here.
 describe('shipped change history', () => {
-  const read = file => fs.readFileSync(path.resolve(__dirname, '../../src/statics', file), 'utf8');
+  const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../../src/statics', file), 'utf8');
 
-  const versions = async file => {
+  const versions = async (file: string) => {
     const xhr = installFakeXhr(() => read(file));
 
     try {
       const wrapper = shallowMountOption(ChangeLog, { mocks: { $i18n: { locale: 'en' } } });
       await flushPromises();
 
-      return wrapper.vm.updateList.map(update => update.version);
+      return wrapper.vm.updateList.map((update: { version: string }) => update.version);
     } finally {
       xhr.restore();
     }

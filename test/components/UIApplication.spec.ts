@@ -1,18 +1,19 @@
 import { flushPromises } from '@vue/test-utils';
+import type { App } from 'vue';
 import browser from '../doubles/browser';
 import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver';
 import { fakeResource } from '../helpers/fakeResource';
 
 // I18n has its own spec. This stand-in records the locale UIApplication
 // asks for, so the specs below can assert on it.
-let mockI18n;
+let mockI18n: { global: { locale: string }; install: (app: App) => void };
 vi.mock('@/modules/I18n', () => ({
   default: {
-    i18n: vi.fn(locale => {
+    i18n: vi.fn((locale: string) => {
       mockI18n = {
         global: { locale },
-        install: app => {
-          app.config.globalProperties.$t = key => key;
+        install: (app: App) => {
+          app.config.globalProperties.$t = (key: string) => key;
         }
       };
       return mockI18n;
@@ -24,7 +25,7 @@ import UIApplication from '@/content_scripts/UIApplication';
 import I18n from '@/modules/I18n';
 
 describe('UIApplication', () => {
-  let app;
+  let app: UIApplication;
 
   beforeEach(async () => {
     browser.storage.local.items = { language: 'en', guideShowed: true };
@@ -65,7 +66,7 @@ describe('UIApplication', () => {
     app.showRestricted();
     await flushPromises();
 
-    expect(app.container.querySelector('.ptk__action__wrapper__body').textContent.trim()).toBe(
+    expect(app.container.querySelector('.ptk__action__wrapper__body')!.textContent.trim()).toBe(
       '_post_restricted.message'
     );
   });

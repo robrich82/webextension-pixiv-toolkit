@@ -1,19 +1,21 @@
 import { mount, shallowMount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import PageSelector from '@/content_scripts/components/PageSelector.vue';
 
 const mountSelector = (items = ['a.jpg', 'b.jpg', 'c.jpg']) =>
   mount(PageSelector, {
     props: { items },
-    global: { mocks: { tl: key => key } }
+    global: { mocks: { tl: (key: string) => key } }
   });
 
-const footButton = (wrapper, key) => wrapper.findAll('.ptk__dialog-foot a').find(a => a.text() === key);
+const footButton = (wrapper: VueWrapper, key: string) =>
+  wrapper.findAll('.ptk__dialog-foot a').find(a => a.text() === key);
 
 describe('PageSelector', () => {
   test('updatePage swaps the url but keeps the selected state', () => {
     const wrapper = shallowMount(PageSelector, {
       props: { items: ['a.jpg', 'b.jpg'] },
-      global: { mocks: { tl: key => key } }
+      global: { mocks: { tl: (key: string) => key } }
     });
 
     wrapper.vm.selectPage(1);
@@ -26,7 +28,7 @@ describe('PageSelector', () => {
   test('selectAll does not duplicate indexes when called repeatedly', () => {
     const wrapper = shallowMount(PageSelector, {
       props: { items: ['a.jpg', 'b.jpg'] },
-      global: { mocks: { tl: key => key } }
+      global: { mocks: { tl: (key: string) => key } }
     });
 
     wrapper.vm.selectAll();
@@ -40,7 +42,7 @@ describe('PageSelector', () => {
     const onSelect = vi.fn();
     const wrapper = shallowMount(PageSelector, {
       props: { items: ['a.jpg', 'b.jpg'], onSelect },
-      global: { mocks: { tl: key => key } }
+      global: { mocks: { tl: (key: string) => key } }
     });
 
     await wrapper.trigger('select');
@@ -70,7 +72,7 @@ describe('PageSelector', () => {
     await wrapper.find('.ptk__page-selector > a').trigger('click');
     expect(dialog.classes()).toContain('ptk__dialog--show');
 
-    await footButton(wrapper, '_close').trigger('click');
+    await footButton(wrapper, '_close')!.trigger('click');
     expect(dialog.classes()).not.toContain('ptk__dialog--show');
   });
 
@@ -81,25 +83,25 @@ describe('PageSelector', () => {
     // The emitted indexes array and page objects are live state, so check per click.
     await previews[1].trigger('click');
     expect(previews[1].classes()).toContain('ptk__page-preview--selected');
-    expect(wrapper.emitted('select').at(-1)).toEqual([[{ page: 'b.jpg', selected: true }], [1]]);
+    expect(wrapper.emitted('select')!.at(-1)).toEqual([[{ page: 'b.jpg', selected: true }], [1]]);
 
     await previews[1].trigger('click');
     expect(previews[1].classes()).not.toContain('ptk__page-preview--selected');
-    expect(wrapper.emitted('select').at(-1)).toEqual([[], []]);
+    expect(wrapper.emitted('select')!.at(-1)).toEqual([[], []]);
   });
 
   test('select all, invert and unselect all keep pages and indexes in step', async () => {
     const wrapper = mountSelector();
 
     await wrapper.findAll('.ptk__page-preview')[0].trigger('click');
-    await footButton(wrapper, '_select_invert').trigger('click');
+    await footButton(wrapper, '_select_invert')!.trigger('click');
     expect(wrapper.vm.selectedPageIndexes).toEqual([1, 2]);
-    expect(wrapper.vm.pages.map(p => p.selected)).toEqual([false, true, true]);
+    expect(wrapper.vm.pages.map((p: { selected: boolean }) => p.selected)).toEqual([false, true, true]);
 
-    await footButton(wrapper, '_select_all').trigger('click');
+    await footButton(wrapper, '_select_all')!.trigger('click');
     expect(wrapper.vm.selectedPageIndexes).toEqual([0, 1, 2]);
 
-    await footButton(wrapper, '_unselect_all').trigger('click');
+    await footButton(wrapper, '_unselect_all')!.trigger('click');
     expect(wrapper.vm.selectedPageIndexes).toEqual([]);
     expect(wrapper.findAll('.ptk__page-preview--selected')).toHaveLength(0);
   });
@@ -107,11 +109,11 @@ describe('PageSelector', () => {
   test('download is disabled until a page is selected, then emits the indexes', async () => {
     const wrapper = mountSelector();
 
-    await footButton(wrapper, '_download').trigger('click');
+    await footButton(wrapper, '_download')!.trigger('click');
     expect(wrapper.emitted('download')).toBeUndefined();
 
     await wrapper.findAll('.ptk__page-preview')[2].trigger('click');
-    await footButton(wrapper, '_download').trigger('click');
+    await footButton(wrapper, '_download')!.trigger('click');
     expect(wrapper.emitted('download')).toEqual([[{ selectedPageIndexes: [2] }]]);
   });
 

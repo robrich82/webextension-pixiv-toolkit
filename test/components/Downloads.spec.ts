@@ -84,7 +84,7 @@ describe('Downloads', () => {
 
     await wrapper
       .findAll('.v-list-item')
-      .find(item => item.text().includes('_settings.message'))
+      .find(item => item.text().includes('_settings.message'))!
       .trigger('click');
 
     expect(open).toHaveBeenCalledWith(expect.stringMatching(/options_page\/index\.html$/), '_blank');

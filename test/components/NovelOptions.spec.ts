@@ -1,6 +1,7 @@
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import NovelOptions from '@/options_page/components/options/NovelOptions.vue';
+import type { RenameMeta } from '@/options_page/components/options/renameMeta';
 import RenameDialog from '@/options_page/components/options/RenameDialog.vue';
 
 const browserItems = {
@@ -28,7 +29,7 @@ describe('NovelOptions', () => {
   test('builds the rename quick-pick metas, including the Fanbox-series holders', () => {
     const wrapper = shallowMountOption(NovelOptions, { browserItems });
 
-    expect(wrapper.vm.renameMetas.map(meta => meta.holder)).toEqual([
+    expect(wrapper.vm.renameMetas.map((meta: RenameMeta) => meta.holder)).toEqual([
       '{id}',
       '{title}',
       '{author}',

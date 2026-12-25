@@ -1,7 +1,8 @@
 import { mountOption } from '../helpers/mountOptionComponent';
 import DownloadTask from '@/options_page/components/DownloadTask.vue';
+import type { DownloadTaskJson } from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
 
-const task = overrides => ({
+const task = (overrides?: Partial<DownloadTaskJson>) => ({
   id: '1',
   title: 'Title',
   url: 'https://www.pixiv.net/artworks/1',
@@ -94,7 +95,7 @@ describe('DownloadTask', () => {
   ])('the data validator rejects %s', (_, overrides) => {
     const { validator } = DownloadTask.props.data;
 
-    expect(validator(task(overrides))).toBe(false);
+    expect(validator(task(overrides as Partial<DownloadTaskJson>))).toBe(false);
   });
 
   test('is Untagged without a tag', () => {

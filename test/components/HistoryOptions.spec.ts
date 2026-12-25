@@ -8,6 +8,7 @@ import Application from '@/background/Application';
 import HistoryService from '@/background/services/HistoryService';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
+import type { HistoryEntry } from '@/modules/HistoryItem';
 
 const browserItems = {
   enableSaveVisitHistory: true,
@@ -20,7 +21,7 @@ const browserItems = {
 
 describe('HistoryOptions', () => {
   afterEach(() => {
-    delete window.confirm;
+    delete (window as Partial<Window>).confirm;
   });
 
   // shallowMount stubs `v-list-item` and only renders its default slot, so it
@@ -34,7 +35,7 @@ describe('HistoryOptions', () => {
 
   test('the import progress dialog is persistent, as a boolean', () => {
     const wrapper = mountOption(HistoryOptions, { browserItems });
-    const dialog = wrapper.findAllComponents({ name: 'VDialog' }).find(d => String(d.props('width')) === '250');
+    const dialog = wrapper.findAllComponents({ name: 'VDialog' }).find(d => String(d.props('width')) === '250')!;
 
     expect(dialog.props('persistent')).toBe(true);
   });
@@ -125,16 +126,17 @@ describe('HistoryOptions', () => {
    * on fake-indexeddb.
    */
   describe('against the background history service', () => {
-    const entry = (id, visited_at) => ({
-      uid: `pixiv_illust:${id}`,
-      title: `Work ${id}`,
-      url: `https://www.pixiv.net/artworks/${id}`,
-      cover: '',
-      type: 'pixiv_illust',
-      r: false,
-      visited_at
-    });
-    const legacy = (id, viewed_at) => ({
+    const entry = (id: number, visited_at: number) =>
+      ({
+        uid: `pixiv_illust:${id}`,
+        title: `Work ${id}`,
+        url: `https://www.pixiv.net/artworks/${id}`,
+        cover: '',
+        type: 'pixiv_illust',
+        r: false,
+        visited_at
+      }) as HistoryEntry;
+    const legacy = (id: number, viewed_at: number) => ({
       id: String(id),
       title: `Old ${id}`,
       type: 0,
@@ -146,15 +148,15 @@ describe('HistoryOptions', () => {
 
     // Captures the file input importVisitHistory creates; the returned
     // function "picks" a file with `contents` and waits for the import.
-    const chooseFile = contents => {
-      let input;
+    const chooseFile = (contents: string) => {
+      let input: HTMLInputElement;
       const createElement = document.createElement.bind(document);
 
       vi.spyOn(document, 'createElement').mockImplementation(tag => {
         const element = createElement(tag);
 
         if (tag === 'input') {
-          input = element;
+          input = element as HTMLInputElement;
           element.click = vi.fn();
         }
 
@@ -190,7 +192,7 @@ describe('HistoryOptions', () => {
     });
 
     afterEach(async () => {
-      delete window.alert;
+      delete (window as Partial<Window>).alert;
       vi.restoreAllMocks();
       await Db.getDb().database.delete();
     });
@@ -269,15 +271,15 @@ describe('HistoryOptions', () => {
     describe('Export', () => {
       // Captures what the download is made from, and stops the click navigating.
       const captureDownload = () => {
-        const download = {};
+        const download = {} as { contents: string; type?: string; href: string; filename: string };
 
         vi.spyOn(global, 'Blob').mockImplementation(function (parts, options) {
-          download.contents = parts.join('');
-          download.type = options.type;
+          download.contents = parts!.join('');
+          download.type = options!.type;
         });
         URL.createObjectURL = vi.fn(() => 'blob:history');
         URL.revokeObjectURL = vi.fn();
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
           download.href = this.href;
           download.filename = this.download;
         });
@@ -287,8 +289,8 @@ describe('HistoryOptions', () => {
 
       afterEach(() => {
         vi.useRealTimers();
-        delete URL.createObjectURL;
-        delete URL.revokeObjectURL;
+        delete (URL as Partial<typeof URL>).createObjectURL;
+        delete (URL as Partial<typeof URL>).revokeObjectURL;
       });
 
       test('revokes the blob url after the click, not during it', async () => {
@@ -313,7 +315,11 @@ describe('HistoryOptions', () => {
         await wrapper.vm.exportVisitHistory();
 
         const exported = JSON.parse(download.contents);
-        expect(exported.map(item => item.uid)).toEqual(['pixiv_illust:2', 'pixiv_illust:3', 'pixiv_illust:1']);
+        expect(exported.map((item: HistoryEntry) => item.uid)).toEqual([
+          'pixiv_illust:2',
+          'pixiv_illust:3',
+          'pixiv_illust:1'
+        ]);
         expect(exported[0]).toEqual(entry(2, 300));
         expect(download.type).toBe('application/json');
         expect(download.href).toBe('blob:history');
@@ -369,7 +375,11 @@ describe('HistoryOptions', () => {
     const wrapper = mountOption(HistoryOptions, { browserItems: { ...browserItems, workCoverSize: 3 } });
     const selects = wrapper.findAllComponents(VSelect);
 
-    expect(selects.map(select => select.props('items').map(item => [item.text, item.value]))).toEqual([
+    expect(
+      selects.map(select =>
+        (select.props('items') as { text: string; value: number }[]).map(item => [item.text, item.value])
+      )
+    ).toEqual([
       [
         ['_enable.message', 1],
         ['_show_in_work_only.message', 2],

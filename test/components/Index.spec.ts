@@ -1,10 +1,12 @@
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import Index from '@/options_page/Index.vue';
 import manifest from '@/statics/manifest.json';
 
-const mountIndex = (browserItems = {}, mount = shallowMountOption) => {
+const mountIndex = (browserItems: StoredSettings = {}, mount = shallowMountOption) => {
   const push = vi.fn(() => Promise.resolve());
   const wrapper = mount(Index, {
     browserItems,
@@ -17,9 +19,10 @@ const mountIndex = (browserItems = {}, mount = shallowMountOption) => {
 
 // A real mount: the menu items use #title slots, which shallowMount's stubs
 // don't render, and declare onClick as a prop, which a stub stringifies.
-const mountMenu = browserItems => mountIndex(browserItems, mountOption);
+const mountMenu = (browserItems?: StoredSettings) => mountIndex(browserItems, mountOption);
 
-const menuItem = (wrapper, label) => wrapper.findAll('.v-list-item').find(item => item.text().includes(label));
+const menuItem = (wrapper: VueWrapper, label: string) =>
+  wrapper.findAll('.v-list-item').find(item => item.text().includes(label));
 
 describe('Index', () => {
   beforeEach(() => {
@@ -96,7 +99,7 @@ describe('Index', () => {
   ])('the menu routes to %s', async (name, label) => {
     const { wrapper, push } = mountMenu();
 
-    await menuItem(wrapper, label).trigger('click');
+    await menuItem(wrapper, label)!.trigger('click');
 
     expect(push).toHaveBeenCalledWith({ name });
   });
@@ -104,7 +107,7 @@ describe('Index', () => {
   test('the history entry appears only while visit history is saved', async () => {
     const { wrapper, push } = mountMenu({ enableSaveVisitHistory: true });
 
-    await menuItem(wrapper, '_history.message').trigger('click');
+    await menuItem(wrapper, '_history.message')!.trigger('click');
 
     expect(push).toHaveBeenCalledWith({ name: 'History' });
 
@@ -114,7 +117,7 @@ describe('Index', () => {
 
   // enableSaveDownloadHistory 1 used to show it on its own, under the toolbar's divider.
   test('the divider under the history entry appears only while visit history is saved', () => {
-    const dividers = browserItems =>
+    const dividers = (browserItems: StoredSettings) =>
       mountMenu({ enableSaveDownloadHistory: 1, ...browserItems }).wrapper.findAllComponents({ name: 'VDivider' })
         .length;
 
@@ -173,8 +176,8 @@ describe('Index', () => {
   );
 
   describe('download manager link', () => {
-    const clickDownloadManager = async wrapper => {
-      await menuItem(wrapper, '_download_manager.message').trigger('click');
+    const clickDownloadManager = async (wrapper: VueWrapper) => {
+      await menuItem(wrapper, '_download_manager.message')!.trigger('click');
       await flushPromises();
     };
 
@@ -214,13 +217,13 @@ describe('Index', () => {
       const { wrapper } = mountMenu();
       const link = menuItem(wrapper, '_download_manager.message');
 
-      await link.trigger('click');
-      await link.trigger('click');
+      await link!.trigger('click');
+      await link!.trigger('click');
       await flushPromises();
 
       expect(browser.tabs.create).toHaveBeenCalledTimes(1);
 
-      await link.trigger('click');
+      await link!.trigger('click');
       await flushPromises();
 
       expect(browser.tabs.create).toHaveBeenCalledTimes(2);
@@ -228,7 +231,7 @@ describe('Index', () => {
   });
 
   describe('site access notice', () => {
-    const notice = wrapper => wrapper.find('.host-permissions-notice');
+    const notice = (wrapper: VueWrapper) => wrapper.find('.host-permissions-notice');
 
     beforeEach(() => {
       browser._fake.setManifest(manifest);

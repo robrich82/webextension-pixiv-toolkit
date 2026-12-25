@@ -1,9 +1,11 @@
+import type { VueWrapper } from '@vue/test-utils';
+import type { DownloadTaskJson } from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
 import { shallowMountOption } from '../helpers/mountOptionComponent';
 import DownloadManager from '@/options_page/components/DownloadManager.vue';
 
 const mockDownloadService = {
-  changed: [],
-  available: [],
+  changed: [] as Partial<DownloadTaskJson>[],
+  available: [] as Partial<DownloadTaskJson>[],
   flushChangedTasks: vi.fn(() => mockDownloadService.changed.splice(0)),
   getAvaliableDownloads: vi.fn(() => mockDownloadService.available),
   deleteDownload: vi.fn(),
@@ -15,7 +17,7 @@ vi.mock('@/options_page/DownloadsApplication', () => ({
 }));
 
 // Real task ids are strings such as 'pixiv_illust:123' (each resource's getUid).
-const task = (n, overrides) => ({
+const task = (n: number, overrides?: Partial<DownloadTaskJson>) => ({
   id: `task:${n}`,
   title: `Task ${n}`,
   url: 'u',
@@ -26,7 +28,7 @@ const task = (n, overrides) => ({
 });
 
 describe('DownloadManager', () => {
-  let wrapper;
+  let wrapper: VueWrapper<any>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -46,14 +48,14 @@ describe('DownloadManager', () => {
     vi.clearAllMocks();
   });
 
-  const poll = async (...tasks) => {
+  const poll = async (...tasks: Partial<DownloadTaskJson>[]) => {
     mockDownloadService.changed.push(...tasks);
     vi.advanceTimersByTime(600);
     await wrapper.vm.$nextTick();
   };
 
   const titles = () => wrapper.findAll('.download-task__title').map(t => t.text());
-  const dialogButton = label =>
+  const dialogButton = (label: string) =>
     wrapper
       .find('v-dialog-stub')
       .findAll('v-btn-stub')
@@ -129,7 +131,7 @@ describe('DownloadManager', () => {
     expect(wrapper.vm.confirmDialog).toBe(true);
     expect(mockDownloadService.deleteDownload).not.toHaveBeenCalled();
 
-    await dialogButton('_delete.message').trigger('click');
+    await dialogButton('_delete.message')!.trigger('click');
 
     expect(mockDownloadService.deleteDownload).toHaveBeenCalledWith('task:2');
     expect(wrapper.vm.confirmDialog).toBe(false);
@@ -140,7 +142,7 @@ describe('DownloadManager', () => {
     await poll(task(1));
 
     await wrapper.find('.download-task__action--delete').trigger('click');
-    await dialogButton('_cancel.message').trigger('click');
+    await dialogButton('_cancel.message')!.trigger('click');
 
     expect(wrapper.vm.confirmDialog).toBe(false);
     expect(mockDownloadService.deleteDownload).not.toHaveBeenCalled();
@@ -179,7 +181,7 @@ describe('DownloadManager', () => {
 
     expect(closeTab().defaultPrevented).toBe(false);
     // A returned string is the legacy way to ask, so it must not return one either.
-    expect(window.onbeforeunload(new Event('beforeunload', { cancelable: true }))).toBeUndefined();
+    expect(window.onbeforeunload!(new Event('beforeunload', { cancelable: true }))).toBeUndefined();
   });
 
   // The list only catches up on the next poll; a task added just before closing still counts.

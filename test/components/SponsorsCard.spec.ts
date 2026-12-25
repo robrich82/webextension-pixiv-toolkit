@@ -1,10 +1,11 @@
 import { flushPromises } from '@vue/test-utils';
 import { installFakeXhr } from '../doubles/xhr';
+import type { FakeXhrResponse } from '../doubles/xhr';
 import { shallowMountOption } from '../helpers/mountOptionComponent';
 import SponsorsCard from '@/options_page/components/SponsorsCard.vue';
 
 describe('SponsorsCard', () => {
-  let xhr;
+  let xhr: ReturnType<typeof installFakeXhr>;
 
   afterEach(() => {
     xhr.restore();
@@ -31,7 +32,7 @@ describe('SponsorsCard', () => {
     ]);
   });
 
-  test.each([
+  test.each<[string, FakeXhrResponse]>([
     ['an empty list', '[]'],
     ['a non-list', '"rate limited"'],
     ['a non-JSON body', '<html>rate limited</html>'],

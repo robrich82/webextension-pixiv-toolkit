@@ -1,8 +1,10 @@
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import UgoiraOptions from '@/options_page/components/options/UgoiraOptions.vue';
+import type { RenameMeta } from '@/options_page/components/options/renameMeta';
 import RenameDialog from '@/options_page/components/options/RenameDialog.vue';
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { VSelect } from 'vuetify/components';
 
 const browserItems = {
@@ -11,14 +13,21 @@ const browserItems = {
 };
 
 /** Stubs VideoEncoder so only codec strings starting with one of `prefixes` are supported. */
-function stubEncodable(...prefixes) {
+function stubEncodable(...prefixes: string[]) {
   vi.stubGlobal('VideoEncoder', {
-    isConfigSupported: async ({ codec }) => ({ supported: prefixes.some(prefix => codec.startsWith(prefix)) })
+    isConfigSupported: async ({ codec }: { codec: string }) => ({
+      supported: prefixes.some(prefix => codec.startsWith(prefix))
+    })
   });
 }
 
 /** The codec dropdown of the `format` row. */
-const codecSelect = (wrapper, format) => wrapper.find(`.ugoira-codec-${format}`).findComponent(VSelect);
+const codecSelect = (wrapper: VueWrapper, format: string) =>
+  wrapper.find(`.ugoira-codec-${format}`).findComponent(VSelect);
+
+/** Its entries: the value, and the props that mark one this browser can't encode. */
+const codecItems = (wrapper: VueWrapper, format: string) =>
+  codecSelect(wrapper, format).props('items') as { value: string; props: { subtitle?: string } }[];
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -51,7 +60,7 @@ describe('UgoiraOptions', () => {
   test('builds the rename quick-pick metas', () => {
     const wrapper = shallowMountOption(UgoiraOptions, { browserItems });
 
-    expect(wrapper.vm.renameMetas.map(meta => meta.holder)).toEqual([
+    expect(wrapper.vm.renameMetas.map((meta: RenameMeta) => meta.holder)).toEqual([
       '{id}',
       '{title}',
       '{author}',
@@ -109,10 +118,7 @@ describe('UgoiraOptions', () => {
       const wrapper = mountOption(UgoiraOptions, { browserItems });
       await flushPromises();
 
-      const offered = format =>
-        codecSelect(wrapper, format)
-          .props('items')
-          .map(item => item.value);
+      const offered = (format: string) => codecItems(wrapper, format).map(item => item.value);
       expect(offered('webm')).toEqual(['vp9', 'av1', 'vp8']);
       for (const format of ['mp4', 'mov', 'mkv']) {
         expect(offered(format)).toEqual(['avc', 'vp9', 'av1', 'hevc', 'vp8']);
@@ -154,9 +160,8 @@ describe('UgoiraOptions', () => {
       const wrapper = mountOption(UgoiraOptions, { browserItems: { ...browserItems, ugoiraMKVCodec: 'vp9' } });
       await flushPromises();
 
-      const marked = format =>
-        codecSelect(wrapper, format)
-          .props('items')
+      const marked = (format: string) =>
+        codecItems(wrapper, format)
           .filter(item => item.props.subtitle === 'codec_unencodable.message')
           .map(item => item.value);
       expect(marked('mp4')).toEqual(['avc', 'av1', 'hevc']);
@@ -172,11 +177,7 @@ describe('UgoiraOptions', () => {
       vi.stubGlobal('VideoEncoder', { isConfigSupported: () => new Promise(() => {}) });
       const wrapper = mountOption(UgoiraOptions, { browserItems });
 
-      expect(
-        codecSelect(wrapper, 'mp4')
-          .props('items')
-          .every(item => !item.props.subtitle)
-      ).toBe(true);
+      expect(codecItems(wrapper, 'mp4').every(item => !item.props.subtitle)).toBe(true);
       expect(codecSelect(wrapper, 'mp4').props('messages')).toEqual([]);
       expect(codecSelect(wrapper, 'mp4').props('loading')).toBe(true);
     });

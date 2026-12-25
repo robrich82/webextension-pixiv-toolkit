@@ -1,6 +1,7 @@
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import MangaOptions from '@/options_page/components/options/MangaOptions.vue';
+import type { RenameMeta } from '@/options_page/components/options/renameMeta';
 import RenameDialog from '@/options_page/components/options/RenameDialog.vue';
 
 const browserItems = {
@@ -32,10 +33,10 @@ describe('MangaOptions', () => {
   test('builds the rename quick-pick metas, with the image dialog adding a page-number holder', () => {
     const wrapper = shallowMountOption(MangaOptions, { browserItems });
 
-    const holders = wrapper.vm.renameMetas.map(meta => meta.holder);
+    const holders = wrapper.vm.renameMetas.map((meta: RenameMeta) => meta.holder);
     expect(holders).toEqual(['{id}', '{authorId}', '{title}', '{author}', '{year}', '{month}', '{day}']);
 
-    const imageHolders = wrapper.vm.renameImageMetas.map(meta => meta.holder);
+    const imageHolders = wrapper.vm.renameImageMetas.map((meta: RenameMeta) => meta.holder);
     expect(imageHolders).toEqual([...holders, '{pageNum}']);
   });
 

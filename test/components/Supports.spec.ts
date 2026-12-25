@@ -1,3 +1,5 @@
+import type { VueWrapper } from '@vue/test-utils';
+import type { Mock } from 'vite-plus/test';
 import { mountOption } from '../helpers/mountOptionComponent';
 import Supports from '@/options_page/components/Supports.vue';
 
@@ -9,15 +11,15 @@ const userAgents = {
 };
 
 // v-show's display:none; isVisible() misreads it on this detached, Vuetify-wrapped span.
-const labelShown = wrapper => wrapper.find('.button-text').element.style.display !== 'none';
+const labelShown = (wrapper: VueWrapper) => wrapper.find<HTMLElement>('.button-text').element.style.display !== 'none';
 
-const resizeTo = width => {
+const resizeTo = (width: number) => {
   window.innerWidth = width;
   window.dispatchEvent(new Event('resize'));
 };
 
 describe('Supports', () => {
-  let open;
+  let open: Mock<typeof window.open>;
 
   beforeEach(() => {
     open = vi.spyOn(window, 'open').mockImplementation(() => null);
@@ -28,7 +30,7 @@ describe('Supports', () => {
     vi.restoreAllMocks();
   });
 
-  const mountAs = (browserName, props = {}, mocks = {}) => {
+  const mountAs = (browserName: keyof typeof userAgents, props = {}, mocks = {}) => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgents[browserName]);
 
     return mountOption(Supports, { props, mocks });
@@ -37,7 +39,7 @@ describe('Supports', () => {
   test.each([
     ['chrome', 'https://chrome.google.com/webstore/detail/pixiv-toolkit/ajlcnbbeidbackfknkgknjefhmbngdnj'],
     ['firefox', 'https://addons.mozilla.org/en-US/firefox/addon/pixiv-toolkit/']
-  ])('on %s the review button opens its store page', async (browserName, url) => {
+  ] as const)('on %s the review button opens its store page', async (browserName, url) => {
     const buttons = mountAs(browserName).findAll('.support-btn');
 
     expect(buttons).toHaveLength(2);
@@ -47,7 +49,7 @@ describe('Supports', () => {
     expect(open).toHaveBeenCalledWith(url, '_blank');
   });
 
-  test.each(['edge', 'other'])('%s has no review button', browserName => {
+  test.each(['edge', 'other'] as const)('%s has no review button', browserName => {
     expect(mountAs(browserName).findAll('.support-btn')).toHaveLength(1);
   });
 

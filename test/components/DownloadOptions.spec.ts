@@ -1,4 +1,5 @@
 import browser from '../doubles/browser';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import DownloadOptions from '@/options_page/components/options/DownloadOptions.vue';
 import DownloadsShelfOption from '@/options_page/components/options/DownloadsShelfOption.vue';
@@ -131,7 +132,7 @@ describe('DownloadOptions', () => {
     ['NaN', NaN]
   ])('shows the default maxProcessDownloadTasks and writes nothing when the stored value is %s', async (_, stored) => {
     const wrapper = shallowMountOption(DownloadOptions, {
-      browserItems: { ...browserItems, maxProcessDownloadTasks: stored }
+      browserItems: { ...browserItems, maxProcessDownloadTasks: stored as number }
     });
     await wrapper.vm.$nextTick();
     await browser._fake.flush();
@@ -203,7 +204,11 @@ describe('DownloadOptions', () => {
 
   test('reads numbers stored as strings as numbers', () => {
     const wrapper = shallowMountOption(DownloadOptions, {
-      browserItems: { ...browserItems, maxProcessDownloadTasks: '5', multipleDownloadsGapTime: '200' }
+      browserItems: {
+        ...browserItems,
+        maxProcessDownloadTasks: '5',
+        multipleDownloadsGapTime: '200'
+      } as unknown as StoredSettings
     });
 
     expect(wrapper.vm.maxProcessDownloadTasks).toBe(5);

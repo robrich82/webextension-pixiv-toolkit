@@ -1,21 +1,26 @@
 import { deserialize, serialize } from 'v8';
 import { reactive } from 'vue';
 import { flushPromises, mount, shallowMount } from '@vue/test-utils';
+import type { DOMWrapper, VueWrapper } from '@vue/test-utils';
 import browser from '../doubles/browser';
 import App from '@/content_scripts/components/App.vue';
 import { createEventBus } from '@/content_scripts/eventBus';
+import type { EventBus } from '@/content_scripts/eventBus';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver';
 import { fakeResource } from '../helpers/fakeResource';
 
+type ResourceOptions = Parameters<typeof fakeResource>[0];
+
 // jsdom has no global structuredClone; v8's serializer is the same algorithm.
-const structuredClone = value => deserialize(serialize(value));
+const structuredClone = (value: unknown) => deserialize(serialize(value));
 
 // Firefox structured-clones runtime messages and throws DataCloneError on Vue
 // reactive proxies; Chrome JSON-serializes them, so only Firefox surfaces it.
 const mountApp = () => {
-  window.$eventBus = { $on: vi.fn() };
+  window.$eventBus = { $on: vi.fn() } as unknown as EventBus;
 
-  return shallowMount(App, { global: { mocks: { tl: key => key, browserItems: {} } } });
+  return shallowMount(App, { global: { mocks: { tl: (key: string) => key, browserItems: {} } } });
 };
 
 describe('App', () => {
@@ -40,7 +45,7 @@ describe('App', () => {
 
 // Answers runtime messages by action, with a value or a function of the
 // message; unlisted actions resolve to undefined.
-const respondTo = responses => {
+const respondTo = (responses: Record<string, unknown>) => {
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action in responses) {
       const response = responses[message.action];
@@ -49,36 +54,36 @@ const respondTo = responses => {
   });
 };
 
-const sentMessages = action =>
+const sentMessages = (action: string) =>
   browser.runtime.sendMessage.mock.calls.map(([message]) => message).filter(message => message.action === action);
 
 // Attached, because jsdom computes no styles for a detached element, so
 // isVisible() would miss v-show's display: none.
-const mounted = [];
-const mountLive = (browserItems = {}) => {
+const mounted: VueWrapper<any>[] = [];
+const mountLive = (browserItems: StoredSettings = {}) => {
   window.$eventBus = createEventBus();
 
   const wrapper = mount(App, {
     attachTo: document.body,
-    global: { mocks: { tl: key => key, browserItems: { guideShowed: true, ...browserItems } } }
+    global: { mocks: { tl: (key: string) => key, browserItems: { guideShowed: true, ...browserItems } } }
   });
   mounted.push(wrapper);
   return wrapper;
 };
 
-const mountWithPage = async (resourceOptions, browserItems) => {
+const mountWithPage = async (resourceOptions?: ResourceOptions, browserItems?: StoredSettings) => {
   const wrapper = mountLive(browserItems);
 
   window.$app = { resource: fakeResource(resourceOptions) };
-  window.$eventBus.$emit('pagechange', { url: window.$app.resource.getUrl(), type: 'illust' });
+  window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
   await flushPromises();
 
   return wrapper;
 };
 
-const actionButtons = wrapper => wrapper.findAll('.ptk__action__wrapper__body > a');
-const actionLabels = wrapper => actionButtons(wrapper).map(a => a.text());
-const observerPort = () => browser.runtime.ports.at(-1);
+const actionButtons = (wrapper: VueWrapper) => wrapper.findAll('.ptk__action__wrapper__body > a');
+const actionLabels = (wrapper: VueWrapper) => actionButtons(wrapper).map(a => a.text());
+const observerPort = () => browser.runtime.ports.at(-1)!;
 const ugoira = { context: { type: 'Illust', illustType: 2 } };
 
 beforeEach(() => {
@@ -126,7 +131,7 @@ describe('App page lifecycle', () => {
   test('a null pagechange tears the page down again', async () => {
     const wrapper = await mountWithPage();
 
-    window.$eventBus.$emit('pagechange', null);
+    window.$eventBus!.$emit('pagechange', null);
     await flushPromises();
 
     expect(wrapper.find('.ptk__container').exists()).toBe(false);
@@ -143,7 +148,7 @@ describe('App page lifecycle', () => {
       pageResolver: async page => `${page}-resolved.jpg`
     });
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page)).toEqual([
+    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page)).toEqual([
       'a-resolved.jpg',
       'b-resolved.jpg'
     ]);
@@ -163,7 +168,7 @@ describe('App page lifecycle', () => {
       }
     });
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page)).toEqual([
+    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page)).toEqual([
       'a-resolved.jpg',
       '',
       'c-resolved.jpg'
@@ -172,22 +177,22 @@ describe('App page lifecycle', () => {
   });
 
   test("a previous page's resolver stops once the page changes", async () => {
-    let resolveOld;
+    let resolveOld!: (url: string) => void;
     const wrapper = await mountWithPage({
       pages: ['old-a', 'old-b'],
       pageResolver: () =>
-        new Promise(resolve => {
+        new Promise<string>(resolve => {
           resolveOld = resolve;
         })
     });
 
     window.$app = { resource: fakeResource({ pages: ['new-a.jpg', 'new-b.jpg'] }) };
-    window.$eventBus.$emit('pagechange', { url: window.$app.resource.getUrl(), type: 'illust' });
+    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
     await flushPromises();
     resolveOld('old-a-resolved.jpg');
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map(p => p.page)).toEqual([
+    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page)).toEqual([
       'new-a.jpg',
       'new-b.jpg'
     ]);
@@ -201,21 +206,21 @@ describe('App page lifecycle', () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 
     window.$app = { resource: fakeResource({ pages: ['c', 'd'], pageResolver: async page => `blob:${page}` }) };
-    window.$eventBus.$emit('pagechange', { url: window.$app.resource.getUrl(), type: 'illust' });
+    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
     await flushPromises();
 
-    expect(URL.revokeObjectURL.mock.calls.flat()).toEqual(['blob:a', 'blob:b']);
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls.flat()).toEqual(['blob:a', 'blob:b']);
 
     wrapper.unmount();
 
-    expect(URL.revokeObjectURL.mock.calls.flat()).toEqual(['blob:a', 'blob:b', 'blob:c', 'blob:d']);
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls.flat()).toEqual(['blob:a', 'blob:b', 'blob:c', 'blob:d']);
   });
 
   test('a preview that resolves after the panel unmounts is revoked, and the rest are not fetched', async () => {
-    let resolveFirst;
+    let resolveFirst!: (url: string) => void;
     const pageResolver = vi.fn(
-      () =>
-        new Promise(resolve => {
+      (_page: string) =>
+        new Promise<string>(resolve => {
           resolveFirst = resolve;
         })
     );
@@ -370,7 +375,7 @@ describe('App page lifecycle', () => {
 
 describe('App on a restricted post', () => {
   const showRestricted = async () => {
-    window.$eventBus.$emit('pagerestricted');
+    window.$eventBus!.$emit('pagerestricted');
     await flushPromises();
   };
 
@@ -400,17 +405,17 @@ describe('App on a restricted post', () => {
 
     await showRestricted();
     window.$app = { resource: fakeResource() };
-    window.$eventBus.$emit('pagechange', { url: window.$app.resource.getUrl(), type: 'illust' });
+    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
     await flushPromises();
 
     expect(actionLabels(wrapper)).toEqual(['_download']);
   });
 
   test('the page before stops resolving its remaining pages', async () => {
-    let resolveOld;
+    let resolveOld!: (url: string) => void;
     const pageResolver = vi.fn(
-      () =>
-        new Promise(resolve => {
+      (_page: string) =>
+        new Promise<string>(resolve => {
           resolveOld = resolve;
         })
     );
@@ -441,8 +446,8 @@ describe('App on a restricted post', () => {
 });
 
 describe('App download', () => {
-  const clickAndFlush = async button => {
-    await button.trigger('click');
+  const clickAndFlush = async (button: Pick<DOMWrapper<Element>, 'trigger'> | undefined) => {
+    await button!.trigger('click');
     await flushPromises();
   };
 
@@ -553,7 +558,7 @@ describe('App download', () => {
 
   const existsUntilRedownload = {
     'download:ensureDownloadManagerOpen': true,
-    'download:addDownload': message =>
+    'download:addDownload': (message: any) =>
       message.args.options.redownload ? { result: true } : { result: false, errorName: 'DownloadTaskExistsError' }
   };
 
@@ -646,7 +651,7 @@ describe('App download', () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     respondTo({
       'download:ensureDownloadManagerOpen': true,
-      'download:addDownload': message =>
+      'download:addDownload': (message: any) =>
         message.args.options.redownload ? { result: false, errorName: 'DownloadTaskNotFoundError' } : { result: true }
     });
     const wrapper = await mountWithPage();
@@ -701,7 +706,7 @@ describe('App download', () => {
     respondTo({
       'download:getDownloadManagerTab': true,
       'download:ensureDownloadManagerOpen': true,
-      'download:addDownload': message =>
+      'download:addDownload': (message: any) =>
         message.args.options.redownload
           ? { result: false, errorName: 'Error' }
           : { result: false, errorName: 'DownloadTaskExistsError' }
@@ -725,7 +730,7 @@ describe('App download', () => {
     respondTo({
       'download:getDownloadManagerTab': true,
       'download:ensureDownloadManagerOpen': true,
-      'download:addDownload': message => {
+      'download:addDownload': (message: any) => {
         if (message.args.options.redownload) {
           return { result: false, errorName: 'DownloadTaskNotFoundError' };
         }
@@ -794,9 +799,9 @@ describe('App download', () => {
     expect(actionLabels(wrapper)).toEqual([label]);
   });
 
-  const showNextPage = async resourceOptions => {
+  const showNextPage = async (resourceOptions?: ResourceOptions) => {
     window.$app = { resource: fakeResource(resourceOptions) };
-    window.$eventBus.$emit('pagechange', { url: window.$app.resource.getUrl(), type: 'illust' });
+    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
     await flushPromises();
   };
 
@@ -828,7 +833,7 @@ describe('App download', () => {
   });
 
   test('a page change while the add is in flight leaves the next page alone', async () => {
-    let respond;
+    let respond!: (response: unknown) => void;
     respondTo({ 'download:ensureDownloadManagerOpen': true });
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message.action === 'download:addDownload') {
@@ -847,16 +852,16 @@ describe('App download', () => {
   });
 
   // #403: Pixiv is a SPA, so the next work can load while the download manager tab opens.
-  const showWork = async id => {
+  const showWork = async (id: string) => {
     const resource = fakeResource();
-    resource.unpack = () => ({ type: 'Illust', id });
+    resource.unpack = (() => ({ type: 'Illust', id })) as typeof resource.unpack;
     window.$app = { resource };
-    window.$eventBus.$emit('pagechange', { url: resource.getUrl(), type: 'illust' });
+    window.$eventBus!.$emit('pagechange', { url: resource.getUrl(), type: 'illust' });
     await flushPromises();
   };
 
-  const holdResponse = action => {
-    const held = {};
+  const holdResponse = (action: string) => {
+    const held = {} as { respond: (response: unknown) => void };
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message.action === action) {
         held.respond = sendResponse;

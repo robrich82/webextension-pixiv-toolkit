@@ -48,7 +48,7 @@ describe('CacheableImage', () => {
     const wrapper = mount(CacheableImage, { props: { src: 'a.jpg', mode: 'background' } });
 
     expect(wrapper.find('img').exists()).toBe(false);
-    expect(wrapper.find('.cacheable-image-bg').element.style.backgroundImage).toBe('url("a.jpg")');
+    expect(wrapper.find<HTMLElement>('.cacheable-image-bg').element.style.backgroundImage).toBe('url("a.jpg")');
   });
 
   test('falls back to the placeholder when src is empty', () => {

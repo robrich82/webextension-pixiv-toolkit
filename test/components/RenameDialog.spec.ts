@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { ref } from 'vue';
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
@@ -78,7 +79,7 @@ describe('RenameDialog', () => {
   });
 
   describe('quick picks, on a real mount (#344)', () => {
-    let wrapper;
+    let wrapper: VueWrapper<any>;
 
     // The dialog renders its content only once open, teleported into the document.
     async function openDialog() {
@@ -86,20 +87,22 @@ describe('RenameDialog', () => {
       wrapper.vm.showDialog = true;
       await flushPromises();
 
-      return document.body.querySelector('.v-overlay input');
+      return document.body.querySelector<HTMLInputElement>('.v-overlay input')!;
     }
 
-    function placeCursor(input, pos) {
+    function placeCursor(input: HTMLInputElement, pos: number) {
       input.setSelectionRange(pos, pos);
       input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
     }
 
-    function pickButton(title) {
-      return [...document.body.querySelectorAll('.v-overlay button')].find(b => b.textContent.trim() === title);
+    function pickButton(title: string) {
+      return [...document.body.querySelectorAll<HTMLElement>('.v-overlay button')].find(
+        b => b.textContent.trim() === title
+      )!;
     }
 
     // setInputCursor moves the cursor in a timeout.
-    async function pick(title) {
+    async function pick(title: string) {
       pickButton(title).click();
       await new Promise(resolve => setTimeout(resolve));
       await flushPromises();
@@ -130,7 +133,7 @@ describe('RenameDialog', () => {
       placeCursor(input, 3);
 
       // The click lands on Vuetify's wrapper, which has no selectionStart.
-      document.body.querySelector('.v-overlay .v-field').click();
+      document.body.querySelector<HTMLElement>('.v-overlay .v-field')!.click();
       await pick('Id');
 
       expect(input.value).toBe('foo{id}_bar');
@@ -138,13 +141,13 @@ describe('RenameDialog', () => {
   });
 
   describe('in the settings that open it', () => {
-    let wrapper;
+    let wrapper: VueWrapper<any>;
 
     afterEach(() => {
       wrapper.unmount();
     });
 
-    const lastPick = () => [...document.body.querySelectorAll('.v-overlay button')].at(-1).textContent.trim();
+    const lastPick = () => [...document.body.querySelectorAll('.v-overlay button')].at(-1)!.textContent.trim();
 
     test.each([
       ['illustRenameRule', IllustrationOptions, 0, '_day'],
@@ -161,7 +164,7 @@ describe('RenameDialog', () => {
       const locale = ref('en');
       wrapper = mountOption(Component, {
         browserItems: { [key]: 'old' },
-        mocks: { $t: message => `${locale.value}:${message}` },
+        mocks: { $t: (message: string) => `${locale.value}:${message}` },
         attachTo: document.body
       });
       await wrapper.findAll('.v-list-item')[index].trigger('click');
@@ -169,7 +172,7 @@ describe('RenameDialog', () => {
 
       expect(lastPick()).toBe(`en:${last}.message`);
 
-      const input = document.body.querySelector('.v-overlay input');
+      const input = document.body.querySelector<HTMLInputElement>('.v-overlay input')!;
       input.value = 'new';
       input.dispatchEvent(new Event('input'));
       input.dispatchEvent(new FocusEvent('blur'));

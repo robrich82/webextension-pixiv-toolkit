@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+import type { Mock } from 'vite-plus/test';
 import browser from '../doubles/browser';
 import Detector from '@/content_scripts/modules/Detector';
 import Application from '@/content_scripts/Application';
@@ -9,7 +10,7 @@ const articleUrl = 'https://www.fanbox.cc/@sketchbook/posts/60000001';
 const restrictedUrl = 'https://www.fanbox.cc/@sketchbook/posts/60000003';
 const creatorUrl = 'https://www.fanbox.cc/@sketchbook';
 
-const clone = fixture => JSON.parse(JSON.stringify(fixture));
+const clone = <T>(fixture: T): T => JSON.parse(JSON.stringify(fixture));
 
 /**
  * Drives the real path from a url change to the panel: PageFilter, the fanbox
@@ -17,23 +18,23 @@ const clone = fixture => JSON.parse(JSON.stringify(fixture));
  * worker's `fanbox:postInfo` answer is canned.
  */
 describe('Application on a fanbox post', () => {
-  let application;
-  let consoleError;
-  let consoleWarn;
-  let slowPosts;
+  let application: Application;
+  let consoleError: Mock<typeof console.error>;
+  let consoleWarn: Mock<typeof console.warn>;
+  let slowPosts: Map<string, (reply: () => void) => void>;
 
-  const postInfoReplies = { 60000001: article, 60000003: restrictedPost };
+  const postInfoReplies: Record<string, object> = { 60000001: article, 60000003: restrictedPost };
 
-  const visit = async url => {
+  const visit = async (url: string) => {
     await application.urlchangeHandler(url, null);
     await flushPromises();
   };
 
   // Starts a visit whose post.info reply waits until the returned function
   // releases it.
-  const visitSlowly = url => {
-    const postId = url.split('/').pop();
-    let release;
+  const visitSlowly = (url: string) => {
+    const postId = url.split('/').pop()!;
+    let release: () => void;
 
     slowPosts.set(postId, reply => {
       release = reply;
@@ -51,7 +52,8 @@ describe('Application on a fanbox post', () => {
 
   const buttons = () =>
     [...document.querySelectorAll('#__ptk-app .ptk__action__wrapper__body > a')].map(a => a.textContent.trim());
-  const sent = action => browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === action);
+  const sent = (action: string) =>
+    browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === action);
 
   beforeEach(async () => {
     slowPosts = new Map();
@@ -61,7 +63,7 @@ describe('Application on a fanbox post', () => {
         const reply = () => sendResponse(clone(postInfoReplies[message.args.postId]));
 
         if (slowPosts.has(message.args.postId)) {
-          slowPosts.get(message.args.postId)(reply);
+          slowPosts.get(message.args.postId)!(reply);
           return true;
         }
 

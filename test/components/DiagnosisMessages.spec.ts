@@ -1,12 +1,13 @@
 import '../helpers/fakeIndexedDb';
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import browser from '../doubles/browser';
 import { shallowMountOption } from '../helpers/mountOptionComponent';
 import DiagnosisMessages from '@/options_page/components/DiagnosisMessages.vue';
 import Db from '@/modules/Db/Db';
 import TrackedErrorRepo from '@/modules/Db/Repository/TrackedErrorRepo';
 
-const textareas = wrapper => wrapper.findAll('textarea').map(t => t.element.value);
+const textareas = (wrapper: VueWrapper) => wrapper.findAll('textarea').map(t => t.element.value);
 
 beforeEach(() => {
   Db.instance = undefined;

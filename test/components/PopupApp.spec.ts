@@ -1,4 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import browser from '../doubles/browser';
 import { mountOption } from '../helpers/mountOptionComponent';
 import PopupApp from '@/popup_page/App.vue';
@@ -7,7 +8,7 @@ import manifest from '@/statics/manifest.json';
 const FORK = 'https://github.com/robrich82/webextension-pixiv-toolkit';
 
 describe('popup App', () => {
-  let wrapper;
+  let wrapper: VueWrapper;
 
   beforeEach(async () => {
     // The popup asks for the active tab on mount; a non-pixiv one keeps it from connecting.
@@ -16,9 +17,9 @@ describe('popup App', () => {
     await flushPromises();
   });
 
-  const click = async label => {
+  const click = async (label: string) => {
     const link = wrapper.findAll('a').find(a => a.text().includes(label));
-    await link.trigger('click');
+    await link!.trigger('click');
   };
 
   test('"Star it" opens this fork on GitHub', async () => {
@@ -74,15 +75,20 @@ describe('popup App', () => {
       currentWindow: true,
       url: 'https://www.pixiv.net/artworks/1'
     });
-    let answer;
-    const port = { onMessage: { addListener: listener => (answer = listener) }, postMessage: vi.fn() };
-    browser.tabs.connect = vi.fn(() => port);
+    let answer!: (message: object) => void;
+    const port = {
+      onMessage: { addListener: (listener: typeof answer) => (answer = listener) },
+      postMessage: vi.fn()
+    };
+    // The fake has no tabs.connect.
+    const tabs: typeof browser.tabs & { connect?: () => typeof port } = browser.tabs;
+    tabs.connect = vi.fn(() => port);
 
     try {
       const mounted = mountOption(PopupApp, { browserItems: {} });
       await flushPromises();
 
-      expect(browser.tabs.connect).toHaveBeenCalledWith(tab.id, { name: 'popup' });
+      expect(tabs.connect).toHaveBeenCalledWith(tab.id, { name: 'popup' });
       expect(port.postMessage).toHaveBeenCalledWith({ type: 'fetch-info' });
       expect(mounted.find('.work-info').exists()).toBe(false);
 
@@ -91,14 +97,14 @@ describe('popup App', () => {
 
       expect(mounted.findAll('.work-info__proerty-value').map(value => value.text())).toEqual(['1', 'Title', '0']);
     } finally {
-      delete browser.tabs.connect;
+      delete tabs.connect;
     }
   });
 
   describe('site access notice', () => {
-    const notice = mounted => mounted.find('.host-permissions-notice');
+    const notice = (mounted: VueWrapper) => mounted.find('.host-permissions-notice');
 
-    const mountWithOrigins = async origins => {
+    const mountWithOrigins = async (origins: string[]) => {
       browser._fake.setManifest(manifest);
       browser._fake.state.grantedPermissions.origins = origins;
       const mounted = mountOption(PopupApp, { browserItems: {} });

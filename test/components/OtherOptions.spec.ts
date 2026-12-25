@@ -13,9 +13,9 @@ describe('OtherOptions', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
-    delete URL.createObjectURL;
-    delete URL.revokeObjectURL;
-    delete window.alert;
+    delete (URL as Partial<typeof URL>).createObjectURL;
+    delete (URL as Partial<typeof URL>).revokeObjectURL;
+    delete (window as Partial<Window>).alert;
     global.FileReader = originalFileReader;
     Object.assign(defaultSettings, defaultSettingsSnapshot);
   });
@@ -38,7 +38,7 @@ describe('OtherOptions', () => {
   });
 
   test('viewDiagnosis() routes to the diagnosis messages page', () => {
-    const push = vi.fn().mockResolvedValue();
+    const push = vi.fn().mockResolvedValue(undefined);
     const wrapper = shallowMountOption(OtherOptions, {
       mocks: { $router: { push } }
     });
@@ -80,9 +80,9 @@ describe('OtherOptions', () => {
   test('exportSettings() writes the current settings as they are', () => {
     URL.createObjectURL = vi.fn();
     URL.revokeObjectURL = vi.fn();
-    const captured = [];
+    const captured: unknown[] = [];
     vi.spyOn(global, 'Blob').mockImplementation(function (parts) {
-      captured.push(JSON.parse(parts[0]));
+      captured.push(JSON.parse(parts![0] as string));
     });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
@@ -103,11 +103,13 @@ describe('OtherOptions', () => {
     // Opens the file picker and feeds `contents` through the change and load
     // listeners. jsdom logs a "Not implemented: navigation" console.error for
     // the window.location.reload() a successful import ends in; expected noise.
-    async function importFile(contents) {
-      let loadListener;
+    async function importFile(contents: string) {
+      let loadListener: () => void;
 
       global.FileReader = class {
-        addEventListener(event, listener) {
+        result?: string;
+
+        addEventListener(event: string, listener: () => void) {
           if (event === 'load') {
             loadListener = listener;
           }
@@ -117,12 +119,12 @@ describe('OtherOptions', () => {
           this.result = contents;
           loadListener();
         }
-      };
+      } as unknown as typeof FileReader;
 
-      let changeListener;
+      let changeListener!: (event: { target: { files: string[] } }) => void;
       vi.spyOn(HTMLInputElement.prototype, 'addEventListener').mockImplementation(function (event, listener) {
         if (event === 'change') {
-          changeListener = listener;
+          changeListener = listener as unknown as typeof changeListener;
         }
       });
       vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
@@ -277,7 +279,7 @@ describe('OtherOptions', () => {
 
       expect(browser.storage.local.items).toEqual({ language: 'en' });
       expect(window.alert).toHaveBeenCalledTimes(1);
-      expect(window.alert.mock.calls[0][0]).toMatch(/^Settings could not be imported: \S/);
+      expect(vi.mocked(window.alert).mock.calls[0][0]).toMatch(/^Settings could not be imported: \S/);
       expect(console.error).toHaveBeenCalledWith(expect.any(SyntaxError));
     });
 

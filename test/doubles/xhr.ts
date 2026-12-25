@@ -1,4 +1,4 @@
-type FakeXhrResponse = string | { networkError: true } | { networkError?: false; status: number; body: string };
+export type FakeXhrResponse = string | { networkError: true } | { networkError?: false; status: number; body: string };
 
 /**
  * Fake `window.XMLHttpRequest`: answers each request with `respond(url)` on a

@@ -15,9 +15,9 @@ const SRC = path.resolve(__dirname, '../../src');
 
 // src/statics holds files copied into the build as they are, not templates.
 const sources = fs
-  .readdirSync(SRC, { recursive: true })
+  .readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`))
-  .map(file => [file, fs.readFileSync(path.join(SRC, file), 'utf8')]);
+  .map(file => [file, fs.readFileSync(path.join(SRC, file), 'utf8')] as const);
 // Only templates name icons: no render function or script in src draws a <v-icon>.
 const templates = sources.filter(([file]) => file.endsWith('.vue'));
 
@@ -28,10 +28,10 @@ const INTERPOLATION = 5;
 const ATTRIBUTE = 6;
 const DIRECTIVE = 7;
 
-const isVuetify = tag => /^(v-[a-z-]+|V[A-Z]\w*)$/.test(tag);
+const isVuetify = (tag: string) => /^(v-[a-z-]+|V[A-Z]\w*)$/.test(tag);
 // `icon`, `prepend-icon`, `appendIcon`, ..., but not `data-icon` or `aria-icon`.
-const isIconProp = name => /^(?!data-|aria-)(\w+-)*icon$/i.test(name.replace(/\B([A-Z])/g, '-$1'));
-const stringLiterals = expression => [...expression.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)].map(m => m[2]);
+const isIconProp = (name: string) => /^(?!data-|aria-)(\w+-)*icon$/i.test(name.replace(/\B([A-Z])/g, '-$1'));
+const stringLiterals = (expression: string) => [...expression.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)].map(m => m[2]);
 
 /**
  * Every icon name a template gives literally: a `<v-icon>` body (`$openInNew`, `{{ on ? '$eye' : '$eyeOff' }}`)
@@ -39,9 +39,10 @@ const stringLiterals = expression => [...expression.matchAll(/(['"`])((?:\\.|(?!
  * came from and the names in it. A bound expression with no string literal (`:icon="item.icon"`) yields
  * no entry: dynamic names aren't checked.
  */
-function iconUses(src) {
-  const uses = [];
-  const visit = node => {
+function iconUses(src: string) {
+  const uses: { text: string; names: string[] }[] = [];
+  // Any node, as `type` is compared with the numbers above, which don't narrow the compiler's enum.
+  const visit = (node: any) => {
     if (node.type !== ELEMENT) return;
     if (isVuetify(node.tag)) {
       for (const prop of node.props) {
@@ -65,7 +66,7 @@ function iconUses(src) {
     }
     node.children.forEach(visit);
   };
-  parse(src).descriptor.template?.ast.children.forEach(visit);
+  parse(src).descriptor.template?.ast!.children.forEach(visit);
   return uses;
 }
 
@@ -104,7 +105,9 @@ test('every icon name in src is a $alias', () => {
 // Vuetify's own components draw these aliases, wherever no template names them.
 test('every alias is an SVG path', () => {
   expect(
-    Object.entries(vuetify.icons.aliases).filter(([, icon]) => !Array.isArray(icon) && !icon.startsWith('svg:M'))
+    Object.entries(vuetify.icons.aliases).filter(
+      ([, icon]) => !Array.isArray(icon) && !(icon as string).startsWith('svg:M')
+    )
   ).toEqual([]);
 });
 

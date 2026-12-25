@@ -1,6 +1,7 @@
 import browser from '../doubles/browser';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import PixivComicOptions from '@/options_page/components/options/PixivComicOptions.vue';
+import type { RenameMeta } from '@/options_page/components/options/renameMeta';
 import RenameDialog from '@/options_page/components/options/RenameDialog.vue';
 
 const browserItems = {
@@ -32,9 +33,9 @@ describe('PixivComicOptions', () => {
   test('builds the rename quick-pick metas, with the image dialog adding a page-number holder', () => {
     const wrapper = shallowMountOption(PixivComicOptions, { browserItems });
 
-    const holders = wrapper.vm.renameMetas.map(meta => meta.holder);
+    const holders = wrapper.vm.renameMetas.map((meta: RenameMeta) => meta.holder);
     expect(holders).toEqual(['{id}', '{title}', '{subTitle}', '{numberingTitle}', '{workId}', '{workTitle}']);
-    expect(wrapper.vm.renameImageMetas.map(meta => meta.holder)).toEqual([...holders, '{pageNum}']);
+    expect(wrapper.vm.renameImageMetas.map((meta: RenameMeta) => meta.holder)).toEqual([...holders, '{pageNum}']);
   });
 
   // Each list item opens the rename dialog at the same position in the

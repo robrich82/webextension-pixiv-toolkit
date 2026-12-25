@@ -14,24 +14,24 @@ import { createAppVuetify } from '@/options_page/vuetify';
 
 const SRC = path.resolve(__dirname, '../../src');
 
-const kebabCase = pascal => pascal.replace(/\B([A-Z])/g, '-$1').toLowerCase();
+const kebabCase = (pascal: string) => pascal.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 
 // src/statics holds files copied into the build as they are (manifest, locales, lib/global.js), not templates.
 const files = fs
-  .readdirSync(SRC, { recursive: true })
+  .readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .filter(file => /\.(vue|[cm]?[jt]s)$/.test(file) && !file.startsWith(`statics${path.sep}`));
 const sources = files.map(file => fs.readFileSync(path.join(SRC, file), 'utf8'));
 
 // In markup, text can run straight into a tag (`Save<VIcon>`).
-const tagsInMarkup = src => [...src.matchAll(/<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1]));
+const tagsInMarkup = (src: string) => [...src.matchAll(/<(v-[a-z-]+|V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1]));
 
 // In code, a PascalCase `<V…` can be a TypeScript type argument (`Array<VNode>`), whose `<`
 // follows an identifier or a closing bracket.
-const tagsInCode = src =>
+const tagsInCode = (src: string) =>
   [...src.matchAll(/<(v-[a-z-]+)|(?<![\w$.)\]])<(V[A-Z][A-Za-z]*)/g)].map(m => kebabCase(m[1] ?? m[2]));
 
 /** The tags in `src`, split by Vue's own SFC parser when `file` is a component. */
-function tagsIn(file, src) {
+function tagsIn(file: string, src: string) {
   if (!file.endsWith('.vue')) return tagsInCode(src);
   const { descriptor } = parse(src, { filename: file });
   return [

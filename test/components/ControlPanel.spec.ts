@@ -103,7 +103,7 @@ describe('ControlPanel', () => {
   });
 
   test('follows the page theme', async () => {
-    const switchTheme = async theme => {
+    const switchTheme = async (theme: string) => {
       window.localStorage.setItem('theme', theme);
       window.dispatchEvent(new Event('storage'));
       await wrapper.vm.$nextTick();

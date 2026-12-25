@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import type { VueWrapper } from '@vue/test-utils';
 import { mountOption, shallowMountOption } from '../helpers/mountOptionComponent';
 import ChangeLogs from '@/options_page/components/ChangeLogs.vue';
 import NewSettings from '@/options_page/components/NewSettings.vue';
@@ -8,7 +9,7 @@ import Sponsors from '@/options_page/components/Sponsors.vue';
 import ThirdParty from '@/options_page/components/ThirdParty.vue';
 
 // These pages only arrange other components; the specs pin which ones.
-const missing = (wrapper, names) => names.filter(name => !wrapper.find(`${name}-stub`).exists());
+const missing = (wrapper: VueWrapper, names: string[]) => names.filter(name => !wrapper.find(`${name}-stub`).exists());
 
 describe('layout pages', () => {
   test('Options shows every settings section except the disabled search one', () => {
@@ -78,7 +79,7 @@ describe('ThirdParty', () => {
   });
 
   test("shows each npm package's installed version", () => {
-    const installed = name =>
+    const installed = (name: string) =>
       JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../node_modules', name, 'package.json'), 'utf8')).version;
     const versions = Object.fromEntries(
       mountOption(ThirdParty)
