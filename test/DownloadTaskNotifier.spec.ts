@@ -8,6 +8,15 @@ import DownloadManager from '@/options_page/modules/DownloadManager';
 import DownloadTaskNotifier from '@/options_page/modules/DownloadTaskNotifier';
 import AbstractDownloadTask from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
 
+/** A task that only holds its state, which is all the notifier reads. */
+class IdleDownloadTask extends AbstractDownloadTask {
+  start() {}
+
+  pause() {}
+
+  stop() {}
+}
+
 let manager;
 let notifier;
 
@@ -15,7 +24,7 @@ let notifier;
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 const seedTask = (id, fields = {}) => {
-  const task = Object.assign(new AbstractDownloadTask(), { id, url: `https://example.com/${id}`, title: id }, fields);
+  const task = Object.assign(new IdleDownloadTask(), { id, url: `https://example.com/${id}`, title: id }, fields);
 
   manager.tasks.set(id, task);
 

@@ -60,15 +60,18 @@ const savedFilenames = () =>
 beforeEach(() => {
   settings();
   zipped = [];
-  globalThis.JSZip = class FakeJSZip {
-    file(name, blob) {
-      zipped.push({ name, blob });
-    }
+  vi.stubGlobal(
+    'JSZip',
+    class FakeJSZip {
+      file(name, blob) {
+        zipped.push({ name, blob });
+      }
 
-    generateAsync() {
-      return Promise.resolve(new Blob(['zip']));
+      generateAsync() {
+        return Promise.resolve(new Blob(['zip']));
+      }
     }
-  };
+  );
   vi.mocked(decrypteImage).mockReset();
   vi.mocked(decrypteImage).mockImplementation(
     async (page, blob) => new Blob([`decrypted ${await blob.text()}`], { type: 'image/png' })
@@ -78,7 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete window.$app;
-  delete globalThis.JSZip;
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

@@ -21,10 +21,10 @@ describe('createEventBus', () => {
     const bus = createEventBus();
     const listener = vi.fn();
 
-    bus.$on('custom', listener);
-    bus.$emit('custom', 'first', 'dropped');
+    bus.$on('pagechange', listener);
+    bus.$emit('pagechange', { url: 'u', type: 'illust' }, 'dropped');
 
-    expect(listener.mock.calls).toEqual([['first']]);
+    expect(listener.mock.calls).toEqual([[{ url: 'u', type: 'illust' }]]);
   });
 
   test('emitting a type with no listeners does nothing', () => {
@@ -35,9 +35,9 @@ describe('createEventBus', () => {
     const bus = createEventBus();
     const listener = vi.fn();
 
-    bus.$on('custom', listener);
-    bus.$on('custom', listener);
-    bus.$emit('custom');
+    bus.$on('pagerestricted', listener);
+    bus.$on('pagerestricted', listener);
+    bus.$emit('pagerestricted');
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
@@ -46,11 +46,11 @@ describe('createEventBus', () => {
     const bus = createEventBus();
     const later = vi.fn();
 
-    bus.$on('custom', () => bus.$on('custom', later));
-    bus.$emit('custom');
+    bus.$on('pagerestricted', () => bus.$on('pagerestricted', later));
+    bus.$emit('pagerestricted');
     expect(later).not.toHaveBeenCalled();
 
-    bus.$emit('custom');
+    bus.$emit('pagerestricted');
     expect(later).toHaveBeenCalledOnce();
   });
 });

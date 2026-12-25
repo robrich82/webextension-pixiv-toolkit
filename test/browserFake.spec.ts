@@ -403,7 +403,7 @@ describe('cookies', () => {
 });
 
 describe('declarativeNetRequest session rules', () => {
-  const rule = (id, value) => ({ id, action: { type: 'block' }, value });
+  const rule = (id, urlFilter) => ({ id, action: { type: 'block' }, condition: { urlFilter } });
 
   test('removes before it adds, so a rule can be replaced by id in one call', async () => {
     await browser.declarativeNetRequest.updateSessionRules({ addRules: [rule(1, 'old'), rule(2, 'kept')] });

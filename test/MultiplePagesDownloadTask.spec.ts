@@ -65,18 +65,21 @@ let saves;
 
 beforeEach(() => {
   saves = answerSaves().saves;
-  globalThis.JSZip = class FakeJSZip {
-    file = vi.fn();
+  vi.stubGlobal(
+    'JSZip',
+    class FakeJSZip {
+      file = vi.fn();
 
-    generateAsync() {
-      return Promise.resolve(new Blob(['zip contents']));
+      generateAsync() {
+        return Promise.resolve(new Blob(['zip contents']));
+      }
     }
-  };
+  );
 });
 
 afterEach(() => {
   delete window.$app;
-  delete globalThis.JSZip;
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

@@ -46,7 +46,7 @@ beforeEach(async () => {
   HistoryRepo.instance = undefined;
 
   // downloads.html loads JSZip as a global; tasks construct one up front.
-  globalThis.JSZip = class FakeJSZip {};
+  vi.stubGlobal('JSZip', class FakeJSZip {});
 
   fakeDownloadFileBackground();
   await browser.storage.local.set({
@@ -71,7 +71,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   delete window.$app;
-  delete globalThis.JSZip;
+  vi.unstubAllGlobals();
   await Db.getDb().database.delete();
 });
 

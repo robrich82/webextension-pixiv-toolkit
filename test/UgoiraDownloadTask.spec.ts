@@ -94,7 +94,7 @@ beforeEach(() => {
       enableDownloadMetadata: false
     }
   };
-  globalThis.JSZip = RealJSZip;
+  vi.stubGlobal('JSZip', RealJSZip);
   // Module mocks keep their calls across tests; vi.restoreAllMocks() restores only spies.
   for (const encode of [encodeVideo, encodeGif, encodeApng]) {
     encode.mockReset();
@@ -121,7 +121,6 @@ beforeEach(() => {
 
 afterEach(() => {
   delete window.$app;
-  delete globalThis.JSZip;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -765,7 +764,7 @@ describe('WEBM through WebCodecs', () => {
 
   beforeEach(() => {
     encodeVideo.mockResolvedValue({
-      data: new Uint8Array([4, 5, 6]),
+      data: new Uint8Array([4, 5, 6]).buffer,
       mimeType: 'video/webm',
       extension: 'webm',
       codec: 'vp9'
@@ -792,7 +791,12 @@ describe('WEBM through WebCodecs', () => {
   });
 
   test('encodes MP4 through the same encoder', async () => {
-    encodeVideo.mockResolvedValue({ data: new Uint8Array([7]), mimeType: 'video/mp4', extension: 'mp4', codec: 'avc' });
+    encodeVideo.mockResolvedValue({
+      data: new Uint8Array([7]).buffer,
+      mimeType: 'video/mp4',
+      extension: 'mp4',
+      codec: 'avc'
+    });
     const task = createTask({ id: '194', taskId: 'pixiv:194:mp4', convertType: 'mp4' });
 
     task.start();
@@ -829,7 +833,7 @@ describe('WEBM through WebCodecs', () => {
       encodeVideo.mockImplementation(async ({ onCodec, onProgress }) => {
         onCodec({ codec: 'vp9', fallback });
         onProgress(0.5);
-        return { data: new Uint8Array([1]), mimeType: 'video/webm', extension: 'webm', codec: 'vp9' };
+        return { data: new Uint8Array([1]).buffer, mimeType: 'video/webm', extension: 'webm', codec: 'vp9' };
       });
       expect(task.toJson().fallbackCodec).toBeNull();
 
@@ -874,7 +878,7 @@ describe('WEBM through WebCodecs', () => {
     encodeVideo.mockImplementation(async ({ onProgress }) => {
       onProgress(0.5);
       onProgress(1);
-      return { data: new Uint8Array([1]), mimeType: 'video/webm', extension: 'webm', codec: 'vp9' };
+      return { data: new Uint8Array([1]).buffer, mimeType: 'video/webm', extension: 'webm', codec: 'vp9' };
     });
 
     task.start();

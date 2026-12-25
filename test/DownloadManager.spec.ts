@@ -55,13 +55,16 @@ beforeEach(() => {
       combinWRRuleAndIRRuleWhenDontCreateWorkFolder: 0
     }
   };
-  globalThis.JSZip = class FakeJSZip {
-    file() {}
+  vi.stubGlobal(
+    'JSZip',
+    class FakeJSZip {
+      file() {}
 
-    generateAsync() {
-      return Promise.resolve(new Blob(['zip']));
+      generateAsync() {
+        return Promise.resolve(new Blob(['zip']));
+      }
     }
-  };
+  );
 
   background = fakeDownloadFileBackground();
   DownloadManager.defaultInstance = undefined;
@@ -70,7 +73,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete window.$app;
-  delete globalThis.JSZip;
+  vi.unstubAllGlobals();
 });
 
 const FAILURE = -1;

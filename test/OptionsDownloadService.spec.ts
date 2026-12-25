@@ -72,13 +72,16 @@ beforeEach(async () => {
   Db.instance = undefined;
   HistoryRepo.instance = undefined;
 
-  globalThis.JSZip = class FakeJSZip {
-    file() {}
+  vi.stubGlobal(
+    'JSZip',
+    class FakeJSZip {
+      file() {}
 
-    generateAsync() {
-      return Promise.resolve(new Blob(['zip']));
+      generateAsync() {
+        return Promise.resolve(new Blob(['zip']));
+      }
     }
-  };
+  );
 
   background = fakeDownloadFileBackground();
   await browser.storage.local.set(structuredClone(defaultSettings));
@@ -91,7 +94,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   delete window.$app;
-  delete globalThis.JSZip;
+  vi.unstubAllGlobals();
   await Db.getDb().database.delete();
 });
 
