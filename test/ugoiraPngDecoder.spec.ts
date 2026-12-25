@@ -551,45 +551,45 @@ describe('decodePng refuses', () => {
     return bytes;
   };
 
-  test.each([
+  test.each<[string, (bytes: Bytes) => void, string]>([
     [
       'not a PNG',
-      (bytes: Bytes) => {
+      bytes => {
         bytes[1] = 0;
       },
       'Not a PNG'
     ],
     [
       'a depth the colour type does not allow',
-      (bytes: Bytes) => {
+      bytes => {
         bytes[24] = 4;
       },
       'depth 4, colour type 2'
     ],
     [
       'a compression method',
-      (bytes: Bytes) => {
+      bytes => {
         bytes[26] = 1;
       },
       'compression 1'
     ],
     [
       'a filter method',
-      (bytes: Bytes) => {
+      bytes => {
         bytes[27] = 1;
       },
       'filter 1'
     ],
     [
       'an unknown interlace',
-      (bytes: Bytes) => {
+      bytes => {
         bytes[28] = 2;
       },
       'interlace 2'
     ],
     [
       'a zero width',
-      (bytes: Bytes) => {
+      bytes => {
         bytes.fill(0, 16, 20);
       },
       '0x9'

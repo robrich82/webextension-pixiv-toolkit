@@ -7,7 +7,7 @@ import { joinGif } from '@/options_page/modules/UgoiraEncoders/gifFrame';
 import type { GifJob, GifResult } from '@/options_page/modules/UgoiraEncoders/types';
 import { probeGif } from './helpers/probeGif.mjs';
 
-/** What the worker sets on `self`, and posts through it. */
+/** What the worker sets on `self`, and posts through it. Errors are posted too; only results are read back. */
 interface FakeScope {
   postMessage: Mock<(answer: { index: number; result: GifResult }, transfer: ArrayBuffer[]) => void>;
   onmessage: (event: { data: GifJob | null }) => Promise<void>;
@@ -46,7 +46,7 @@ beforeEach(async () => {
   FakeCanvas.log = [];
   FakeCanvas.pixels = new Uint8ClampedArray([200, 100, 50, 255, 200, 100, 50, 255]);
   bitmap = { name: 'bitmap', width: 2, height: 1, close: vi.fn() };
-  worker = { postMessage: vi.fn() } as unknown as FakeScope;
+  worker = { postMessage: vi.fn() } as FakeScope;
   vi.stubGlobal('self', worker);
   vi.stubGlobal('OffscreenCanvas', FakeCanvas);
   vi.stubGlobal(

@@ -8,6 +8,7 @@
 import './helpers/fakeIndexedDb';
 import browser from './doubles/browser';
 import { fakeDownloadFileBackground } from './helpers/downloadFileBackground';
+import type { DownloadFileBackground } from './helpers/downloadFileBackground';
 import defaultSettings from '@/config/default';
 import Application from '@/options_page/DownloadsApplication';
 import DownloadsBootstrap from '@/options_page/DownloadsBootstrap';
@@ -28,7 +29,7 @@ import BackgroundApplication from '@/background/Application';
 import HistoryService from '@/background/services/HistoryService';
 
 let app: Application;
-let background: ReturnType<typeof fakeDownloadFileBackground>;
+let background: DownloadFileBackground;
 
 const send = (action: string, args?: object) => browser.runtime.sendMessage({ to: 'op', action, args });
 

@@ -7,10 +7,11 @@
 import RealJSZip from 'jszip/dist/jszip.min.js';
 import browser from './doubles/browser';
 import { fakeDownloadFileBackground } from './helpers/downloadFileBackground';
+import type { DownloadFileBackground } from './helpers/downloadFileBackground';
 import UgoiraDownloadTask, { ZipRepo } from '@/options_page/modules/DownloadTasks/Pixiv/UgoiraDownloadTask';
 import type { UgoiraDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/Pixiv/UgoiraDownloadTask';
 import DownloadManager from '@/options_page/modules/DownloadManager';
-import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { IllustContext } from '@/modules/Parser/Pixiv/IllustParser';
 import { encodeVideo } from '@/options_page/modules/UgoiraEncoders/video';
 import { encodeGif } from '@/options_page/modules/UgoiraEncoders/gif';
 import { encodeApng } from '@/options_page/modules/UgoiraEncoders/apng';
@@ -39,7 +40,7 @@ const frames = [
 // The tasks encode an APNG unless a test says otherwise.
 const APNG = { data: new Uint8Array([1, 2, 3]), mimeType: 'image/apng', extension: 'apng' };
 
-let background: ReturnType<typeof fakeDownloadFileBackground>;
+let background: DownloadFileBackground;
 let saved: { url: string; filename: string; blob: Blob }[];
 let nextId = 1000;
 
@@ -70,7 +71,7 @@ const createTask = ({
       illustOriginalSrc: resourceUrl(id),
       illustMimeType: 'image/jpeg',
       illustFrames: frames
-    } as UgoiraDownloadTaskOptions['context'],
+    } as IllustContext,
     ...options
   });
 
@@ -98,7 +99,7 @@ beforeEach(() => {
       downloadTasksWhenDownloadingImages: 1,
       downloadRelativeLocation: 'ugoira',
       enableDownloadMetadata: false
-    } as StoredSettings
+    }
   };
   vi.stubGlobal('JSZip', RealJSZip);
   // Module mocks keep their calls across tests; vi.restoreAllMocks() restores only spies.

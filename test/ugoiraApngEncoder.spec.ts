@@ -93,7 +93,7 @@ describe('apngDelay', () => {
     ['longer still in tenths', 700000, [7000, 10]],
     ['beyond 65535s at the cap', 1e9, [65535, 1]]
   ])('gives %s', (_, delay, expected) => {
-    expect(apngDelay(delay!)).toEqual(expected);
+    expect(apngDelay(delay as number)).toEqual(expected);
   });
 });
 

@@ -411,7 +411,7 @@ describe('encodeVideo', () => {
   it('an abort while finalizing still rejects, once the file is finished', async () => {
     const controller = new AbortController();
     const reason = new Error('stopped');
-    let finish: (() => void) | undefined;
+    let finish!: () => void;
     fakes.hooks.output = made => {
       made.finalize.mockImplementationOnce(
         () =>
@@ -429,7 +429,7 @@ describe('encodeVideo', () => {
     await vi.waitFor(() => expect(finish).toBeDefined());
 
     controller.abort(reason);
-    finish!();
+    finish();
 
     await expect(encoding).rejects.toBe(reason);
     // The listener's cancel only: a finished output isn't cancelled again.

@@ -23,9 +23,9 @@
 import browser from './doubles/browser';
 import { answerSaves } from './helpers/downloadFileBackground';
 import MultipleDownloadTask from '../src/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
+import type { PageArgs } from '../src/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
 import type { StoredSettings } from '@/modules/GlobalSettings';
-
-type ItemFinishData = Parameters<MultipleDownloadTask['onItemFinish']>[0];
+import type { ItemFinishData } from '@/modules/Net/Downloader';
 
 const buildContext = () => ({
   id: '12148167',
@@ -34,12 +34,10 @@ const buildContext = () => ({
 });
 
 /** Ends a page as the Downloader does, with only what the task reads. */
-const finishItem = (
-  task: MultipleDownloadTask,
-  item: Pick<ItemFinishData, 'blob' | 'mimeType'> & { args: { index: number } }
-) => task.onItemFinish(item as ItemFinishData);
+const finishItem = (task: MultipleDownloadTask, item: Pick<ItemFinishData, 'blob' | 'mimeType'> & { args: PageArgs }) =>
+  task.onItemFinish(item as ItemFinishData);
 
-const buildTask = (pages: string[], settingsOverrides: Partial<StoredSettings> = {}) => {
+const buildTask = (pages: string[], settingsOverrides: StoredSettings = {}) => {
   window.$app = {
     settings: Object.assign(
       {

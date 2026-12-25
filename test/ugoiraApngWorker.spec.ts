@@ -10,7 +10,7 @@ import { pngChunk, probeApng } from './helpers/probeApng.mjs';
 
 type Bitmap = ReturnType<typeof bitmap>;
 
-/** What the worker sets on `self`, and posts through it. */
+/** What the worker sets on `self`, and posts through it. Errors are posted too; only results are read back. */
 interface FakeScope {
   postMessage: Mock<(answer: { index: number; result: ApngResult }, transfer: ArrayBuffer[]) => void>;
   onmessage: (event: { data: (Omit<ApngJob, 'exact'> & { exact?: boolean }) | null }) => Promise<void>;
@@ -58,7 +58,7 @@ let bitmaps: Map<Blob, Bitmap>;
 beforeEach(async () => {
   FakeCanvas.log = [];
   bitmaps = new Map();
-  worker = { postMessage: vi.fn() } as unknown as FakeScope;
+  worker = { postMessage: vi.fn() } as FakeScope;
   vi.stubGlobal('self', worker);
   vi.stubGlobal('OffscreenCanvas', FakeCanvas);
   vi.stubGlobal(

@@ -67,7 +67,7 @@ describe('gifDelay', () => {
     ['a negative delay at the fallback', -40, FALLBACK_DELAY],
     ['NaN at the fallback', NaN, FALLBACK_DELAY]
   ])('gives %s', (_, delay, expected) => {
-    expect(gifDelay(delay!)).toBe(expected);
+    expect(gifDelay(delay as number)).toBe(expected);
   });
 });
 

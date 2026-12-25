@@ -19,7 +19,7 @@ const usedKeys = new Map<string, Set<string>>();
 for (const file of files) {
   const source = fs.readFileSync(path.join(SRC, file), 'utf8');
   for (const [, key] of source.matchAll(/(?:\btl|\$t)\(\s*['"`](\w+)['"`]/g)) {
-    usedKeys.set(key, (usedKeys.get(key) || new Set<string>()).add(file));
+    usedKeys.set(key, (usedKeys.get(key) || new Set()).add(file));
   }
 }
 

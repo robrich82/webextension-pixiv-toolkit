@@ -5,6 +5,7 @@
  */
 import browser from './doubles/browser';
 import { fakeDownloadFileBackground } from './helpers/downloadFileBackground';
+import type { DownloadFileBackground } from './helpers/downloadFileBackground';
 import { decrypteImage } from '@/modules/Parser/PixivComic/ImageDecrypte';
 import EpisodeDownloadTask from '@/options_page/modules/DownloadTasks/PixivComic/EpisodeDownloadTask';
 import type { MultipleDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
@@ -15,7 +16,7 @@ vi.mock('@/modules/Parser/PixivComic/ImageDecrypte', () => ({
   decrypteImage: vi.fn()
 }));
 
-let background: ReturnType<typeof fakeDownloadFileBackground>;
+let background: DownloadFileBackground;
 let zipped: { name: string; blob: Blob }[];
 
 const pageUrl = (p: number) => `https://comic.pixiv.net/images/episode/${p}.jpg`;
@@ -37,7 +38,7 @@ const createTask = ({
     ...options
   });
 
-const settings = (overrides: Partial<StoredSettings> = {}) => {
+const settings = (overrides: StoredSettings = {}) => {
   window.$app = {
     settings: {
       downloadSaveMode: 0,
@@ -45,7 +46,7 @@ const settings = (overrides: Partial<StoredSettings> = {}) => {
       downloadTasksWhenDownloadingImages: 1,
       downloadRelativeLocation: 'pixiv',
       ...overrides
-    } as StoredSettings
+    }
   };
 };
 

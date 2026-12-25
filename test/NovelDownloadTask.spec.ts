@@ -4,6 +4,7 @@
  */
 import browser from './doubles/browser';
 import NovelDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/NovelDownloadTask';
+import type { NovelResourceContext } from '@/modules/PageResource/Pixiv/NovelResource';
 import type { NovelDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/Pixiv/NovelDownloadTask';
 
 let saved: { url: string; filename: string; blob: Blob }[];
@@ -23,7 +24,7 @@ const createTask = (options: Partial<NovelDownloadTaskOptions> = {}) =>
       coverUrl: 'https://i.pximg.net/c/cover.jpg',
       description: 'About<br />it',
       sections: ['First<br />page ', 'Second page']
-    } as NovelDownloadTaskOptions['context'] & { url: string },
+    } as NovelResourceContext,
     ...options
   });
 

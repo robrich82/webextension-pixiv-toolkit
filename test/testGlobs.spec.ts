@@ -12,7 +12,7 @@ import { viteConfig } from '../scripts/build.mjs';
 import viteOptions from '../vite.config.mjs';
 
 /** The parts of the Vite config read here, which its own type leaves optional. */
-const config = viteOptions as unknown as {
+const config = viteOptions as {
   resolve: { extensions: string[] };
   test: {
     projects: { test: { name: string; include: string[]; exclude?: string[] } }[];

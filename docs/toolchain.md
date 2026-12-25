@@ -211,7 +211,8 @@ files): Node loads those, so they are `.mts` and do without the DOM's globals.
 
 `src/types` declares what the build or the pages provide without an import:
 the `define`s from `scripts/build.mjs`, the `lib/` globals, and `.vue`, stylesheet and `.png` modules.
-It also declares gifenc, which ships no types.
+It also declares gifenc, which ships no types. `test/types` does the same for
+packages only the specs import.
 `JSZip` is declared by hand: jszip's own types reference Node's, which would
 give every page `Buffer` and `process`; `src/types/noNodeGlobals.ts` fails
 the check if anything does.
