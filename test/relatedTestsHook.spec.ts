@@ -20,8 +20,8 @@ describe('relatedArgs', () => {
       [
         'src/modules/Util/index.js',
         'test/i18nKeys.spec.ts',
-        'test/components/vuetifyRegistration.spec.js',
-        'test/components/iconAliases.spec.js',
+        'test/components/vuetifyRegistration.spec.ts',
+        'test/components/iconAliases.spec.ts',
         'test/testGlobs.spec.ts'
       ]
     ],
@@ -31,8 +31,8 @@ describe('relatedArgs', () => {
       [
         'src/modules/Util/index.ts',
         'test/i18nKeys.spec.ts',
-        'test/components/vuetifyRegistration.spec.js',
-        'test/components/iconAliases.spec.js',
+        'test/components/vuetifyRegistration.spec.ts',
+        'test/components/iconAliases.spec.ts',
         'test/testGlobs.spec.ts'
       ]
     ],
@@ -42,8 +42,8 @@ describe('relatedArgs', () => {
       [
         'src/types/globals.d.ts',
         'test/i18nKeys.spec.ts',
-        'test/components/vuetifyRegistration.spec.js',
-        'test/components/iconAliases.spec.js',
+        'test/components/vuetifyRegistration.spec.ts',
+        'test/components/iconAliases.spec.ts',
         'test/testGlobs.spec.ts'
       ]
     ],
@@ -53,8 +53,8 @@ describe('relatedArgs', () => {
       [
         'src/popup_page/App.vue',
         'test/i18nKeys.spec.ts',
-        'test/components/vuetifyRegistration.spec.js',
-        'test/components/iconAliases.spec.js',
+        'test/components/vuetifyRegistration.spec.ts',
+        'test/components/iconAliases.spec.ts',
         'test/testGlobs.spec.ts'
       ]
     ],
@@ -69,7 +69,7 @@ describe('relatedArgs', () => {
       'src/statics/_locales/zh_CN/messages.json',
       ['src/statics/_locales/zh_CN/messages.json', 'test/i18nKeys.spec.ts']
     ],
-    ['a change history', 'src/statics/HISTORY_en-US', ['test/components/ChangeLog.spec.js']],
+    ['a change history', 'src/statics/HISTORY_en-US', ['test/components/ChangeLog.spec.ts']],
     ['a tsconfig project', 'tsconfig.test-worker.json', ['test/ciChanges.spec.ts']],
     [
       'the manifest',
@@ -80,7 +80,7 @@ describe('relatedArgs', () => {
       'package.json',
       'package.json',
       [
-        'test/components/ChangeLog.spec.js',
+        'test/components/ChangeLog.spec.ts',
         'test/engines.spec.ts',
         'test/manifest.spec.ts',
         'test/onlyPnpm.spec.ts',
@@ -231,7 +231,7 @@ describe.each([
   test('passes only the specs for a file Vitest cannot trace', () => {
     hook('src/statics/HISTORY_en-US');
 
-    expect(argv().slice(0, 2)).toEqual(['related', 'test/components/ChangeLog.spec.js']);
+    expect(argv().slice(0, 2)).toEqual(['related', 'test/components/ChangeLog.spec.ts']);
   });
 
   test('exits 2 with the output when a spec fails', () => {

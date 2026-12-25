@@ -11,7 +11,7 @@ const browserItems = {
 describe('NovelOptions', () => {
   // shallowMount stubs `v-list-item` and only renders its default slot, so it
   // can't see this component's `#title`/`#subtitle`/`#append` named slots
-  // (see DownloadSaveMode.spec.js for the same pattern).
+  // (see DownloadSaveMode.spec.ts for the same pattern).
   test('renders the title through the migrated named slots', () => {
     const wrapper = mountOption(NovelOptions, { browserItems });
 

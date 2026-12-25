@@ -277,12 +277,12 @@ component's `#title`/`#subtitle`/`#append` *named* slots (see
 `shallowMount` spec cannot assert on that component's actual rendered markup.
 Prefer `wrapper.vm.*` state for behavior, but pin a template's slot names and prop mappings (e.g. `v-select`'s `item-title`) with
 one real `mountOption()` (also exported by `mountOptionComponent.ts`) per
-established pattern — see `DownloadSaveMode.spec.js` for the shape. One
+established pattern — see `DownloadSaveMode.spec.ts` for the shape. One
 caveat of `renderStubDefaultSlot`: it also renders a stubbed dialog/menu's
 body regardless of visibility, so a future "X is not visible" assertion needs
 a real mount too, not a shallow one. That mount also needs `attachTo:
 document.body`: jsdom computes no styles for a detached element, so
-`isVisible()` is always true there (see `App.spec.js`).
+`isVisible()` is always true there (see `App.spec.ts`).
 
 The extension API double (`test/doubles/browser.ts`, see above) is reused
 as-is: a spec imports it directly and the component's own

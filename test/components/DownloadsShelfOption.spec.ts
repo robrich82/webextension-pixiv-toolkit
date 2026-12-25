@@ -5,7 +5,7 @@ import DownloadsShelfOption from '@/options_page/components/options/DownloadsShe
 describe('DownloadsShelfOption', () => {
   // shallowMount stubs `v-list-item` and only renders its default slot, so it
   // can't see this component's `#title`/`#append` named slots (see
-  // DownloadSaveMode.spec.js for the same pattern).
+  // DownloadSaveMode.spec.ts for the same pattern).
   test('renders the title through the migrated named slot', () => {
     const wrapper = mountOption(DownloadsShelfOption, {
       browserItems: { disableDownloadsShelf: false }

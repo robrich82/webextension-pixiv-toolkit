@@ -221,7 +221,7 @@ describe.each(['chrome', 'firefox'] as const)('build for %s', platform => {
     expect(context.JSZip.version).toBe(JSON.parse(read(ROOT, 'node_modules/jszip/package.json')).version);
   });
 
-  // OptionsPageLayouts.spec.js runs against vite.config.mjs's define, not this build's.
+  // OptionsPageLayouts.spec.ts runs against vite.config.mjs's define, not this build's.
   it('substitutes the Third Party versions into the options pages', () => {
     const options = fs
       .readdirSync(path.join(out, 'options_page/static'))
