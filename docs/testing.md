@@ -186,27 +186,27 @@ The background reads each finished file with `FileReader`, which Node lacks, so
 `test/Downloader.spec.ts` stays in the `unit` project but opts into jsdom with a
 `// @vitest-environment jsdom` docblock.
 
-WEBM, MP4, MKV and MOV are encoded through WebCodecs, which Node lacks. `test/UgoiraDownloadTask.spec.js`
-fakes `encodeVideo`, `test/ugoiraVideoEncoder.spec.js` covers the codec choice and frame
+WEBM, MP4, MKV and MOV are encoded through WebCodecs, which Node lacks. `test/UgoiraDownloadTask.spec.ts`
+fakes `encodeVideo`, `test/ugoiraVideoEncoder.spec.ts` covers the codec choice and frame
 times with `canEncodeVideo` faked, and the e2e tests encode for real, reading the saved
 video back with `test/helpers/probeVideo.mjs`.
 
-GIF is encoded with gifenc in workers, which Node lacks. `test/UgoiraDownloadTask.spec.js`
-fakes `encodeGif`, `test/ugoiraGifEncoder.spec.js` runs the real gifenc and the worker pool over
-fake workers, `test/ugoiraGifWorker.spec.js` runs `gif.worker.ts` over stubbed worker globals, and
+GIF is encoded with gifenc in workers, which Node lacks. `test/UgoiraDownloadTask.spec.ts`
+fakes `encodeGif`, `test/ugoiraGifEncoder.spec.ts` runs the real gifenc and the worker pool over
+fake workers, `test/ugoiraGifWorker.spec.ts` runs `gif.worker.ts` over stubbed worker globals, and
 the e2e tests read the saved GIF back with `test/helpers/probeGif.mjs`.
 
-APNG works the same way: `test/ugoiraApngEncoder.spec.js` runs the real filters, Node's own
+APNG works the same way: `test/ugoiraApngEncoder.spec.ts` runs the real filters, Node's own
 `CompressionStream` and the muxer, and the worker pool over fake workers,
-`test/ugoiraApngWorker.spec.js` runs `apng.worker.ts` over stubbed worker globals, and
+`test/ugoiraApngWorker.spec.ts` runs `apng.worker.ts` over stubbed worker globals, and
 `test/helpers/probeApng.mjs` reads the saved APNG back, checking its CRCs and sequence numbers.
-`test/ugoiraPngDecoder.spec.js` checks `png.ts`, the worker's PNG frame decoder, against
+`test/ugoiraPngDecoder.spec.ts` checks `png.ts`, the worker's PNG frame decoder, against
 `test/fixtures/png/decoder-suite.zip`. The zip holds ImageMagick-written PNGs in every colour type
 and bit depth, with and without tRNS and interlacing, each beside ImageMagick's RGBA decode of it.
 Node's `DecompressionStream` hands over all the output before refusing bytes after the zlib
 stream, a missing checksum or a stream with no final block, and png.ts has stopped reading by
 then, so the spec stubs one that refuses up front to reach the fflate fallback.
-`test/ugoiraPngInflateBound.spec.js` mocks fflate to count what the fallback pushes.
+`test/ugoiraPngInflateBound.spec.ts` mocks fflate to count what the fallback pushes.
 The e2e tests' `moving` fixture has a square moving over a still background, so each frame after
 the first holds only the area that changed.
 

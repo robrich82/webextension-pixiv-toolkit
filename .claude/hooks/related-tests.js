@@ -18,37 +18,37 @@ const path = require('path');
 // package.json is listed rather than passed, since Vitest reruns every spec for it;
 // build.spec also reads it but takes ~20s, so it's left to `mise run test`.
 const READ_BY = [
-  [/^src\/statics\/_locales\//, ['test/i18nKeys.spec.js']],
+  [/^src\/statics\/_locales\//, ['test/i18nKeys.spec.ts']],
   [/^src\/statics\/HISTORY_/, ['test/components/ChangeLog.spec.js']],
-  [/^src\/statics\/manifest\.json$/, ['test/manifest.spec.js', 'test/releaseFirefox.spec.js']],
+  [/^src\/statics\/manifest\.json$/, ['test/manifest.spec.ts', 'test/releaseFirefox.spec.ts']],
   [
     /^src\/(?!statics\/).*\.([cm]?[jt]s|vue)$/,
-    ['test/i18nKeys.spec.js', 'test/components/vuetifyRegistration.spec.js', 'test/components/iconAliases.spec.js']
+    ['test/i18nKeys.spec.ts', 'test/components/vuetifyRegistration.spec.js', 'test/components/iconAliases.spec.js']
   ],
   [
     /^package\.json$/,
     [
       'test/components/ChangeLog.spec.js',
-      'test/engines.spec.js',
-      'test/manifest.spec.js',
-      'test/onlyPnpm.spec.js',
-      'test/toolchainPins.spec.js'
+      'test/engines.spec.ts',
+      'test/manifest.spec.ts',
+      'test/onlyPnpm.spec.ts',
+      'test/toolchainPins.spec.ts'
     ]
   ],
-  [/^(scripts\/only-pnpm\.js|\.npmrc)$/, ['test/onlyPnpm.spec.js']],
-  [/^pnpm-lock\.yaml$/, ['test/engines.spec.js', 'test/toolchainPins.spec.js']],
-  [/^pnpm-workspace\.yaml$/, ['test/toolchainPins.spec.js']],
-  [/^mise\.toml$/, ['test/miseTasks.spec.js', 'test/testGlobs.spec.js', 'test/toolchainPins.spec.js']],
-  [/^mise\.lock$/, ['test/toolchainPins.spec.js']],
-  [/^(\.github\/workflows\/ci\.yml|renovate\.json|e2e\/|e2e-firefox\/)/, ['test/ciChanges.spec.js']],
-  [/^tsconfig[^/]*\.json$/, ['test/ciChanges.spec.js']],
+  [/^(scripts\/only-pnpm\.js|\.npmrc)$/, ['test/onlyPnpm.spec.ts']],
+  [/^pnpm-lock\.yaml$/, ['test/engines.spec.ts', 'test/toolchainPins.spec.ts']],
+  [/^pnpm-workspace\.yaml$/, ['test/toolchainPins.spec.ts']],
+  [/^mise\.toml$/, ['test/miseTasks.spec.ts', 'test/testGlobs.spec.ts', 'test/toolchainPins.spec.ts']],
+  [/^mise\.lock$/, ['test/toolchainPins.spec.ts']],
+  [/^(\.github\/workflows\/ci\.yml|renovate\.json|e2e\/|e2e-firefox\/)/, ['test/ciChanges.spec.ts']],
+  [/^tsconfig[^/]*\.json$/, ['test/ciChanges.spec.ts']],
   [
     /^(src\/(?!statics\/).*|(test|e2e|e2e-firefox)\/.*\.(spec|e2e|test)|(vite|playwright)\.config)\.([cm]?[jt]s|vue)$/,
-    ['test/testGlobs.spec.js']
+    ['test/testGlobs.spec.ts']
   ],
-  [/^\.claude\/hooks\/related-tests\.js$/, ['test/relatedTestsHook.spec.js']],
-  [/^\.claude\/hooks\/settings-migration-reminder\.js$/, ['test/settingsMigrationReminder.spec.js']],
-  [/^\.claude\/(hooks\/no-mcp-release\.js|settings\.json)$/, ['test/noMcpRelease.spec.js']]
+  [/^\.claude\/hooks\/related-tests\.js$/, ['test/relatedTestsHook.spec.ts']],
+  [/^\.claude\/hooks\/settings-migration-reminder\.js$/, ['test/settingsMigrationReminder.spec.ts']],
+  [/^\.claude\/(hooks\/no-mcp-release\.js|settings\.json)$/, ['test/noMcpRelease.spec.ts']]
 ];
 
 /**

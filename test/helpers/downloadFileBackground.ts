@@ -65,6 +65,8 @@ export function answerSaves() {
   return answerer;
 }
 
+export type DownloadFileBackground = ReturnType<typeof fakeDownloadFileBackground>;
+
 export function fakeDownloadFileBackground() {
   const requests: FileRequest[] = [];
   const aborted: (string | undefined)[] = [];
