@@ -215,15 +215,15 @@ describe('Index', () => {
 
     test('ignores clicks while a previous one is still opening', async () => {
       const { wrapper } = mountMenu();
-      const link = menuItem(wrapper, '_download_manager.message');
+      const link = menuItem(wrapper, '_download_manager.message')!;
 
-      await link!.trigger('click');
-      await link!.trigger('click');
+      await link.trigger('click');
+      await link.trigger('click');
       await flushPromises();
 
       expect(browser.tabs.create).toHaveBeenCalledTimes(1);
 
-      await link!.trigger('click');
+      await link.trigger('click');
       await flushPromises();
 
       expect(browser.tabs.create).toHaveBeenCalledTimes(2);

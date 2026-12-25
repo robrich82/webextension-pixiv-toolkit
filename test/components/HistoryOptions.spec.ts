@@ -126,16 +126,16 @@ describe('HistoryOptions', () => {
    * on fake-indexeddb.
    */
   describe('against the background history service', () => {
-    const entry = (id: number, visited_at: number) =>
-      ({
-        uid: `pixiv_illust:${id}`,
-        title: `Work ${id}`,
-        url: `https://www.pixiv.net/artworks/${id}`,
-        cover: '',
-        type: 'pixiv_illust',
-        r: false,
-        visited_at
-      }) as HistoryEntry;
+    const entry = (id: number, visited_at: number): HistoryEntry => ({
+      uid: `pixiv_illust:${id}`,
+      title: `Work ${id}`,
+      url: `https://www.pixiv.net/artworks/${id}`,
+      cover: '',
+      userName: 'User',
+      type: 'pixiv_illust',
+      r: false,
+      visited_at
+    });
     const legacy = (id: number, viewed_at: number) => ({
       id: String(id),
       title: `Old ${id}`,
@@ -314,12 +314,8 @@ describe('HistoryOptions', () => {
 
         await wrapper.vm.exportVisitHistory();
 
-        const exported = JSON.parse(download.contents);
-        expect(exported.map((item: HistoryEntry) => item.uid)).toEqual([
-          'pixiv_illust:2',
-          'pixiv_illust:3',
-          'pixiv_illust:1'
-        ]);
+        const exported: HistoryEntry[] = JSON.parse(download.contents);
+        expect(exported.map(item => item.uid)).toEqual(['pixiv_illust:2', 'pixiv_illust:3', 'pixiv_illust:1']);
         expect(exported[0]).toEqual(entry(2, 300));
         expect(download.type).toBe('application/json');
         expect(download.href).toBe('blob:history');

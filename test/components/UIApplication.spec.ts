@@ -12,7 +12,7 @@ vi.mock('@/modules/I18n', () => ({
     i18n: vi.fn((locale: string) => {
       mockI18n = {
         global: { locale },
-        install: (app: App) => {
+        install: app => {
           app.config.globalProperties.$t = (key: string) => key;
         }
       };

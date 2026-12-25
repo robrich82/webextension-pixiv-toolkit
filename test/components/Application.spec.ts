@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import type { Mock } from 'vite-plus/test';
 import browser from '../doubles/browser';
+import type { BackgroundMessage } from '@/background/messages';
 import Detector from '@/content_scripts/modules/Detector';
 import Application from '@/content_scripts/Application';
 import article from '../fixtures/fanbox/post-article.json';
@@ -52,7 +53,7 @@ describe('Application on a fanbox post', () => {
 
   const buttons = () =>
     [...document.querySelectorAll('#__ptk-app .ptk__action__wrapper__body > a')].map(a => a.textContent.trim());
-  const sent = (action: string) =>
+  const sent = (action: BackgroundMessage['action']) =>
     browser.runtime.sendMessage.mock.calls.filter(([message]) => message.action === action);
 
   beforeEach(async () => {

@@ -121,10 +121,10 @@ describe('OtherOptions', () => {
         }
       } as unknown as typeof FileReader;
 
-      let changeListener!: (event: { target: { files: string[] } }) => void;
+      let changeListener!: EventListener;
       vi.spyOn(HTMLInputElement.prototype, 'addEventListener').mockImplementation(function (event, listener) {
         if (event === 'change') {
-          changeListener = listener as unknown as typeof changeListener;
+          changeListener = listener as EventListener;
         }
       });
       vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
@@ -133,7 +133,7 @@ describe('OtherOptions', () => {
 
       expect(HTMLInputElement.prototype.click).toHaveBeenCalled();
 
-      changeListener({ target: { files: ['fake-file'] } });
+      changeListener({ target: { files: ['fake-file'] } } as unknown as Event);
       await browser._fake.flush();
     }
 

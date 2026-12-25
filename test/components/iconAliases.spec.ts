@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { mount } from '@vue/test-utils';
 import { parse } from 'vue/compiler-sfc';
+import type { SFCTemplateBlock } from 'vue/compiler-sfc';
 import { aliases } from 'vuetify/iconsets/mdi-svg';
 import { createAppVuetify } from '@/options_page/vuetify';
 import { appIcons } from '@/options_page/icons';
@@ -28,6 +29,12 @@ const INTERPOLATION = 5;
 const ATTRIBUTE = 6;
 const DIRECTIVE = 7;
 
+type TemplateNode = NonNullable<SFCTemplateBlock['ast']>['children'][number];
+type ExpressionNode = Extract<TemplateNode, { type: typeof INTERPOLATION }>['content'];
+
+// `parse` makes only simple expressions; the compound ones, which have no `content`, come from later transforms.
+const source = (expression: ExpressionNode) => (expression as Extract<ExpressionNode, { content: string }>).content;
+
 const isVuetify = (tag: string) => /^(v-[a-z-]+|V[A-Z]\w*)$/.test(tag);
 // `icon`, `prepend-icon`, `appendIcon`, ..., but not `data-icon` or `aria-icon`.
 const isIconProp = (name: string) => /^(?!data-|aria-)(\w+-)*icon$/i.test(name.replace(/\B([A-Z])/g, '-$1'));
@@ -41,16 +48,16 @@ const stringLiterals = (expression: string) => [...expression.matchAll(/(['"`])(
  */
 function iconUses(src: string) {
   const uses: { text: string; names: string[] }[] = [];
-  // Any node, as `type` is compared with the numbers above, which don't narrow the compiler's enum.
-  const visit = (node: any) => {
+  const visit = (node: TemplateNode) => {
     if (node.type !== ELEMENT) return;
     if (isVuetify(node.tag)) {
       for (const prop of node.props) {
         if (prop.type === ATTRIBUTE && isIconProp(prop.name) && prop.value) {
           uses.push({ text: prop.value.content, names: [prop.value.content] });
-        } else if (prop.type === DIRECTIVE && prop.name === 'bind' && prop.arg && isIconProp(prop.arg.content)) {
-          const names = stringLiterals(prop.exp?.content ?? '');
-          if (names.length) uses.push({ text: prop.exp.content, names });
+        } else if (prop.type === DIRECTIVE && prop.name === 'bind' && prop.arg && isIconProp(source(prop.arg))) {
+          const text = prop.exp ? source(prop.exp) : '';
+          const names = stringLiterals(text);
+          if (names.length) uses.push({ text, names });
         }
       }
     }
@@ -59,8 +66,9 @@ function iconUses(src: string) {
         if (child.type === TEXT && child.content.trim()) {
           uses.push({ text: child.content.trim(), names: [child.content.trim()] });
         } else if (child.type === INTERPOLATION) {
-          const names = stringLiterals(child.content.content);
-          if (names.length) uses.push({ text: child.content.content, names });
+          const text = source(child.content);
+          const names = stringLiterals(text);
+          if (names.length) uses.push({ text, names });
         }
       }
     }
@@ -106,7 +114,7 @@ test('every icon name in src is a $alias', () => {
 test('every alias is an SVG path', () => {
   expect(
     Object.entries(vuetify.icons.aliases).filter(
-      ([, icon]) => !Array.isArray(icon) && !(icon as string).startsWith('svg:M')
+      ([, icon]) => !Array.isArray(icon) && !(typeof icon === 'string' && icon.startsWith('svg:M'))
     )
   ).toEqual([]);
 });

@@ -59,7 +59,7 @@ describe('DownloadManager', () => {
     wrapper
       .find('v-dialog-stub')
       .findAll('v-btn-stub')
-      .find(b => b.text() === label);
+      .find(b => b.text() === label)!;
 
   test('shows the empty notice until tasks arrive', async () => {
     expect(wrapper.find('.dataset-empty-notice').exists()).toBe(true);
@@ -131,7 +131,7 @@ describe('DownloadManager', () => {
     expect(wrapper.vm.confirmDialog).toBe(true);
     expect(mockDownloadService.deleteDownload).not.toHaveBeenCalled();
 
-    await dialogButton('_delete.message')!.trigger('click');
+    await dialogButton('_delete.message').trigger('click');
 
     expect(mockDownloadService.deleteDownload).toHaveBeenCalledWith('task:2');
     expect(wrapper.vm.confirmDialog).toBe(false);
@@ -142,7 +142,7 @@ describe('DownloadManager', () => {
     await poll(task(1));
 
     await wrapper.find('.download-task__action--delete').trigger('click');
-    await dialogButton('_cancel.message')!.trigger('click');
+    await dialogButton('_cancel.message').trigger('click');
 
     expect(wrapper.vm.confirmDialog).toBe(false);
     expect(mockDownloadService.deleteDownload).not.toHaveBeenCalled();

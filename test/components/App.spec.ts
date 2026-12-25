@@ -6,11 +6,14 @@ import browser from '../doubles/browser';
 import App from '@/content_scripts/components/App.vue';
 import { createEventBus } from '@/content_scripts/eventBus';
 import type { EventBus } from '@/content_scripts/eventBus';
+import type { BackgroundMessage } from '@/background/messages';
 import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { DownloadManagerMessage } from '@/options_page/messages';
 import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver';
 import { fakeResource } from '../helpers/fakeResource';
 
 type ResourceOptions = Parameters<typeof fakeResource>[0];
+type Action = (BackgroundMessage | DownloadManagerMessage)['action'];
 
 // jsdom has no global structuredClone; v8's serializer is the same algorithm.
 const structuredClone = (value: unknown) => deserialize(serialize(value));
@@ -45,21 +48,21 @@ describe('App', () => {
 
 // Answers runtime messages by action, with a value or a function of the
 // message; unlisted actions resolve to undefined.
-const respondTo = (responses: Record<string, unknown>) => {
+const respondTo = (responses: Partial<Record<Action, unknown>>) => {
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action in responses) {
-      const response = responses[message.action];
+      const response = responses[message.action as Action];
       sendResponse(typeof response === 'function' ? response(message) : response);
     }
   });
 };
 
-const sentMessages = (action: string) =>
+const sentMessages = (action: Action) =>
   browser.runtime.sendMessage.mock.calls.map(([message]) => message).filter(message => message.action === action);
 
 // Attached, because jsdom computes no styles for a detached element, so
 // isVisible() would miss v-show's display: none.
-const mounted: VueWrapper<any>[] = [];
+const mounted: VueWrapper[] = [];
 const mountLive = (browserItems: StoredSettings = {}) => {
   window.$eventBus = createEventBus();
 
@@ -71,18 +74,25 @@ const mountLive = (browserItems: StoredSettings = {}) => {
   return wrapper;
 };
 
+const showPage = async (resourceOptions?: ResourceOptions) => {
+  const resource = fakeResource(resourceOptions);
+  window.$app = { resource };
+  window.$eventBus!.$emit('pagechange', { url: resource.getUrl(), type: 'illust' });
+  await flushPromises();
+};
+
 const mountWithPage = async (resourceOptions?: ResourceOptions, browserItems?: StoredSettings) => {
   const wrapper = mountLive(browserItems);
 
-  window.$app = { resource: fakeResource(resourceOptions) };
-  window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
-  await flushPromises();
+  await showPage(resourceOptions);
 
   return wrapper;
 };
 
 const actionButtons = (wrapper: VueWrapper) => wrapper.findAll('.ptk__action__wrapper__body > a');
 const actionLabels = (wrapper: VueWrapper) => actionButtons(wrapper).map(a => a.text());
+const selectorPages = (wrapper: VueWrapper) =>
+  wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page);
 const observerPort = () => browser.runtime.ports.at(-1)!;
 const ugoira = { context: { type: 'Illust', illustType: 2 } };
 
@@ -148,10 +158,7 @@ describe('App page lifecycle', () => {
       pageResolver: async page => `${page}-resolved.jpg`
     });
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page)).toEqual([
-      'a-resolved.jpg',
-      'b-resolved.jpg'
-    ]);
+    expect(selectorPages(wrapper)).toEqual(['a-resolved.jpg', 'b-resolved.jpg']);
   });
 
   test('a page whose preview fails stays blank, and the pages after it still resolve', async () => {
@@ -168,11 +175,7 @@ describe('App page lifecycle', () => {
       }
     });
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page)).toEqual([
-      'a-resolved.jpg',
-      '',
-      'c-resolved.jpg'
-    ]);
+    expect(selectorPages(wrapper)).toEqual(['a-resolved.jpg', '', 'c-resolved.jpg']);
     expect(console.error).toHaveBeenCalledWith('Could not load the preview of page 2', error);
   });
 
@@ -186,16 +189,11 @@ describe('App page lifecycle', () => {
         })
     });
 
-    window.$app = { resource: fakeResource({ pages: ['new-a.jpg', 'new-b.jpg'] }) };
-    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
-    await flushPromises();
+    await showPage({ pages: ['new-a.jpg', 'new-b.jpg'] });
     resolveOld('old-a-resolved.jpg');
     await flushPromises();
 
-    expect(wrapper.findComponent({ name: 'page-selector' }).vm.pages.map((p: { page: string }) => p.page)).toEqual([
-      'new-a.jpg',
-      'new-b.jpg'
-    ]);
+    expect(selectorPages(wrapper)).toEqual(['new-a.jpg', 'new-b.jpg']);
     // Nobody shows it, so it is released at once.
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('old-a-resolved.jpg');
   });
@@ -205,9 +203,7 @@ describe('App page lifecycle', () => {
 
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 
-    window.$app = { resource: fakeResource({ pages: ['c', 'd'], pageResolver: async page => `blob:${page}` }) };
-    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
-    await flushPromises();
+    await showPage({ pages: ['c', 'd'], pageResolver: async page => `blob:${page}` });
 
     expect(vi.mocked(URL.revokeObjectURL).mock.calls.flat()).toEqual(['blob:a', 'blob:b']);
 
@@ -219,7 +215,7 @@ describe('App page lifecycle', () => {
   test('a preview that resolves after the panel unmounts is revoked, and the rest are not fetched', async () => {
     let resolveFirst!: (url: string) => void;
     const pageResolver = vi.fn(
-      (_page: string) =>
+      () =>
         new Promise<string>(resolve => {
           resolveFirst = resolve;
         })
@@ -404,9 +400,7 @@ describe('App on a restricted post', () => {
     const wrapper = mountLive();
 
     await showRestricted();
-    window.$app = { resource: fakeResource() };
-    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
-    await flushPromises();
+    await showPage();
 
     expect(actionLabels(wrapper)).toEqual(['_download']);
   });
@@ -414,7 +408,7 @@ describe('App on a restricted post', () => {
   test('the page before stops resolving its remaining pages', async () => {
     let resolveOld!: (url: string) => void;
     const pageResolver = vi.fn(
-      (_page: string) =>
+      () =>
         new Promise<string>(resolve => {
           resolveOld = resolve;
         })
@@ -799,12 +793,6 @@ describe('App download', () => {
     expect(actionLabels(wrapper)).toEqual([label]);
   });
 
-  const showNextPage = async (resourceOptions?: ResourceOptions) => {
-    window.$app = { resource: fakeResource(resourceOptions) };
-    window.$eventBus!.$emit('pagechange', { url: window.$app!.resource!.getUrl(), type: 'illust' });
-    await flushPromises();
-  };
-
   test.each([
     ['an illust', {}, ['_download 0.00%']],
     [
@@ -827,7 +815,7 @@ describe('App download', () => {
     await clickAndFlush(actionButtons(wrapper).at(-1));
     expect(actionLabels(wrapper)).toEqual(queuedLabels);
 
-    await showNextPage();
+    await showPage();
 
     expect(actionLabels(wrapper)).toEqual(['_download']);
   });
@@ -844,7 +832,7 @@ describe('App download', () => {
     const wrapper = await mountWithPage(ugoira);
 
     await clickAndFlush(actionButtons(wrapper)[1]);
-    await showNextPage();
+    await showPage();
     respond({ result: true });
     await flushPromises();
 
@@ -860,7 +848,7 @@ describe('App download', () => {
     await flushPromises();
   };
 
-  const holdResponse = (action: string) => {
+  const holdResponse = (action: Action) => {
     const held = {} as { respond: (response: unknown) => void };
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message.action === action) {

@@ -56,7 +56,7 @@ const dialogButton = (wrapper: VueWrapper, label: string) =>
   wrapper
     .find('v-dialog-stub')
     .findAll('v-btn-stub')
-    .find(b => b.text() === label);
+    .find(b => b.text() === label)!;
 const scroll = () => window.dispatchEvent(new Event('scroll'));
 
 describe('History', () => {
@@ -239,7 +239,7 @@ describe('History', () => {
     vi.advanceTimersByTime(600);
     await flushPromises();
 
-    await dialogButton(wrapper, '_delete.message')!.trigger('click');
+    await dialogButton(wrapper, '_delete.message').trigger('click');
     await flushPromises();
 
     expect(titles(wrapper)).toEqual(['Work 2', 'Work 3']);
@@ -259,7 +259,7 @@ describe('History', () => {
     await wrapper.findAll('.history-item__actions-btn')[1].trigger('click');
     expect(wrapper.vm.confirmDialog).toBe(true);
 
-    await dialogButton(wrapper, '_delete.message')!.trigger('click');
+    await dialogButton(wrapper, '_delete.message').trigger('click');
     await flushPromises();
 
     expect(titles(wrapper)).toEqual(['Work 1', 'Work 3']);
@@ -277,7 +277,7 @@ describe('History', () => {
     await flushPromises();
 
     await wrapper.find('.history-item__actions-btn').trigger('click');
-    await dialogButton(wrapper, '_keep.message')!.trigger('click');
+    await dialogButton(wrapper, '_keep.message').trigger('click');
 
     expect(wrapper.vm.confirmDialog).toBe(false);
     expect(titles(wrapper)).toEqual(['Work 1']);

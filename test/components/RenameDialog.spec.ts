@@ -141,7 +141,7 @@ describe('RenameDialog', () => {
   });
 
   describe('in the settings that open it', () => {
-    let wrapper: VueWrapper<any>;
+    let wrapper: VueWrapper;
 
     afterEach(() => {
       wrapper.unmount();

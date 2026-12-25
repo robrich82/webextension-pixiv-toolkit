@@ -18,8 +18,8 @@ describe('popup App', () => {
   });
 
   const click = async (label: string) => {
-    const link = wrapper.findAll('a').find(a => a.text().includes(label));
-    await link!.trigger('click');
+    const link = wrapper.findAll('a').find(a => a.text().includes(label))!;
+    await link.trigger('click');
   };
 
   test('"Star it" opens this fork on GitHub', async () => {
