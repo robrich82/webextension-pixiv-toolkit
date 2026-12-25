@@ -13,12 +13,12 @@ import { encodeVideo } from '@/options_page/modules/UgoiraEncoders/video';
 import { encodeGif } from '@/options_page/modules/UgoiraEncoders/gif';
 import { encodeApng } from '@/options_page/modules/UgoiraEncoders/apng';
 
-// Node has no WebCodecs; test/ugoiraVideoEncoder.spec.js and the e2e tests cover the encoder.
+// Node has no WebCodecs; test/ugoiraVideoEncoder.spec.ts and the e2e tests cover the encoder.
 vi.mock('@/options_page/modules/UgoiraEncoders/video', async importOriginal => ({
   ...(await importOriginal()),
   encodeVideo: vi.fn()
 }));
-// Node has no Worker or OffscreenCanvas; test/ugoiraGifEncoder.spec.js, test/ugoiraApngEncoder.spec.js
+// Node has no Worker or OffscreenCanvas; test/ugoiraGifEncoder.spec.ts, test/ugoiraApngEncoder.spec.ts
 // and the e2e tests cover the encoders.
 vi.mock('@/options_page/modules/UgoiraEncoders/gif', async importOriginal => ({
   ...(await importOriginal()),

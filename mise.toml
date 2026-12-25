@@ -12,7 +12,7 @@ experimental = true
 
 [tools]
 node = "26.15.1"
-# Must match `packageManager` in package.json; test/toolchainPins.spec.js checks.
+# Must match `packageManager` in package.json; test/toolchainPins.spec.ts checks.
 pnpm = "12.30.1"
 
 # `mise deps` runs this when its inputs changed or node_modules is missing
@@ -22,7 +22,7 @@ pnpm = "12.30.1"
 auto = true
 run = "pnpm install --frozen-lockfile"
 
-# The commands; `mise tasks` lists them, and test/miseTasks.spec.js checks them.
+# The commands; `mise tasks` lists them, and test/miseTasks.spec.ts checks them.
 [tasks.dev]
 description = "Watch build for Chrome into dist/chrome; restart after editing src/statics or reinstalling dependencies"
 run = "node scripts/build.mjs --watch"

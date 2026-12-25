@@ -19,10 +19,10 @@ describe('relatedArgs', () => {
       'src/modules/Util/index.js',
       [
         'src/modules/Util/index.js',
-        'test/i18nKeys.spec.js',
+        'test/i18nKeys.spec.ts',
         'test/components/vuetifyRegistration.spec.js',
         'test/components/iconAliases.spec.js',
-        'test/testGlobs.spec.js'
+        'test/testGlobs.spec.ts'
       ]
     ],
     [
@@ -30,10 +30,10 @@ describe('relatedArgs', () => {
       'src/modules/Util/index.ts',
       [
         'src/modules/Util/index.ts',
-        'test/i18nKeys.spec.js',
+        'test/i18nKeys.spec.ts',
         'test/components/vuetifyRegistration.spec.js',
         'test/components/iconAliases.spec.js',
-        'test/testGlobs.spec.js'
+        'test/testGlobs.spec.ts'
       ]
     ],
     [
@@ -41,10 +41,10 @@ describe('relatedArgs', () => {
       'src/types/globals.d.ts',
       [
         'src/types/globals.d.ts',
-        'test/i18nKeys.spec.js',
+        'test/i18nKeys.spec.ts',
         'test/components/vuetifyRegistration.spec.js',
         'test/components/iconAliases.spec.js',
-        'test/testGlobs.spec.js'
+        'test/testGlobs.spec.ts'
       ]
     ],
     [
@@ -52,67 +52,67 @@ describe('relatedArgs', () => {
       'src/popup_page/App.vue',
       [
         'src/popup_page/App.vue',
-        'test/i18nKeys.spec.js',
+        'test/i18nKeys.spec.ts',
         'test/components/vuetifyRegistration.spec.js',
         'test/components/iconAliases.spec.js',
-        'test/testGlobs.spec.js'
+        'test/testGlobs.spec.ts'
       ]
     ],
     ['an imported JSON file', 'src/statics/histories.json', ['src/statics/histories.json']],
-    ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js', 'test/testGlobs.spec.js']],
-    ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts', 'test/testGlobs.spec.js']],
+    ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js', 'test/testGlobs.spec.ts']],
+    ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts', 'test/testGlobs.spec.ts']],
     ['a fixture', 'test/fixtures/pixiv/illust.json', ['test/fixtures/pixiv/illust.json']],
     ['a script', 'scripts/ciChanges.mjs', ['scripts/ciChanges.mjs']],
     ['a TypeScript script', 'scripts/build.ts', ['scripts/build.ts']],
     [
       'a locale',
       'src/statics/_locales/zh_CN/messages.json',
-      ['src/statics/_locales/zh_CN/messages.json', 'test/i18nKeys.spec.js']
+      ['src/statics/_locales/zh_CN/messages.json', 'test/i18nKeys.spec.ts']
     ],
     ['a change history', 'src/statics/HISTORY_en-US', ['test/components/ChangeLog.spec.js']],
-    ['a tsconfig project', 'tsconfig.test-worker.json', ['test/ciChanges.spec.js']],
+    ['a tsconfig project', 'tsconfig.test-worker.json', ['test/ciChanges.spec.ts']],
     [
       'the manifest',
       'src/statics/manifest.json',
-      ['src/statics/manifest.json', 'test/manifest.spec.js', 'test/releaseFirefox.spec.js']
+      ['src/statics/manifest.json', 'test/manifest.spec.ts', 'test/releaseFirefox.spec.ts']
     ],
     [
       'package.json',
       'package.json',
       [
         'test/components/ChangeLog.spec.js',
-        'test/engines.spec.js',
-        'test/manifest.spec.js',
-        'test/onlyPnpm.spec.js',
-        'test/toolchainPins.spec.js'
+        'test/engines.spec.ts',
+        'test/manifest.spec.ts',
+        'test/onlyPnpm.spec.ts',
+        'test/toolchainPins.spec.ts'
       ]
     ],
-    ['the script onlyPnpm spawns', 'scripts/only-pnpm.js', ['scripts/only-pnpm.js', 'test/onlyPnpm.spec.js']],
-    ['the pnpm lockfile', 'pnpm-lock.yaml', ['test/engines.spec.js', 'test/toolchainPins.spec.js']],
-    ['the pnpm workspace', 'pnpm-workspace.yaml', ['test/toolchainPins.spec.js']],
+    ['the script onlyPnpm spawns', 'scripts/only-pnpm.js', ['scripts/only-pnpm.js', 'test/onlyPnpm.spec.ts']],
+    ['the pnpm lockfile', 'pnpm-lock.yaml', ['test/engines.spec.ts', 'test/toolchainPins.spec.ts']],
+    ['the pnpm workspace', 'pnpm-workspace.yaml', ['test/toolchainPins.spec.ts']],
     [
       'the mise config',
       'mise.toml',
-      ['test/miseTasks.spec.js', 'test/testGlobs.spec.js', 'test/toolchainPins.spec.js']
+      ['test/miseTasks.spec.ts', 'test/testGlobs.spec.ts', 'test/toolchainPins.spec.ts']
     ],
-    ['the Vite+ config', 'vite.config.mjs', ['test/testGlobs.spec.js']],
-    ['the Playwright config', 'playwright.config.js', ['test/testGlobs.spec.js']],
-    ['the mise lockfile', 'mise.lock', ['test/toolchainPins.spec.js']],
-    ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.js']],
-    ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
-    ['an E2E helper', 'e2e/fakePixivRoutes.js', ['test/ciChanges.spec.js']],
-    ['a Firefox E2E test', 'e2e-firefox/downloads.test.mjs', ['test/ciChanges.spec.js', 'test/testGlobs.spec.js']],
-    ['the Vite+ config in TypeScript', 'vite.config.ts', ['test/testGlobs.spec.js']],
-    ['this hook', '.claude/hooks/related-tests.js', ['test/relatedTestsHook.spec.js']],
+    ['the Vite+ config', 'vite.config.mjs', ['test/testGlobs.spec.ts']],
+    ['the Playwright config', 'playwright.config.js', ['test/testGlobs.spec.ts']],
+    ['the mise lockfile', 'mise.lock', ['test/toolchainPins.spec.ts']],
+    ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.ts']],
+    ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.ts', 'test/testGlobs.spec.ts']],
+    ['an E2E helper', 'e2e/fakePixivRoutes.js', ['test/ciChanges.spec.ts']],
+    ['a Firefox E2E test', 'e2e-firefox/downloads.test.mjs', ['test/ciChanges.spec.ts', 'test/testGlobs.spec.ts']],
+    ['the Vite+ config in TypeScript', 'vite.config.ts', ['test/testGlobs.spec.ts']],
+    ['this hook', '.claude/hooks/related-tests.js', ['test/relatedTestsHook.spec.ts']],
     [
       'the settings reminder hook',
       '.claude/hooks/settings-migration-reminder.js',
-      ['test/settingsMigrationReminder.spec.js']
+      ['test/settingsMigrationReminder.spec.ts']
     ],
     ['docs', 'docs/testing.md', []],
     ['markdown under test/', 'test/fixtures/README.md', []],
-    ['the MCP release guard', '.claude/hooks/no-mcp-release.js', ['test/noMcpRelease.spec.js']],
-    ['the Claude settings', '.claude/settings.json', ['test/noMcpRelease.spec.js']],
+    ['the MCP release guard', '.claude/hooks/no-mcp-release.js', ['test/noMcpRelease.spec.ts']],
+    ['the Claude settings', '.claude/settings.json', ['test/noMcpRelease.spec.ts']],
     ['agent config', '.claude/agents/cross-browser-reviewer.md', []]
   ])('%s', (_, file, expected) => {
     expect(relatedArgs(file)).toEqual(expected);
@@ -195,7 +195,7 @@ describe.each([
       import fs from 'node:fs';
       fs.writeFileSync('argv.json', JSON.stringify(process.argv.slice(2)));
       if (fs.existsSync('fail')) {
-        console.log('FAIL test/i18nKeys.spec.js');
+        console.log('FAIL test/i18nKeys.spec.ts');
         process.exit(1);
       }
     `
@@ -221,7 +221,7 @@ describe.each([
     expect(argv()).toEqual([
       'related',
       'src/statics/_locales/en/messages.json',
-      'test/i18nKeys.spec.js',
+      'test/i18nKeys.spec.ts',
       '--run',
       '--coverage.enabled=false',
       '--passWithNoTests'
@@ -240,7 +240,7 @@ describe.each([
 
     expect(result.status).toBe(2);
     expect(result.stderr.trim()).toMatch(
-      /^Related Vitest specs failed for src\/statics\/HISTORY_en-US:\nFAIL test\/i18nKeys\.spec\.js$/
+      /^Related Vitest specs failed for src\/statics\/HISTORY_en-US:\nFAIL test\/i18nKeys\.spec\.ts$/
     );
   });
 

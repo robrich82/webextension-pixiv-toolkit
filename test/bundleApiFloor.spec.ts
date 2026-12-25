@@ -1,5 +1,5 @@
 /**
- * The checks build.spec.js runs on the real build, here on small fixtures so
+ * The checks build.spec.ts runs on the real build, here on small fixtures so
  * each is seen to fail.
  */
 import fs from 'fs';

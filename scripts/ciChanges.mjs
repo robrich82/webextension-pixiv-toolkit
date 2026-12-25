@@ -2,7 +2,7 @@
  * Decides which CI jobs a pull request needs from the files it changes, and
  * prints them as `job=true|false` lines for $GITHUB_OUTPUT. A path no rule
  * matches runs every job, so a new directory can't silently skip CI.
- * test/ciChanges.spec.js checks the rules against what the suites import and
+ * test/ciChanges.spec.ts checks the rules against what the suites import and
  * read. Runs on the runner's own Node, before any install: no dependencies.
  *
  *   node scripts/ciChanges.mjs         # jobs for HEAD^1..HEAD
@@ -25,15 +25,15 @@ const RULES = [
   // Shared by the unit specs and the E2E suites. Some helpers are unit-only,
   // which over-runs E2E rather than risk skipping it.
   [/^test\/(fixtures|helpers)\//, ['test', ...E2E, 'lint', 'typecheck']],
-  // The E2E suites, which test/ciChanges.spec.js also reads. The Firefox
+  // The E2E suites, which test/ciChanges.spec.ts also reads. The Firefox
   // harness serves pixiv through the Chromium suite's routes, and the Chromium
   // suite proxies through the Firefox harness's fake pixiv.
   [/^(e2e\/fakePixivRoutes|e2e-firefox\/fakePixiv)\.[cm]?[jt]s$/, ['test', ...E2E, 'lint', 'typecheck']],
   [/^(e2e\/|playwright\.config\.[cm]?[jt]s$)/, ['test', 'e2e_chrome', 'lint', 'typecheck']],
   [/^e2e-firefox\//, ['test', 'e2e_firefox', 'lint', 'typecheck']],
   [/^(test\/|vite\.config\.[cm]?[jt]s$)/, ['test', 'lint', 'typecheck']],
-  // Hooks, which specs such as test/relatedTestsHook.spec.js import and run (so
-  // tsc reads them too), and the settings that register them (test/noMcpRelease.spec.js).
+  // Hooks, which specs such as test/relatedTestsHook.spec.ts import and run (so
+  // tsc reads them too), and the settings that register them (test/noMcpRelease.spec.ts).
   [/^\.claude\/hooks\//, ['test', 'lint', 'typecheck']],
   [/^\.claude\/settings\.json$/, ['test', 'lint']],
   // Skill templates and any code under docs, and the .gitignore files both
@@ -47,7 +47,7 @@ const RULES = [
   [/^\.(gitignore|editorconfig)$/, ['lint']],
   // tsconfig*.json falls through to every job: Vite reads it when it transforms TypeScript.
   [/^(\.mcp\.json|\.git-blame-ignore-revs)$/, []],
-  // test/ciChanges.spec.js reads its custom manager.
+  // test/ciChanges.spec.ts reads its custom manager.
   [/^renovate\.json$/, ['test', 'renovate']]
 ];
 

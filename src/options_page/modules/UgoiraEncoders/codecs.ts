@@ -1,6 +1,6 @@
 /**
  * The video formats and codecs, kept apart from Mediabunny so the settings page doesn't bundle it.
- * test/ugoiraVideoEncoder.spec.js fails if this table drifts from Mediabunny's formats.
+ * test/ugoiraVideoEncoder.spec.ts fails if this table drifts from Mediabunny's formats.
  */
 
 /** A video format ugoira convert to. */
@@ -39,7 +39,7 @@ export const codecSettingKey = (container: VideoContainer) =>
   `ugoira${container.toUpperCase() as Uppercase<VideoContainer>}Codec` as const;
 
 /**
- * The codec strings Mediabunny asks for at 1920x1080 (test/ugoiraCodecs.spec.js pins them). It
+ * The codec strings Mediabunny asks for at 1920x1080 (test/ugoiraCodecs.spec.ts pins them). It
  * picks the level from the real size and bitrate, so this only approximates a conversion.
  */
 const PROBE_CODEC_STRINGS: Record<UgoiraCodec, string> = {

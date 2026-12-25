@@ -1,7 +1,7 @@
 /**
  * The GIF encoder: gifFrame.ts's frames through the real gifenc, read back with probeGif, and
  * the worker pool (pool.ts) over fake workers that run the same encodeGifFrame. Node has no Worker,
- * createImageBitmap or OffscreenCanvas: ugoiraGifWorker.spec.js stubs them for gif.worker.ts, and
+ * createImageBitmap or OffscreenCanvas: ugoiraGifWorker.spec.ts stubs them for gif.worker.ts, and
  * the e2e tests run it for real.
  */
 import { FALLBACK_DELAY } from '@/options_page/modules/UgoiraEncoders/delay';

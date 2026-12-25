@@ -256,8 +256,8 @@ describe('the type check', () => {
     expect(read).toEqual(
       expect.arrayContaining([
         'src/types/globals.d.ts',
-        'test/ciChanges.spec.js',
-        'test/ugoiraGifWorker.spec.js',
+        'test/ciChanges.spec.ts',
+        'test/ugoiraGifWorker.spec.ts',
         'scripts/ciChanges.mjs',
         'e2e/fixtures.js',
         'vite.config.mjs',

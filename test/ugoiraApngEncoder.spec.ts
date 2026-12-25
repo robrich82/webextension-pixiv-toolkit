@@ -1,8 +1,8 @@
 /**
  * The APNG encoder: apngFrame.ts's frames, compressed by Node's own CompressionStream and read back
  * with probeApng, and apng.ts over fake workers that run the same encodeApngFrame. The pool is
- * pool.ts, shared with GIF, and test/ugoiraGifEncoder.spec.js covers its aborts and failures. Node has no Worker,
- * createImageBitmap or OffscreenCanvas: ugoiraApngWorker.spec.js stubs them for apng.worker.ts, and
+ * pool.ts, shared with GIF, and test/ugoiraGifEncoder.spec.ts covers its aborts and failures. Node has no Worker,
+ * createImageBitmap or OffscreenCanvas: ugoiraApngWorker.spec.ts stubs them for apng.worker.ts, and
  * the e2e tests run it for real.
  */
 import zlib from 'node:zlib';

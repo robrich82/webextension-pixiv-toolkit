@@ -59,7 +59,7 @@
             "groupName": "pnpm"
         },
         {
-            "description": "group:vitePlus's packages must move together (test/toolchainPins.spec.js), so keep a major in the same PR instead of splitting it out.",
+            "description": "group:vitePlus's packages must move together (test/toolchainPins.spec.ts), so keep a major in the same PR instead of splitting it out.",
             "extends": ["packages:vitePlus"],
             "separateMajorMinor": false
         },
@@ -69,7 +69,7 @@
             "groupName": "vue-tsc"
         },
         {
-            "description": "@types/node follows the Node major in mise.toml (test/toolchainPins.spec.js); bump its major in the PR that bumps Node's.",
+            "description": "@types/node follows the Node major in mise.toml (test/toolchainPins.spec.ts); bump its major in the PR that bumps Node's.",
             "matchPackageNames": ["@types/node"],
             "matchUpdateTypes": ["major"],
             "enabled": false
@@ -85,7 +85,7 @@
             "schedule": ["* 0-5 * * 1"]
         },
         {
-            "description": "browser-compat-data releases about weekly and only feeds test/build.spec.js's API floor check; take it once a week.",
+            "description": "browser-compat-data releases about weekly and only feeds test/build.spec.ts's API floor check; take it once a week.",
             "matchPackageNames": ["@mdn/browser-compat-data"],
             "schedule": ["* 0-5 * * 1"]
         },

@@ -3,13 +3,13 @@
 ## Requirements
 
 - [mise](https://mise.jdx.dev), which installs the pinned Node and pnpm and
-  runs the commands (see "Tasks"); `test/miseTasks.spec.js` needs it on the PATH
+  runs the commands (see "Tasks"); `test/miseTasks.spec.ts` needs it on the PATH
 - Node and pnpm within the `engines` ranges in `package.json`
 - `mise.toml` pins the exact Node and pnpm versions, for local development and
   CI, and `mise.lock` pins their downloads by checksum
 - `packageManager` pins the same pnpm, integrity hash included; Renovate bumps
   both pnpm pins in one PR and relocks `mise.lock` there, and
-  `test/toolchainPins.spec.js` fails if the pins and the lock disagree
+  `test/toolchainPins.spec.ts` fails if the pins and the lock disagree
 - `pnpm install --frozen-lockfile` to install — `pnpm-lock.yaml` is committed
   and CI installs from it. `mise deps` runs it when its inputs changed or
   `node_modules` is missing, and `mise exec` and `mise run` run it first too
@@ -26,7 +26,7 @@ could then only enforce a floor.
 - **`engines.node`** — one major, the one `mise.toml` pins and CI runs. A
   wider range is a claim nothing tests, and dependencies narrow it without
   notice.
-  `test/engines.spec.js` fails when a locked package's own `engines.node` stops
+  `test/engines.spec.ts` fails when a locked package's own `engines.node` stops
   admitting the whole range, since with `engineStrict` that package would fail
   the install there.
 - **`engines.pnpm`** — the floor is v11, because the settings in
@@ -168,7 +168,7 @@ decision.
 ## Tasks
 
 The commands are `[tasks]` in `mise.toml`, and `mise tasks` lists them.
-`test/miseTasks.spec.js` checks them through the real mise.
+`test/miseTasks.spec.ts` checks them through the real mise.
 
 ## TypeScript
 
@@ -191,7 +191,7 @@ converted yet (#531) import and be imported unchecked.
 | `tsconfig.e2e.json` | `e2e`, the root `*.config.*` | DOM (for `page.evaluate`), Node |
 
 No `@types` package loads unless a project's `types` names it. `@types/node`
-stays on the major of the Node in `mise.toml`, which `test/toolchainPins.spec.js`
+stays on the major of the Node in `mise.toml`, which `test/toolchainPins.spec.ts`
 checks; Renovate leaves its majors to the PR that bumps Node.
 
 tsc checks each file a spec imports under the spec's project as well as its
@@ -240,7 +240,7 @@ it ships, and the `vite@*` and `vitest@*` overrides make every dependency
 resolve to those, so there is one copy of each. Renovate's `group:vitePlus`
 bumps all four in one PR, majors included (`renovate.json` keeps them in it),
 each to its own latest. When a Vitest or vite-plus-core release lands before
-the vite-plus that pins it, `test/toolchainPins.spec.js` fails that PR and
+the vite-plus that pins it, `test/toolchainPins.spec.ts` fails that PR and
 holds the whole group. Leave it: it goes green once a vite-plus pins the
 Vitest the group has reached, which can take weeks, and editing the branch
 stops Renovate from updating it. Code
@@ -310,7 +310,7 @@ rejects the `:has()` selector Vuetify finds focusable elements with, and below
 
 Change them in `package.json`'s `browserslist`: `scripts/build.mjs` derives
 Vite's `build.target`, the Lightning CSS targets that add vendor prefixes, and
-the manifests' minimum versions from it. `test/build.spec.js` checks the
+the manifests' minimum versions from it. `test/build.spec.ts` checks the
 built JS and CSS against the floors (`test/helpers/bundleApiFloor.ts`, whose
 header lists what it can't see), so a dependency bump that uses a newer API it
 knows fails `mise run test`.
@@ -377,7 +377,7 @@ everything, and so does any change to the rules or to `ci.yml`, as do pushes
 and PRs stacked on another branch.
 
 When a suite starts reading a file outside its own directory, add a rule for
-it. `test/ciChanges.spec.js` follows each suite's relative imports and
+it. `test/ciChanges.spec.ts` follows each suite's relative imports and
 `path.join`/`path.resolve(__dirname, …)` reads, transitively, and fails on one
 no rule covers. It can't see a path built from a variable or relative to the
 working directory.
