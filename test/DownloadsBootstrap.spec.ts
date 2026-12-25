@@ -13,13 +13,15 @@ import DownloadService from '@/options_page/services/DownloadService';
 import SettingService from '@/options_page/services/SettingService';
 import DownloadManager from '@/options_page/modules/DownloadManager';
 import DownloadTaskNotifier from '@/options_page/modules/DownloadTaskNotifier';
+import type MultipleDownloadTask from '@/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
 import IllustResource from '@/modules/PageResource/Pixiv/IllustResource';
+import type { IllustResourceContext } from '@/modules/PageResource/Pixiv/IllustResource';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 
-const send = (action, args) => browser.runtime.sendMessage({ to: 'op', action, args });
+const send = (action: string, args?: object) => browser.runtime.sendMessage({ to: 'op', action, args });
 
-const addDownloadArgs = id =>
+const addDownloadArgs = (id: number) =>
   JSON.parse(
     JSON.stringify({
       unpackedResource: IllustResource.create({
@@ -29,12 +31,12 @@ const addDownloadArgs = id =>
         illustType: IllustResource.ILLUST_TYPE,
         pages: [`https://i.pximg.net/img/${id}_p0.png`],
         totalPages: 1
-      }).unpack(),
+      } as IllustResourceContext).unpack(),
       options: { selectedIndexes: [] }
     })
   );
 
-let releaseSettings;
+let releaseSettings: () => void;
 
 beforeEach(async () => {
   Application.instance = undefined;
@@ -57,10 +59,10 @@ beforeEach(async () => {
 
   // Hold the settings load open, so messages can arrive before it finishes.
   const getSettings = SettingService.prototype.getSettings;
-  const held = new Promise(resolve => {
+  const held = new Promise<void>(resolve => {
     releaseSettings = resolve;
   });
-  vi.spyOn(SettingService.prototype, 'getSettings').mockImplementation(function () {
+  vi.spyOn(SettingService.prototype, 'getSettings').mockImplementation(function (this: SettingService) {
     return held.then(() => getSettings.call(this));
   });
 
@@ -76,7 +78,7 @@ afterEach(async () => {
 });
 
 test('the background is told the manager is ready only once the stored settings have loaded', async () => {
-  let ready;
+  let ready: unknown;
   send('download:checkReady').then(answer => {
     ready = answer;
   });
@@ -96,5 +98,6 @@ test('a download that arrives before the settings have loaded is made with the s
   releaseSettings();
 
   await expect(added).resolves.toEqual({ result: true });
-  expect(DownloadManager.getDefault().getTask('pixiv_illust:1').downloadSaveMode).toBe(1);
+  const task = DownloadManager.getDefault().getTask('pixiv_illust:1') as MultipleDownloadTask;
+  expect(task.downloadSaveMode).toBe(1);
 });

@@ -9,16 +9,29 @@ import JSZip from 'jszip';
 import { MAX_PIXELS, decodePng, isPng, readPngHeader } from '@/options_page/modules/UgoiraEncoders/png';
 import { pngChunk } from './helpers/probeApng.mjs';
 
+type Bytes = Uint8Array<ArrayBuffer>;
+
 const suite = await JSZip.loadAsync(fs.readFileSync(new URL('./fixtures/png/decoder-suite.zip', import.meta.url)));
 const names = Object.keys(suite.files)
   .filter(name => name.endsWith('.png'))
   .map(name => name.slice(0, -4));
-const file = name => suite.file(name).async('uint8array');
+const file = (name: string) => suite.file(name)!.async('uint8array') as Promise<Bytes>;
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 /** A PNG of `rows` (each its filter byte, then its bytes), with `chunks` between IHDR and IDAT. */
-const png = ({ width, height, depth = 8, colorType, interlace = 0 }, rows, chunks = [], after = []) => {
+const png = (
+  {
+    width,
+    height,
+    depth = 8,
+    colorType,
+    interlace = 0
+  }: { width: number; height: number; depth?: number; colorType: number; interlace?: number },
+  rows: ArrayLike<number>,
+  chunks: Buffer[] = [],
+  after: number[] = []
+) => {
   const ihdr = Buffer.alloc(13);
 
   ihdr.writeUInt32BE(width);
@@ -38,7 +51,7 @@ const png = ({ width, height, depth = 8, colorType, interlace = 0 }, rows, chunk
 };
 
 /** Filters raw rows with one PNG filter type, as an encoder would. */
-const filterRows = (raw, rows, rowBytes, bpp, filter) => {
+const filterRows = (raw: Uint8Array, rows: number, rowBytes: number, bpp: number, filter: number) => {
   const out = new Uint8Array(rows * (rowBytes + 1));
 
   for (let y = 0; y < rows; y++) {
@@ -58,17 +71,17 @@ const filterRows = (raw, rows, rowBytes, bpp, filter) => {
   return out;
 };
 
-const ihdrOf = bytes => ({ depth: bytes[24], colorType: bytes[25], interlace: bytes[28] });
+const ihdrOf = (bytes: Uint8Array) => ({ depth: bytes[24], colorType: bytes[25], interlace: bytes[28] });
 
 /** The PNG with the first `type` chunk replaced by `replacements`, or removed. */
-const replaceChunk = (bytes, type, ...replacements) => {
+const replaceChunk = (bytes: Uint8Array, type: string, ...replacements: Uint8Array[]) => {
   const { at, length } = findChunk(bytes, type);
 
   return new Uint8Array(Buffer.concat([bytes.subarray(0, at), ...replacements, bytes.subarray(at + 12 + length)]));
 };
 
 test('the suite covers every colour type and bit depth, and interlacing', async () => {
-  const seen = new Set();
+  const seen = new Set<string>();
 
   for (const name of names) {
     const { depth, colorType, interlace } = ihdrOf(await file(`${name}.png`));
@@ -119,7 +132,7 @@ describe.each([
       { length: width * height * bpp },
       () => (seed = (seed * 1664525 + 1013904223) >>> 0) >>> 24
     );
-    const sample = (pixel, i) =>
+    const sample = (pixel: number, i: number) =>
       depth === 16
         ? ((((raw[pixel * bpp + i * 2] << 8) | raw[pixel * bpp + i * 2 + 1]) + 128) / 257) | 0
         : raw[pixel * bpp + i];
@@ -131,7 +144,7 @@ describe.each([
           2: [sample(p, 0), sample(p, 1), sample(p, 2), 255],
           0: [sample(p, 0), sample(p, 0), sample(p, 0), 255],
           4: [sample(p, 0), sample(p, 0), sample(p, 0), sample(p, 1)]
-        })[colorType]
+        })[colorType]!
     ).flat();
 
     const { pixels } = await decodePng(
@@ -203,7 +216,7 @@ describe('tRNS', () => {
     ['empty, on a palette', 3, [pngChunk('PLTE', [0, 0, 0]), pngChunk('tRNS', [])]],
     ['before the palette', 3, [pngChunk('tRNS', [10]), pngChunk('PLTE', [0, 0, 0])]]
   ])('one %s is ignored, and gives no alpha', async (_, colorType, chunks) => {
-    const bpp = { 0: 1, 2: 3, 3: 1, 6: 4 }[colorType];
+    const bpp = { 0: 1, 2: 3, 3: 1, 6: 4 }[colorType]!;
     const bytes = png({ width: 1, height: 1, colorType }, [0, ...new Array(bpp).fill(0)], chunks);
 
     expect((await decodePng(bytes)).pixels[3]).toBe(colorType === 6 ? 0 : 255);
@@ -213,7 +226,8 @@ describe('tRNS', () => {
   test('a palette counts only as far as the bit depth can index, as libpng truncates it', async () => {
     // A 1-bit image indexes two colours, so of this three-colour palette's tRNS only two entries can count.
     const palette = pngChunk('PLTE', [1, 1, 1, 2, 2, 2, 3, 3, 3]);
-    const of = trns => png({ width: 1, height: 1, depth: 1, colorType: 3 }, [0, 0], [palette, pngChunk('tRNS', trns)]);
+    const of = (trns: number[]) =>
+      png({ width: 1, height: 1, depth: 1, colorType: 3 }, [0, 0], [palette, pngChunk('tRNS', trns)]);
 
     expect((await decodePng(of([7, 8, 9]))).pixels[3]).toBe(255);
     expect((await readPngHeader(new Blob([of([7, 8, 9])]))).alpha).toBe(false);
@@ -247,14 +261,14 @@ describe('tRNS', () => {
 
 describe('image data', () => {
   const rgb = png({ width: 1, height: 1, colorType: 2 }, [0, 1, 2, 3]);
-  const withIdat = (...data) =>
+  const withIdat = (...data: ArrayLike<number>[]) =>
     replaceChunk(rgb, 'IDAT', pngChunk('IDAT', Buffer.concat(data.map(part => Buffer.from(part)))));
-  const zlibOf = rows => zlib.deflateSync(Uint8Array.from(rows));
+  const zlibOf = (rows: number[]) => zlib.deflateSync(Uint8Array.from(rows));
   /**
    * A DecompressionStream that refuses its input, as the browsers' does bytes after the zlib stream,
    * and also on flush, so empty input is refused too.
    */
-  const refusing = (error = new TypeError('Junk found after end of compressed data.')) =>
+  const refusing = (error: unknown = new TypeError('Junk found after end of compressed data.')) =>
     vi.stubGlobal(
       'DecompressionStream',
       class {
@@ -492,8 +506,8 @@ describe('readPngHeader', () => {
   });
 
   test.each([
-    ['no image data', bytes => bytes.subarray(0, 33), 'no image data'],
-    ['no IHDR', bytes => replaceChunk(bytes, 'IHDR'), 'no IHDR']
+    ['no image data', (bytes: Bytes) => bytes.subarray(0, 33), 'no image data'],
+    ['no IHDR', (bytes: Bytes) => replaceChunk(bytes, 'IHDR'), 'no IHDR']
   ])('a PNG with %s is refused', async (_, edit, message) => {
     await expect(readPngHeader(new Blob([edit(await file('rgb8.png'))]))).rejects.toThrow(message);
   });
@@ -501,11 +515,12 @@ describe('readPngHeader', () => {
 
 describe('an IHDR of the wrong length', () => {
   const ihdr = Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
-  const of = (...chunks) => replaceChunk(png({ width: 1, height: 1, colorType: 2 }, [0, 1, 2, 3]), 'IHDR', ...chunks);
+  const of = (...chunks: Buffer[]) =>
+    replaceChunk(png({ width: 1, height: 1, colorType: 2 }, [0, 1, 2, 3]), 'IHDR', ...chunks);
 
   test.each([
-    ['decodePng', bytes => decodePng(bytes)],
-    ['readPngHeader', bytes => readPngHeader(new Blob([bytes]))]
+    ['decodePng', (bytes: Bytes) => decodePng(bytes)],
+    ['readPngHeader', (bytes: Bytes) => readPngHeader(new Blob([bytes]))]
   ])('is refused by %s, saying so, even with a good one after it', async (_, read) => {
     await expect(read(of(pngChunk('IHDR', ihdr.subarray(0, 12))))).rejects.toThrow(
       "The PNG's IHDR chunk is 12 bytes, not 13"
@@ -517,8 +532,8 @@ describe('an IHDR of the wrong length', () => {
 });
 
 test.each([
-  ['decodePng', bytes => decodePng(bytes)],
-  ['readPngHeader', bytes => readPngHeader(new Blob([bytes]))]
+  ['decodePng', (bytes: Bytes) => decodePng(bytes)],
+  ['readPngHeader', (bytes: Bytes) => readPngHeader(new Blob([bytes]))]
 ])('a second PLTE is refused by %s, as libpng and the browsers refuse it', async (_, read) => {
   const bytes = png(
     { width: 1, height: 1, colorType: 3 },
@@ -530,7 +545,7 @@ test.each([
 });
 
 describe('decodePng refuses', () => {
-  const broken = async (name, edit) => {
+  const broken = async (name: string, edit: (bytes: Bytes) => void) => {
     const bytes = (await file(`${name}.png`)).slice();
     edit(bytes);
     return bytes;
@@ -539,42 +554,42 @@ describe('decodePng refuses', () => {
   test.each([
     [
       'not a PNG',
-      bytes => {
+      (bytes: Bytes) => {
         bytes[1] = 0;
       },
       'Not a PNG'
     ],
     [
       'a depth the colour type does not allow',
-      bytes => {
+      (bytes: Bytes) => {
         bytes[24] = 4;
       },
       'depth 4, colour type 2'
     ],
     [
       'a compression method',
-      bytes => {
+      (bytes: Bytes) => {
         bytes[26] = 1;
       },
       'compression 1'
     ],
     [
       'a filter method',
-      bytes => {
+      (bytes: Bytes) => {
         bytes[27] = 1;
       },
       'filter 1'
     ],
     [
       'an unknown interlace',
-      bytes => {
+      (bytes: Bytes) => {
         bytes[28] = 2;
       },
       'interlace 2'
     ],
     [
       'a zero width',
-      bytes => {
+      (bytes: Bytes) => {
         bytes.fill(0, 16, 20);
       },
       '0x9'
@@ -649,7 +664,7 @@ test('isPng', () => {
   expect(isPng(new Uint8Array([0xff, 0xd8, 0xff]))).toBe(false);
 });
 
-function findChunk(bytes, type) {
+function findChunk(bytes: Uint8Array, type: string) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
 
   for (let at = 8; at < bytes.length; at += 12 + view.getUint32(at)) {

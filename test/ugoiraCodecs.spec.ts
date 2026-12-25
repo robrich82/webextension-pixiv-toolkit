@@ -7,10 +7,10 @@ afterEach(() => {
 });
 
 /** Stubs VideoEncoder with the given isConfigSupported, and returns the mock. */
-function stubEncoder(isConfigSupported) {
+function stubEncoder(isConfigSupported: typeof VideoEncoder.isConfigSupported) {
   vi.stubGlobal('VideoEncoder', { isConfigSupported: vi.fn(isConfigSupported) });
 
-  return globalThis.VideoEncoder.isConfigSupported;
+  return vi.mocked(globalThis.VideoEncoder.isConfigSupported);
 }
 
 describe('encodableCodecs', () => {
@@ -70,7 +70,7 @@ describe('encodableCodecs', () => {
 });
 
 test("names each format's codec setting", () => {
-  expect(['webm', 'mp4', 'mov', 'mkv'].map(codecSettingKey)).toEqual([
+  expect((['webm', 'mp4', 'mov', 'mkv'] as const).map(codecSettingKey)).toEqual([
     'ugoiraWEBMCodec',
     'ugoiraMP4Codec',
     'ugoiraMOVCodec',

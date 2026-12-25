@@ -22,6 +22,7 @@ describe('createEventBus', () => {
     const listener = vi.fn();
 
     bus.$on('pagechange', listener);
+    // @ts-expect-error $emit takes one payload
     bus.$emit('pagechange', { url: 'u', type: 'illust' }, 'dropped');
 
     expect(listener.mock.calls).toEqual([[{ url: 'u', type: 'illust' }]]);

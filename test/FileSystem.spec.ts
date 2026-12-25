@@ -72,7 +72,7 @@ describe('revokeWhenSaved', () => {
 
   const startDownload = () => browser.downloads.download({ url, filename: 'a.png' });
 
-  const watch = downloadId => fileSystem().revokeWhenSaved(downloadId, url);
+  const watch = (downloadId: number) => fileSystem().revokeWhenSaved(downloadId, url);
 
   const expectNoListeners = () => {
     expect(browser.downloads.onChanged.hasListeners()).toBe(false);
@@ -125,7 +125,7 @@ describe('revokeWhenSaved', () => {
     watch(downloadId);
     await browser._fake.flush();
     // A finished download that hasn't announced it yet would be revoked by any lookup.
-    browser.downloads.items.get(downloadId).state = 'complete';
+    browser.downloads.items.get(downloadId)!.state = 'complete';
 
     browser._fake.changeDownload(downloadId, { filename: 'b.png' });
     await browser._fake.flush();
@@ -173,7 +173,7 @@ describe('revokeWhenSaved', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(url);
   });
 
-  test.each(['complete', 'interrupted'])('revokes at once when the download was already %s', async state => {
+  test.each(['complete', 'interrupted'] as const)('revokes at once when the download was already %s', async state => {
     const downloadId = await startDownload();
     browser._fake.finishDownload(downloadId, state);
 

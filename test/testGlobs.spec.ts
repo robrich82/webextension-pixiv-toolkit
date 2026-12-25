@@ -9,7 +9,16 @@ import fs from 'fs';
 import path from 'path';
 import playwright from '../playwright.config.js';
 import { viteConfig } from '../scripts/build.mjs';
-import config from '../vite.config.mjs';
+import viteOptions from '../vite.config.mjs';
+
+/** The parts of the Vite config read here, which its own type leaves optional. */
+const config = viteOptions as unknown as {
+  resolve: { extensions: string[] };
+  test: {
+    projects: { test: { name: string; include: string[]; exclude?: string[] } }[];
+    coverage: { include: string[]; exclude: string[]; thresholds: Record<string, unknown> };
+  };
+};
 
 const ROOT = path.resolve(__dirname, '..');
 // Untracked files too, so a spec written but not yet added is checked locally.
@@ -20,22 +29,23 @@ const FILES = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--
   .split('\0')
   .filter(file => file && fs.existsSync(path.join(ROOT, file)));
 
-const matches = (file, globs = []) => globs.some(glob => path.posix.matchesGlob(file, glob));
+const matches = (file: string, globs: string[] = []) => globs.some(glob => path.posix.matchesGlob(file, glob));
 
 /** The files whose paths match `pattern`, failing rather than leaving a test.each empty. */
-function filesLike(pattern) {
+function filesLike(pattern: RegExp) {
   const found = FILES.filter(file => pattern.test(file));
   if (!found.length) throw new Error(`No file matches ${pattern}`);
   return found;
 }
 
 /** The Vitest project that runs `file`, if any. */
-const projectFor = file =>
+const projectFor = (file: string) =>
   config.test.projects.find(({ test }) => matches(file, test.include) && !matches(file, test.exclude))?.test.name;
 
 /** Whether Playwright runs `file`. */
-const playwrightRuns = file =>
-  file.startsWith(`${path.posix.normalize(playwright.testDir)}/`) && path.posix.matchesGlob(file, playwright.testMatch);
+const playwrightRuns = (file: string) =>
+  file.startsWith(`${path.posix.normalize(playwright.testDir!)}/`) &&
+  path.posix.matchesGlob(file, playwright.testMatch as string);
 
 /** The glob `mise run test:e2e:firefox` passes to `node --test`. */
 const firefoxGlob = (() => {
@@ -48,7 +58,7 @@ const firefoxGlob = (() => {
 })();
 
 /** Whether Vitest, Playwright or the Firefox suite runs `file`. */
-const anyRunnerRuns = file =>
+const anyRunnerRuns = (file: string) =>
   Boolean(projectFor(file)) || playwrightRuns(file) || path.posix.matchesGlob(file, firefoxGlob);
 
 // Catches a test named for the wrong runner (`test/x.test.ts`, `e2e/x.spec.ts`), which no runner picks up.
@@ -63,7 +73,8 @@ describe('every test file', () => {
 });
 
 /** Whether `file` counts toward coverage. */
-const covered = file => matches(file, config.test.coverage.include) && !matches(file, config.test.coverage.exclude);
+const covered = (file: string) =>
+  matches(file, config.test.coverage.include) && !matches(file, config.test.coverage.exclude);
 
 describe('Vitest', () => {
   test.each(filesLike(/^test\/.*\.spec\.[cm]?[jt]s$/))('runs %s', file => {
@@ -132,7 +143,7 @@ describe('coverage', () => {
 
 // Tests resolve extensionless imports as the build does, TypeScript included.
 test('resolves the same extensions as the build', () => {
-  const build = viteConfig({ platform: 'chrome', outDir: 'dist/chrome', build: {} });
+  const build = viteConfig({ platform: 'chrome', watch: false, outDir: 'dist/chrome', build: {} });
 
   expect(config.resolve.extensions).toEqual(build.resolve.extensions);
   expect(build.resolve.extensions).toEqual(expect.arrayContaining(['.ts', '.mts']));

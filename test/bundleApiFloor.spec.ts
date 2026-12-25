@@ -10,7 +10,7 @@ import { compatReports, newerApiUses, versionAdded } from './helpers/bundleApiFl
 const DEXIE_GUARD = /(?<![\w$])([\w$]+)\.withResolvers\)?&&\([\w$]+\.withResolvers=\1\.withResolvers\)/g;
 const MEDIABUNNY_GUARD = /[`'"]transferToFixedLength[`'"]\s*in\s*([\w$.]+)\s*\?\s*\1\.transferToFixedLength\(/g;
 
-let out;
+let out: string;
 
 beforeEach(() => {
   out = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-api-floor-'));
@@ -20,7 +20,7 @@ afterEach(() => {
   fs.rmSync(out, { recursive: true, force: true });
 });
 
-function write(file, content) {
+function write(file: string, content: string) {
   fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
   fs.writeFileSync(path.join(out, file), content);
 }

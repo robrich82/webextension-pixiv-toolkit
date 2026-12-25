@@ -72,7 +72,7 @@ afterAll(() => fs.rmSync(PROJECT, { recursive: true, force: true }));
 // Only the scratch project's config and state count. CI and MISE_YES are set
 // the way CI and run_task set them, and MISE_TASK_SKIP_DEPENDS too, to show the
 // hook's dry run ignores them.
-const env = {
+const env: NodeJS.ProcessEnv = {
   ...process.env,
   CLAUDE_PROJECT_DIR: PROJECT,
   MISE_GLOBAL_CONFIG_FILE: NO_CONFIG,
@@ -92,11 +92,12 @@ beforeAll(() => {
   expect(result.status, result.error?.message ?? result.stderr).toBe(0);
 }, 30000);
 
-const hook = (input, hookEnv = env) =>
+const hook = (input: string, hookEnv = env) =>
   spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', env: hookEnv, timeout: 30000 });
-const runTask = (task, args = []) => JSON.stringify({ tool_name: 'mcp__mise__run_task', tool_input: { task, args } });
+const runTask = (task: string, args: string[] = []) =>
+  JSON.stringify({ tool_name: 'mcp__mise__run_task', tool_input: { task, args } });
 
-const denied = reason => ({
+const denied = (reason: string) => ({
   hookSpecificOutput: {
     hookEventName: 'PreToolUse',
     permissionDecision: 'deny',
@@ -134,8 +135,8 @@ describe('the hook', { timeout: 30000 }, () => {
   // The project trusts nothing by path, and mise trusts everything on a CI runner.
   describe('a project that is not trusted', () => {
     const { MISE_TRUSTED_CONFIG_PATHS, GITHUB_ACTIONS, CONTINUOUS_INTEGRATION, ...rest } = env;
-    let dir;
-    let untrusted;
+    let dir: string;
+    let untrusted: NodeJS.ProcessEnv;
 
     beforeEach(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'no-mcp-release-untrusted-'));
@@ -280,9 +281,11 @@ function bash() {
 }
 
 describe('.claude/settings.json', () => {
-  const settings = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/settings.json'), 'utf8'));
+  const settings: {
+    hooks: { PreToolUse: { matcher: string; hooks: { command: string; shell?: string; onFailure?: string }[] }[] };
+  } = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/settings.json'), 'utf8'));
   // Claude Code tests a regular-expression matcher unanchored; this one anchors itself.
-  const runs = tool =>
+  const runs = (tool: string) =>
     settings.hooks.PreToolUse.filter(({ matcher }) => new RegExp(matcher).test(tool))
       .flatMap(({ hooks }) => hooks)
       .find(({ command }) => command.includes('no-mcp-release.js'));
@@ -311,11 +314,11 @@ describe('.claude/settings.json', () => {
   );
 
   test('blocks the call when the hook fails', () => {
-    expect(runs('mcp__mise__run_task').onFailure).toBe('block');
+    expect(runs('mcp__mise__run_task')!.onFailure).toBe('block');
   });
 
   test('runs the hook as Claude Code does', { timeout: 30000 }, () => {
-    const entry = runs('mcp__mise__run_task');
+    const entry = runs('mcp__mise__run_task')!;
     expect(entry.shell).toBe('bash');
 
     // CLAUDE_PROJECT_DIR is the real repo here, which has no task that asks, so

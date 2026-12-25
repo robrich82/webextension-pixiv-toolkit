@@ -28,7 +28,7 @@ const env = {
   NO_COLOR: '1'
 };
 
-function mise(...args) {
+function mise(...args: string[]) {
   const result = spawnSync('mise', args, {
     cwd: ROOT,
     encoding: 'utf8',
@@ -46,7 +46,7 @@ function mise(...args) {
  * single-quotes some task arguments in the echo (`'--a=b'`) and on Windows it
  * doesn't, so the quotes are dropped.
  */
-function dryRun(...args) {
+function dryRun(...args: string[]) {
   const { status, stderr } = mise('run', '-n', ...args);
   expect(status, stderr).toBe(0);
   return [...stderr.matchAll(/^\[([^\]]+)\] \$ (.+)$/gm)].map(
@@ -56,7 +56,7 @@ function dryRun(...args) {
 
 const listed = mise('tasks', 'ls', '--json');
 if (listed.status !== 0) throw new Error(`mise tasks ls failed:\n${listed.stderr}`);
-const tasks = JSON.parse(listed.stdout);
+const tasks: { name: string; description: string; run: string[] }[] = JSON.parse(listed.stdout);
 
 describe('mise tasks', { timeout: 30000 }, () => {
   test('mise validates every task', () => {

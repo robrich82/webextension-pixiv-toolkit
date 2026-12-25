@@ -15,7 +15,7 @@ const run = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
-let tmp;
+let tmp: string;
 
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-package-'));
@@ -25,7 +25,7 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
 });
 
-function writeTree(dir, files) {
+function writeTree(dir: string, files: Record<string, string>) {
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     fs.writeFileSync(path.join(dir, name), text);
@@ -35,10 +35,10 @@ function writeTree(dir, files) {
 }
 
 describe('a real Chrome build', () => {
-  let build;
-  let zipPath;
-  let result;
-  let entries;
+  let build: string;
+  let zipPath: string;
+  let result: ReturnType<typeof packageChrome>;
+  let entries: ReturnType<typeof unzipSync>;
 
   beforeAll(async () => {
     build = path.join(tmp, 'chrome');

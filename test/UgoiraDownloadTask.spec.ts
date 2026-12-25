@@ -8,28 +8,30 @@ import RealJSZip from 'jszip/dist/jszip.min.js';
 import browser from './doubles/browser';
 import { fakeDownloadFileBackground } from './helpers/downloadFileBackground';
 import UgoiraDownloadTask, { ZipRepo } from '@/options_page/modules/DownloadTasks/Pixiv/UgoiraDownloadTask';
+import type { UgoiraDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/Pixiv/UgoiraDownloadTask';
 import DownloadManager from '@/options_page/modules/DownloadManager';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 import { encodeVideo } from '@/options_page/modules/UgoiraEncoders/video';
 import { encodeGif } from '@/options_page/modules/UgoiraEncoders/gif';
 import { encodeApng } from '@/options_page/modules/UgoiraEncoders/apng';
 
 // Node has no WebCodecs; test/ugoiraVideoEncoder.spec.ts and the e2e tests cover the encoder.
 vi.mock('@/options_page/modules/UgoiraEncoders/video', async importOriginal => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('@/options_page/modules/UgoiraEncoders/video')>()),
   encodeVideo: vi.fn()
 }));
 // Node has no Worker or OffscreenCanvas; test/ugoiraGifEncoder.spec.ts, test/ugoiraApngEncoder.spec.ts
 // and the e2e tests cover the encoders.
 vi.mock('@/options_page/modules/UgoiraEncoders/gif', async importOriginal => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('@/options_page/modules/UgoiraEncoders/gif')>()),
   encodeGif: vi.fn()
 }));
 vi.mock('@/options_page/modules/UgoiraEncoders/apng', async importOriginal => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('@/options_page/modules/UgoiraEncoders/apng')>()),
   encodeApng: vi.fn()
 }));
 
-const resourceUrl = id => `https://i.pximg.net/img-zip-ugoira/img/${id}_ugoira1920x1080.zip`;
+const resourceUrl = (id: string) => `https://i.pximg.net/img-zip-ugoira/img/${id}_ugoira1920x1080.zip`;
 const frames = [
   { file: '000000.jpg', delay: 100 },
   { file: '000001.jpg', delay: 250 }
@@ -37,8 +39,8 @@ const frames = [
 // The tasks encode an APNG unless a test says otherwise.
 const APNG = { data: new Uint8Array([1, 2, 3]), mimeType: 'image/apng', extension: 'apng' };
 
-let background;
-let saved;
+let background: ReturnType<typeof fakeDownloadFileBackground>;
+let saved: { url: string; filename: string; blob: Blob }[];
 let nextId = 1000;
 
 const framesZip = async () => {
@@ -47,7 +49,11 @@ const framesZip = async () => {
   return zip.generateAsync({ type: 'nodebuffer' });
 };
 
-const createTask = ({ id = `${nextId++}`, taskId = `pixiv:${id}:apng`, ...options } = {}) =>
+const createTask = ({
+  id = `${nextId++}`,
+  taskId = `pixiv:${id}:apng`,
+  ...options
+}: Partial<UgoiraDownloadTaskOptions> & { taskId?: string } = {}) =>
   UgoiraDownloadTask.create({
     uid: `pixiv:${id}`,
     id: taskId,
@@ -64,22 +70,22 @@ const createTask = ({ id = `${nextId++}`, taskId = `pixiv:${id}:apng`, ...option
       illustOriginalSrc: resourceUrl(id),
       illustMimeType: 'image/jpeg',
       illustFrames: frames
-    },
+    } as UgoiraDownloadTaskOptions['context'],
     ...options
   });
 
 /** Answers the task's frames zip request. */
-const completeDownload = async task => {
+const completeDownload = async (task: UgoiraDownloadTask) => {
   await vi.waitFor(() => expect(background.request(task.options.resource)).toBeDefined());
   background.request(task.options.resource).complete(await framesZip(), 'application/zip');
 };
 
 const savedNames = () => saved.map(file => file.filename);
 
-const events = task => {
-  const fired = [];
+const events = (task: UgoiraDownloadTask) => {
+  const fired: string[] = [];
 
-  for (const name of ['start', 'complete', 'failure', 'pause']) {
+  for (const name of ['start', 'complete', 'failure', 'pause'] as const) {
     task.addListener(name, () => fired.push(name));
   }
 
@@ -92,29 +98,29 @@ beforeEach(() => {
       downloadTasksWhenDownloadingImages: 1,
       downloadRelativeLocation: 'ugoira',
       enableDownloadMetadata: false
-    }
+    } as StoredSettings
   };
   vi.stubGlobal('JSZip', RealJSZip);
   // Module mocks keep their calls across tests; vi.restoreAllMocks() restores only spies.
   for (const encode of [encodeVideo, encodeGif, encodeApng]) {
-    encode.mockReset();
+    vi.mocked(encode).mockReset();
   }
-  encodeApng.mockResolvedValue(APNG);
+  vi.mocked(encodeApng).mockResolvedValue(APNG);
   saved = [];
   background = fakeDownloadFileBackground();
 
   // Read each saved blob while its object url is still alive.
   const createObjectURL = URL.createObjectURL;
-  const blobs = new Map();
+  const blobs = new Map<string, Blob>();
   vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => {
     const url = createObjectURL(blob);
-    blobs.set(url, blob);
+    blobs.set(url, blob as Blob);
     return url;
   });
   // Records each save; fakeDownloadFileBackground answers it.
   browser.runtime.onMessage.addListener(message => {
     if (message.to === 'ws' && message.action === 'download:saveFile') {
-      saved.push({ url: message.args.url, filename: message.args.filename, blob: blobs.get(message.args.url) });
+      saved.push({ url: message.args.url, filename: message.args.filename, blob: blobs.get(message.args.url)! });
     }
   });
 });
@@ -150,15 +156,15 @@ test.each(['apng', 'zip'])('keeps the %s blob url until its download finishes (#
   await browser._fake.flush();
 
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
-  browser._fake.finishDownload(background.saves[0].downloadId, 'interrupted');
+  browser._fake.finishDownload(background.saves[0].downloadId!, 'interrupted');
   await browser._fake.flush();
-  expect(URL.revokeObjectURL.mock.calls).toEqual([[saved[0].url]]);
+  expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([[saved[0].url]]);
 });
 
 test('a zip task saves the frames zip, converts nothing and is done processing', async () => {
   const task = createTask({ id: '180', convertType: 'zip' });
   const fired = events(task);
-  const progresses = [];
+  const progresses: number[] = [];
   task.addListener('progress', progress => progresses.push(progress));
 
   task.start();
@@ -230,11 +236,11 @@ test.each([
   await vi.waitFor(() => expect(task.isComplete()).toBe(true));
 
   const zip = await RealJSZip.loadAsync(await saved[0].blob.arrayBuffer());
-  expect(JSON.parse(await zip.file('animation.json').async('string'))).toEqual(json);
+  expect(JSON.parse(await zip.file('animation.json')!.async('string'))).toEqual(json);
 });
 
 test.each(['apng', 'zip'])('a %s task saves the work information beside it when metadata is on', async convertType => {
-  window.$app.settings.enableDownloadMetadata = true;
+  window.$app!.settings!.enableDownloadMetadata = true;
   const revoke = vi.spyOn(URL, 'revokeObjectURL');
   const task = createTask({ id: convertType === 'apng' ? '125' : '135', convertType });
   const name = `ugoira/${task.options.context.id}_Moving.info.json`;
@@ -245,22 +251,22 @@ test.each(['apng', 'zip'])('a %s task saves the work information beside it when 
   // #307: beside the saved file, not in the Downloads root.
   await vi.waitFor(() => expect(savedNames()).toContain(name));
 
-  const info = saved.find(file => file.filename === name);
+  const info = saved.find(file => file.filename === name)!;
   expect(JSON.parse(await info.blob.text())).toMatchObject({ id: task.options.context.id, title: 'Moving' });
-  const infoSave = background.saves.find(save => save.filename === name);
+  const infoSave = background.saves.find(save => save.filename === name)!;
   await browser._fake.flush();
   expect(revoke).not.toHaveBeenCalledWith(infoSave.url);
-  browser._fake.finishDownload(infoSave.downloadId);
+  browser._fake.finishDownload(infoSave.downloadId!);
   await browser._fake.flush();
   expect(revoke).toHaveBeenCalledWith(infoSave.url);
 });
 
 test('reports conversion progress, and toJson carries it with the convert type', async () => {
   const task = createTask({ id: '127' });
-  const progresses = [];
+  const progresses: number[] = [];
   task.addListener('progress', progress => progresses.push(progress));
-  encodeApng.mockImplementation(async ({ onProgress }) => {
-    onProgress(0.5);
+  vi.mocked(encodeApng).mockImplementation(async ({ onProgress }) => {
+    onProgress!(0.5);
     return APNG;
   });
 
@@ -284,7 +290,7 @@ test('a conversion that fails fails the task and saves nothing', async () => {
   const task = createTask({ id: '128' });
   const fired = events(task);
   const error = new Error('Could not encode APNG frame 1: decode failed');
-  encodeApng.mockRejectedValue(error);
+  vi.mocked(encodeApng).mockRejectedValue(error);
 
   task.start();
   await completeDownload(task);
@@ -347,14 +353,14 @@ test('a second task for the same work converts the cached zip without downloadin
   await completeDownload(first);
   await vi.waitFor(() => expect(first.isComplete()).toBe(true));
 
-  encodeGif.mockResolvedValue({ data: new Uint8Array([7]), mimeType: 'image/gif', extension: 'gif' });
+  vi.mocked(encodeGif).mockResolvedValue({ data: new Uint8Array([7]), mimeType: 'image/gif', extension: 'gif' });
   const second = createTask({ id: '130', taskId: 'pixiv:130:gif', convertType: 'gif' });
   await second.start();
   await vi.waitFor(() => expect(second.isComplete()).toBe(true));
 
   expect(background.requests).toHaveLength(1);
   expect(second.progress).toBe(1);
-  expect(await Promise.all(encodeGif.mock.calls[0][0].frames.map(frame => frame.image.text()))).toEqual([
+  expect(await Promise.all(vi.mocked(encodeGif).mock.calls[0][0].frames.map(frame => frame.image.text()))).toEqual([
     'frame 0',
     'frame 1'
   ]);
@@ -382,7 +388,7 @@ test('a second start() while the cached zip loads converts it once', async () =>
 // #311: the task used to stay downloading for good, as the rejection went unhandled.
 describe('a cached zip that will not load', () => {
   const notAZip = new Blob(['not a zip']);
-  const cacheGarbage = id => ZipRepo.getDefault().storeZip(`pixiv:${id}`, notAZip);
+  const cacheGarbage = (id: string) => ZipRepo.getDefault().storeZip(`pixiv:${id}`, notAZip);
 
   test('is dropped, and the work is downloaded and converted instead', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -422,7 +428,7 @@ test('retrying a ugoira whose conversion failed, through the download manager, c
   DownloadManager.defaultInstance = undefined;
   const manager = DownloadManager.getDefault();
   const task = createTask({ id: '140' });
-  encodeApng.mockRejectedValueOnce(new Error('Could not encode APNG frame 1: decode failed'));
+  vi.mocked(encodeApng).mockRejectedValueOnce(new Error('Could not encode APNG frame 1: decode failed'));
   await manager.addTask(task);
   await completeDownload(task);
   await vi.waitFor(() => expect(task.isFailure()).toBe(true));
@@ -440,12 +446,12 @@ test('retrying a ugoira whose conversion failed, through the download manager, c
 });
 
 /** Completes a first task for the work, so the next one's frames zip comes from the cache. */
-const cacheZip = async id => {
+const cacheZip = async (id: string) => {
   const first = createTask({ id });
   first.start();
   await completeDownload(first);
   await vi.waitFor(() => expect(first.isComplete()).toBe(true));
-  encodeApng.mockClear();
+  vi.mocked(encodeApng).mockClear();
   saved.length = 0;
 };
 
@@ -504,7 +510,7 @@ describe('a task stopped while its cached zip loads', () => {
 
 // #453
 describe('a task deleted through the download manager while it converts', () => {
-  let manager;
+  let manager: DownloadManager;
 
   beforeEach(() => {
     DownloadManager.defaultInstance = undefined;
@@ -515,14 +521,14 @@ describe('a task deleted through the download manager while it converts', () => 
     const consoleError = vi.spyOn(console, 'error');
     const task = createTask({ id: '173', taskId: 'pixiv:173:gif', convertType: 'gif' });
     const fired = events(task);
-    const updates = [];
+    const updates: string[] = [];
     manager.addListener('update', ids => updates.push(...ids));
-    let encodeSignal;
-    encodeGif.mockImplementation(
+    let encodeSignal: AbortSignal | undefined;
+    vi.mocked(encodeGif).mockImplementation(
       ({ signal }) =>
         new Promise((resolve, reject) => {
           encodeSignal = signal;
-          signal.addEventListener('abort', () => reject(signal.reason));
+          signal!.addEventListener('abort', () => reject(signal!.reason));
         })
     );
 
@@ -534,7 +540,7 @@ describe('a task deleted through the download manager while it converts', () => 
     await manager.deleteTask(task.id);
     await settle();
 
-    expect(encodeSignal.aborted).toBe(true);
+    expect(encodeSignal!.aborted).toBe(true);
     expect(fired).toEqual(['start']);
     expect(task.lastError).toBeUndefined();
     expect(task.isFailure()).toBe(false);
@@ -546,7 +552,7 @@ describe('a task deleted through the download manager while it converts', () => 
   test('saves nothing when deleted as the encoding finishes', async () => {
     const task = createTask({ id: '174' });
     const fired = events(task);
-    encodeApng.mockImplementation(async () => {
+    vi.mocked(encodeApng).mockImplementation(async () => {
       await manager.deleteTask(task.id);
       return APNG;
     });
@@ -585,7 +591,7 @@ describe('a task deleted through the download manager while it converts', () => 
     const task = createTask({ id: '176', taskId: 'pixiv:176:zip', convertType: 'zip' });
     const fired = events(task);
     const generateAsync = RealJSZip.prototype.generateAsync;
-    vi.spyOn(RealJSZip.prototype, 'generateAsync').mockImplementation(function (...args) {
+    vi.spyOn(RealJSZip.prototype, 'generateAsync').mockImplementation(function (this: RealJSZip, ...args) {
       manager.deleteTask(task.id);
       return generateAsync.apply(this, args);
     });
@@ -600,12 +606,12 @@ describe('a task deleted through the download manager while it converts', () => 
 
   // #468
   test('saves no info.json and caches no zip when deleted as its frames zip arrives', async () => {
-    window.$app.settings.enableDownloadMetadata = true;
+    window.$app!.settings!.enableDownloadMetadata = true;
     const consoleError = vi.spyOn(console, 'error');
     const task = createTask({ id: '178' });
     const fired = events(task);
     const loadAsync = RealJSZip.prototype.loadAsync;
-    vi.spyOn(RealJSZip.prototype, 'loadAsync').mockImplementation(function (...args) {
+    vi.spyOn(RealJSZip.prototype, 'loadAsync').mockImplementation(function (this: RealJSZip, ...args) {
       manager.deleteTask(task.id);
       return loadAsync.apply(this, args);
     });
@@ -628,8 +634,8 @@ describe('a task deleted through the download manager while it converts', () => 
 test('a failed conversion drops its progress, and a retry starts from 0', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const task = createTask({ id: '177', taskId: 'pixiv:177:gif', convertType: 'gif' });
-  encodeGif.mockImplementationOnce(async ({ onProgress }) => {
-    onProgress(0.6);
+  vi.mocked(encodeGif).mockImplementationOnce(async ({ onProgress }) => {
+    onProgress!(0.6);
     throw new Error('Could not encode GIF frame 2: decode failed');
   });
 
@@ -638,8 +644,8 @@ test('a failed conversion drops its progress, and a retry starts from 0', async 
   await vi.waitFor(() => expect(task.isFailure()).toBe(true));
   expect(task.processProgress).toBe(0);
 
-  let progressAtStart;
-  encodeGif.mockImplementationOnce(async () => {
+  let progressAtStart: number | undefined;
+  vi.mocked(encodeGif).mockImplementationOnce(async () => {
     progressAtStart = task.processProgress;
     return { data: new Uint8Array([1]), mimeType: 'image/gif', extension: 'gif' };
   });
@@ -713,7 +719,7 @@ describe('a save that fails fails the task', () => {
   });
 
   test('info.json: nothing is converted, and a retry downloads again', async () => {
-    window.$app.settings.enableDownloadMetadata = true;
+    window.$app!.settings!.enableDownloadMetadata = true;
     let failing = true;
     background.failSaves(save => failing && save.filename === 'ugoira/151_Moving.info.json');
     const task = createTask({ id: '151' });
@@ -742,8 +748,8 @@ describe('a save that fails fails the task', () => {
   test('the converted animation', async () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL');
     background.failSaves(save => save.filename.endsWith('.apng'));
-    encodeApng.mockImplementation(async ({ onProgress }) => {
-      onProgress(1);
+    vi.mocked(encodeApng).mockImplementation(async ({ onProgress }) => {
+      onProgress!(1);
       return APNG;
     });
     const task = createTask({ id: '152' });
@@ -755,15 +761,15 @@ describe('a save that fails fails the task', () => {
     expect(task.lastError).toEqual(new Error('Could not save "ugoira/152_Moving.apng"'));
     // The encoder's 100% is not done: the content script would tick the failed task's button.
     expect(task.processProgress).toBe(0);
-    expect(revoke).toHaveBeenCalledWith(background.saves.find(save => save.filename.endsWith('.apng')).url);
+    expect(revoke).toHaveBeenCalledWith(background.saves.find(save => save.filename.endsWith('.apng'))!.url);
   });
 });
 
 describe('WEBM through WebCodecs', () => {
-  const webmTask = id => createTask({ id, taskId: `pixiv:${id}:webm`, convertType: 'webm' });
+  const webmTask = (id: string) => createTask({ id, taskId: `pixiv:${id}:webm`, convertType: 'webm' });
 
   beforeEach(() => {
-    encodeVideo.mockResolvedValue({
+    vi.mocked(encodeVideo).mockResolvedValue({
       data: new Uint8Array([4, 5, 6]).buffer,
       mimeType: 'video/webm',
       extension: 'webm',
@@ -782,16 +788,16 @@ describe('WEBM through WebCodecs', () => {
     expect(saved[0].blob.type).toBe('video/webm');
     expect(new Uint8Array(await saved[0].blob.arrayBuffer())).toEqual(new Uint8Array([4, 5, 6]));
 
-    const [{ frames: encoded, container, signal }] = encodeVideo.mock.calls[0];
+    const [{ frames: encoded, container, signal }] = vi.mocked(encodeVideo).mock.calls[0];
     expect(container).toBe('webm');
-    expect(signal.aborted).toBe(false);
+    expect(signal!.aborted).toBe(false);
     expect(encoded.map(frame => frame.delay)).toEqual([100, 250]);
     expect(encoded.map(frame => frame.image.type)).toEqual(['image/jpeg', 'image/jpeg']);
     expect(await Promise.all(encoded.map(frame => frame.image.text()))).toEqual(['frame 0', 'frame 1']);
   });
 
   test('encodes MP4 through the same encoder', async () => {
-    encodeVideo.mockResolvedValue({
+    vi.mocked(encodeVideo).mockResolvedValue({
       data: new Uint8Array([7]).buffer,
       mimeType: 'video/mp4',
       extension: 'mp4',
@@ -805,7 +811,7 @@ describe('WEBM through WebCodecs', () => {
 
     expect(savedNames()).toEqual(['ugoira/194_Moving.mp4']);
     expect(saved[0].blob.type).toBe('video/mp4');
-    expect(encodeVideo.mock.calls[0][0].container).toBe('mp4');
+    expect(vi.mocked(encodeVideo).mock.calls[0][0].container).toBe('mp4');
   });
 
   test.each([
@@ -818,7 +824,7 @@ describe('WEBM through WebCodecs', () => {
     await completeDownload(task);
     await vi.waitFor(() => expect(task.isComplete()).toBe(true));
 
-    expect(encodeVideo.mock.calls[0][0]).toMatchObject({ container: 'webm', codec });
+    expect(vi.mocked(encodeVideo).mock.calls[0][0]).toMatchObject({ container: 'webm', codec });
   });
 
   test.each([
@@ -828,11 +834,11 @@ describe('WEBM through WebCodecs', () => {
     'task %s carries the codec in toJson when the fallback chose it (%s), from the first progress on',
     async (id, fallback, shown) => {
       const task = webmTask(id);
-      const atProgress = [];
+      const atProgress: [number, unknown][] = [];
       task.addListener('progress', progress => atProgress.push([progress, task.toJson().fallbackCodec]));
-      encodeVideo.mockImplementation(async ({ onCodec, onProgress }) => {
-        onCodec({ codec: 'vp9', fallback });
-        onProgress(0.5);
+      vi.mocked(encodeVideo).mockImplementation(async ({ onCodec, onProgress }) => {
+        onCodec!({ codec: 'vp9', fallback });
+        onProgress!(0.5);
         return { data: new Uint8Array([1]).buffer, mimeType: 'video/webm', extension: 'webm', codec: 'vp9' };
       });
       expect(task.toJson().fallbackCodec).toBeNull();
@@ -850,11 +856,11 @@ describe('WEBM through WebCodecs', () => {
   test("a retry that fails before choosing a codec drops the last attempt's", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const task = webmTask('199');
-    encodeVideo.mockImplementationOnce(async ({ onCodec }) => {
-      onCodec({ codec: 'vp8', fallback: true });
+    vi.mocked(encodeVideo).mockImplementationOnce(async ({ onCodec }) => {
+      onCodec!({ codec: 'vp8', fallback: true });
       throw new Error('encoder crashed');
     });
-    encodeVideo.mockImplementationOnce(async () => {
+    vi.mocked(encodeVideo).mockImplementationOnce(async () => {
       throw new Error("This browser can't encode WEBM video at 16x16");
     });
 
@@ -873,11 +879,11 @@ describe('WEBM through WebCodecs', () => {
 
   test('reports the encoding progress', async () => {
     const task = webmTask('191');
-    const progresses = [];
+    const progresses: number[] = [];
     task.addListener('progress', progress => progresses.push(progress));
-    encodeVideo.mockImplementation(async ({ onProgress }) => {
-      onProgress(0.5);
-      onProgress(1);
+    vi.mocked(encodeVideo).mockImplementation(async ({ onProgress }) => {
+      onProgress!(0.5);
+      onProgress!(1);
       return { data: new Uint8Array([1]).buffer, mimeType: 'video/webm', extension: 'webm', codec: 'vp9' };
     });
 
@@ -893,7 +899,7 @@ describe('WEBM through WebCodecs', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const task = webmTask('192');
     const error = new Error("This browser can't encode WEBM video at 16x16");
-    encodeVideo.mockRejectedValue(error);
+    vi.mocked(encodeVideo).mockRejectedValue(error);
 
     task.start();
     await completeDownload(task);
@@ -907,13 +913,13 @@ describe('WEBM through WebCodecs', () => {
   test('pause leaves an encoding running; stop aborts it, and a retry gets a fresh signal', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const task = webmTask('193');
-    let encodeSignal;
-    encodeVideo.mockImplementationOnce(
+    let encodeSignal: AbortSignal | undefined;
+    vi.mocked(encodeVideo).mockImplementationOnce(
       ({ signal, onProgress }) =>
         new Promise((resolve, reject) => {
           encodeSignal = signal;
-          onProgress(1);
-          signal.addEventListener('abort', () => reject(signal.reason));
+          onProgress!(1);
+          signal!.addEventListener('abort', () => reject(signal!.reason));
         })
     );
 
@@ -922,30 +928,34 @@ describe('WEBM through WebCodecs', () => {
     await vi.waitFor(() => expect(encodeSignal).toBeDefined());
 
     task.pause();
-    expect(encodeSignal.aborted).toBe(false);
+    expect(encodeSignal!.aborted).toBe(false);
     expect(task.state).toBe(task.PROCESSING_STATE);
     // Progress 1 is what marks the content script's button done, so stop must clear it.
     expect(task.processProgress).toBe(1);
 
     task.stop();
-    expect(encodeSignal.aborted).toBe(true);
+    expect(encodeSignal!.aborted).toBe(true);
     await vi.waitFor(() => expect(task.isFailure()).toBe(true));
-    expect(task.lastError.name).toBe('AbortError');
+    expect((task.lastError as Error).name).toBe('AbortError');
     expect(task.processProgress).toBe(0);
     expect(task.encodeController).toBeNull();
 
     task.changeState(task.PENDING_STATE);
     await task.start();
     await vi.waitFor(() => expect(task.isComplete()).toBe(true));
-    expect(encodeVideo.mock.calls[1][0].signal.aborted).toBe(false);
+    expect(vi.mocked(encodeVideo).mock.calls[1][0].signal!.aborted).toBe(false);
   });
 });
 
 describe('GIF in the browser', () => {
-  const gifTask = id => createTask({ id, taskId: `pixiv:${id}:gif`, convertType: 'gif' });
+  const gifTask = (id: string) => createTask({ id, taskId: `pixiv:${id}:gif`, convertType: 'gif' });
 
   beforeEach(() => {
-    encodeGif.mockResolvedValue({ data: new Uint8Array([7, 8, 9]), mimeType: 'image/gif', extension: 'gif' });
+    vi.mocked(encodeGif).mockResolvedValue({
+      data: new Uint8Array([7, 8, 9]),
+      mimeType: 'image/gif',
+      extension: 'gif'
+    });
   });
 
   test('encodes each frame with its delay and saves the GIF', async () => {
@@ -962,8 +972,8 @@ describe('GIF in the browser', () => {
     expect(encodeVideo).not.toHaveBeenCalled();
     expect(fired).toEqual(['start', 'complete']);
 
-    const [{ frames: encoded, signal }] = encodeGif.mock.calls[0];
-    expect(signal.aborted).toBe(false);
+    const [{ frames: encoded, signal }] = vi.mocked(encodeGif).mock.calls[0];
+    expect(signal!.aborted).toBe(false);
     expect(encoded.map(frame => frame.delay)).toEqual([100, 250]);
     expect(encoded.map(frame => frame.image.type)).toEqual(['image/jpeg', 'image/jpeg']);
     expect(await Promise.all(encoded.map(frame => frame.image.text()))).toEqual(['frame 0', 'frame 1']);
@@ -971,11 +981,11 @@ describe('GIF in the browser', () => {
 
   test('reports the encoding progress', async () => {
     const task = gifTask('201');
-    const progresses = [];
+    const progresses: number[] = [];
     task.addListener('progress', progress => progresses.push(progress));
-    encodeGif.mockImplementation(async ({ onProgress }) => {
-      onProgress(0.5);
-      onProgress(1);
+    vi.mocked(encodeGif).mockImplementation(async ({ onProgress }) => {
+      onProgress!(0.5);
+      onProgress!(1);
       return { data: new Uint8Array([1]), mimeType: 'image/gif', extension: 'gif' };
     });
 
@@ -991,7 +1001,7 @@ describe('GIF in the browser', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const task = gifTask('202');
     const error = new Error('Could not encode GIF frame 2: decode failed');
-    encodeGif.mockRejectedValue(error);
+    vi.mocked(encodeGif).mockRejectedValue(error);
 
     task.start();
     await completeDownload(task);
@@ -1005,13 +1015,13 @@ describe('GIF in the browser', () => {
   test('stop aborts the encoding', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const task = gifTask('203');
-    let encodeSignal;
-    encodeGif.mockImplementation(
+    let encodeSignal: AbortSignal | undefined;
+    vi.mocked(encodeGif).mockImplementation(
       ({ signal, onProgress }) =>
         new Promise((resolve, reject) => {
           encodeSignal = signal;
-          onProgress(1);
-          signal.addEventListener('abort', () => reject(signal.reason));
+          onProgress!(1);
+          signal!.addEventListener('abort', () => reject(signal!.reason));
         })
     );
 
@@ -1021,9 +1031,9 @@ describe('GIF in the browser', () => {
     expect(task.processProgress).toBe(1);
 
     task.stop();
-    expect(encodeSignal.aborted).toBe(true);
+    expect(encodeSignal!.aborted).toBe(true);
     await vi.waitFor(() => expect(task.isFailure()).toBe(true));
-    expect(task.lastError.name).toBe('AbortError');
+    expect((task.lastError as Error).name).toBe('AbortError');
     expect(task.processProgress).toBe(0);
     expect(task.encodeController).toBeNull();
   });
@@ -1031,10 +1041,14 @@ describe('GIF in the browser', () => {
 
 // The GIF tests above cover encodeFrames' progress, failure and stop, which APNG shares.
 describe('APNG in the browser', () => {
-  const apngTask = id => createTask({ id, taskId: `pixiv:${id}:apng`, convertType: 'apng' });
+  const apngTask = (id: string) => createTask({ id, taskId: `pixiv:${id}:apng`, convertType: 'apng' });
 
   beforeEach(() => {
-    encodeApng.mockResolvedValue({ data: new Uint8Array([4, 5, 6]), mimeType: 'image/apng', extension: 'apng' });
+    vi.mocked(encodeApng).mockResolvedValue({
+      data: new Uint8Array([4, 5, 6]),
+      mimeType: 'image/apng',
+      extension: 'apng'
+    });
   });
 
   test('encodes each frame with its delay and saves the APNG', async () => {
@@ -1050,8 +1064,8 @@ describe('APNG in the browser', () => {
     expect(encodeGif).not.toHaveBeenCalled();
     expect(encodeVideo).not.toHaveBeenCalled();
 
-    const [{ frames: encoded, signal }] = encodeApng.mock.calls[0];
-    expect(signal.aborted).toBe(false);
+    const [{ frames: encoded, signal }] = vi.mocked(encodeApng).mock.calls[0];
+    expect(signal!.aborted).toBe(false);
     expect(encoded.map(frame => frame.delay)).toEqual([100, 250]);
     expect(await Promise.all(encoded.map(frame => frame.image.text()))).toEqual(['frame 0', 'frame 1']);
   });
@@ -1067,7 +1081,7 @@ describe('APNG in the browser', () => {
     await completeDownload(task);
     await vi.waitFor(() => expect(task.isComplete()).toBe(true));
 
-    const [{ frames: encoded }] = encodeApng.mock.calls[0];
+    const [{ frames: encoded }] = vi.mocked(encodeApng).mock.calls[0];
     expect(encoded.map(frame => frame.image.type)).toEqual([mimeType, mimeType]);
   });
 });

@@ -7,18 +7,24 @@ import browser from './doubles/browser';
 import { fakeDownloadFileBackground } from './helpers/downloadFileBackground';
 import { decrypteImage } from '@/modules/Parser/PixivComic/ImageDecrypte';
 import EpisodeDownloadTask from '@/options_page/modules/DownloadTasks/PixivComic/EpisodeDownloadTask';
+import type { MultipleDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+import type { ComicPage } from '@/modules/Parser/PixivComic/EpisodeParser';
 
 vi.mock('@/modules/Parser/PixivComic/ImageDecrypte', () => ({
   decrypteImage: vi.fn()
 }));
 
-let background;
-let zipped;
+let background: ReturnType<typeof fakeDownloadFileBackground>;
+let zipped: { name: string; blob: Blob }[];
 
-const pageUrl = p => `https://comic.pixiv.net/images/episode/${p}.jpg`;
-const comicPage = p => ({ url: pageUrl(p), key: `key-${p}`, width: 2, height: 2, gridsize: 1 });
+const pageUrl = (p: number) => `https://comic.pixiv.net/images/episode/${p}.jpg`;
+const comicPage = (p: number): ComicPage => ({ url: pageUrl(p), key: `key-${p}`, width: 2, height: 2, gridsize: 1 });
 
-const createTask = ({ totalPages = 2, ...options } = {}) =>
+const createTask = ({
+  totalPages = 2,
+  ...options
+}: Partial<MultipleDownloadTaskOptions<ComicPage>> & { totalPages?: number } = {}) =>
   EpisodeDownloadTask.create({
     id: 'pixiv_comic:episode:77',
     url: 'https://comic.pixiv.net/viewer/stories/77',
@@ -31,7 +37,7 @@ const createTask = ({ totalPages = 2, ...options } = {}) =>
     ...options
   });
 
-const settings = overrides => {
+const settings = (overrides: Partial<StoredSettings> = {}) => {
   window.$app = {
     settings: {
       downloadSaveMode: 0,
@@ -39,12 +45,12 @@ const settings = overrides => {
       downloadTasksWhenDownloadingImages: 1,
       downloadRelativeLocation: 'pixiv',
       ...overrides
-    }
+    } as StoredSettings
   };
 };
 
 /** Answers each page in turn, as the task asks for it. */
-const completePages = async (...ps) => {
+const completePages = async (...ps: number[]) => {
   for (const p of ps) {
     await vi.waitFor(() => expect(background.request(pageUrl(p))).toBeDefined());
     background.request(pageUrl(p)).complete(`encrypted ${p}`, 'image/jpeg');
@@ -63,7 +69,7 @@ beforeEach(() => {
   vi.stubGlobal(
     'JSZip',
     class FakeJSZip {
-      file(name, blob) {
+      file(name: string, blob: Blob) {
         zipped.push({ name, blob });
       }
 
@@ -111,7 +117,7 @@ test('fetches each page with its gridshuffle key, decrypts it, and zips it, name
   const [zip] = background.saves;
   await browser._fake.flush();
   expect(revoke).not.toHaveBeenCalledWith(zip.url);
-  browser._fake.finishDownload(zip.downloadId);
+  browser._fake.finishDownload(zip.downloadId!);
   await browser._fake.flush();
   expect(revoke).toHaveBeenCalledWith(zip.url);
   expect(task.toJson()).toMatchObject({ type: 'PIXIV_COMIC_EPISODE', state: task.COMPLETE_STATE, progress: 1 });
@@ -166,7 +172,7 @@ test('a page saved to a work folder keeps its blob url until its download finish
   await browser._fake.flush();
 
   expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(saves[0].url);
-  browser._fake.finishDownload(saves[0].downloadId);
+  browser._fake.finishDownload(saves[0].downloadId!);
   await browser._fake.flush();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith(saves[0].url);
 });
@@ -273,6 +279,6 @@ describe('a save that fails fails the task', () => {
 
     expect(task.lastError).toEqual(new Error('Could not save "pixiv/77_Episode 1/p1.png"'));
     const failed = background.saves.find(save => save.filename.endsWith('p1.png'));
-    expect(revoke).toHaveBeenCalledWith(failed.url);
+    expect(revoke).toHaveBeenCalledWith(failed!.url);
   });
 });

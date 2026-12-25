@@ -1,4 +1,5 @@
 import browser from './doubles/browser';
+import type { FakePort } from './doubles/browser';
 
 describe('promise and callback styles', () => {
   test('resolves with the result', async () => {
@@ -187,7 +188,7 @@ describe('runtime.connect', () => {
   });
 
   test('delivers messages before a disconnect that follows them', async () => {
-    const events = [];
+    const events: unknown[] = [];
 
     browser.runtime.onConnect.addListener(port => {
       port.onMessage.addListener(message => events.push(message.n));
@@ -218,7 +219,7 @@ describe('runtime.connect', () => {
   });
 
   test('lets the other end post until it hears of a disconnect, and drops what it posts', async () => {
-    let server;
+    let server: FakePort;
     const received = vi.fn();
 
     browser.runtime.onConnect.addListener(port => {
@@ -403,7 +404,11 @@ describe('cookies', () => {
 });
 
 describe('declarativeNetRequest session rules', () => {
-  const rule = (id, urlFilter) => ({ id, action: { type: 'block' }, condition: { urlFilter } });
+  const rule = (id: number, urlFilter: string): chrome.declarativeNetRequest.Rule => ({
+    id,
+    action: { type: 'block' },
+    condition: { urlFilter }
+  });
 
   test('removes before it adds, so a rule can be replaced by id in one call', async () => {
     await browser.declarativeNetRequest.updateSessionRules({ addRules: [rule(1, 'old'), rule(2, 'kept')] });

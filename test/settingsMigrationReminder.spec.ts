@@ -11,12 +11,13 @@ const ROOT = path.resolve(__dirname, '..');
 const HOOK = path.join(ROOT, '.claude/hooks/settings-migration-reminder.js');
 
 // From the root, as Claude Code runs project hooks, so a relative path resolves into this checkout.
-const hook = input => spawnSync(process.execPath, [HOOK], { input, cwd: ROOT, encoding: 'utf8', timeout: 30000 });
-const edit = filePath => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: filePath } });
+const hook = (input: string) =>
+  spawnSync(process.execPath, [HOOK], { input, cwd: ROOT, encoding: 'utf8', timeout: 30000 });
+const edit = (filePath: string) => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: filePath } });
 
 // Another checkout of this repo, which has the hook, and another repo with the same file but no hook.
-let checkout;
-let otherRepo;
+let checkout: string;
+let otherRepo: string;
 
 beforeAll(() => {
   checkout = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-settings-reminder-'));

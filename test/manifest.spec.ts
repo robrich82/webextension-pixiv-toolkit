@@ -33,7 +33,7 @@ describe('browserFloors', () => {
     // properties with @property (Firefox 128) and selects with :has() (Firefox 121).
     // Ugoira video conversion needs WebCodecs' VideoEncoder (Chrome 94, Firefox 130).
     const { browserslist } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
-    const { chrome, firefox } = browserFloors(browserslist);
+    const { chrome, firefox } = browserFloors(browserslist) as { chrome: string; firefox: string };
 
     expect(Number(chrome)).toBeGreaterThanOrEqual(111);
     expect(Number(firefox)).toBeGreaterThanOrEqual(130);

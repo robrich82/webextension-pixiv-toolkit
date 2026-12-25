@@ -6,7 +6,7 @@ import pkg from '../package.json';
 
 const SCRIPT = path.resolve(__dirname, '../scripts/only-pnpm.js');
 
-function run(userAgent) {
+function run(userAgent: string | undefined) {
   // Case-insensitive: on Windows the inherited name can arrive upper-cased.
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'npm_config_user_agent')
@@ -52,7 +52,7 @@ describe('npm install', () => {
   );
   const { engines } = require('../package.json');
 
-  function npmInstall(projectEngines) {
+  function npmInstall(projectEngines: Record<string, string>) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'only-pnpm-'));
     try {
       fs.writeFileSync(

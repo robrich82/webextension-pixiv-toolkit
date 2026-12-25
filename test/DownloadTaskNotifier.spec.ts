@@ -7,6 +7,7 @@ import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver
 import DownloadManager from '@/options_page/modules/DownloadManager';
 import DownloadTaskNotifier from '@/options_page/modules/DownloadTaskNotifier';
 import AbstractDownloadTask from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
+import type { DownloadTaskJson } from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
 
 /** A task that only holds its state, which is all the notifier reads. */
 class IdleDownloadTask extends AbstractDownloadTask {
@@ -17,13 +18,13 @@ class IdleDownloadTask extends AbstractDownloadTask {
   stop() {}
 }
 
-let manager;
-let notifier;
+let manager: DownloadManager;
+let notifier: DownloadTaskNotifier;
 
 // Ports deliver on microtasks; timers are fake, so let both run.
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
-const seedTask = (id, fields = {}) => {
+const seedTask = (id: string, fields: Partial<IdleDownloadTask> = {}) => {
   const task = Object.assign(new IdleDownloadTask(), { id, url: `https://example.com/${id}`, title: id }, fields);
 
   manager.tasks.set(id, task);
@@ -31,18 +32,18 @@ const seedTask = (id, fields = {}) => {
   return task;
 };
 
-const observe = async ids => {
+const observe = async (ids: string[]) => {
   const observer = new DownloadTaskObserver();
-  const statuses = [];
+  const statuses: DownloadTaskJson[][] = [];
 
-  observer.addListener('status', message => statuses.push(message.downloadTasksStatus));
+  observer.addListener('status', message => statuses.push(message.downloadTasksStatus!));
   observer.observeDownloadTasks(ids);
   await settle();
 
   return { observer, statuses };
 };
 
-const statusIds = status => status.map(task => task.id);
+const statusIds = (status: DownloadTaskJson[]) => status.map(task => task.id);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -81,7 +82,7 @@ test('each observer gets only its own tasks', async () => {
   const first = await observe(['pixiv_illust:1']);
   const second = await observe(['pixiv_novel:2']);
 
-  expect(statusIds(second.statuses.at(-1))).toEqual(['pixiv_novel:2']);
+  expect(statusIds(second.statuses.at(-1)!)).toEqual(['pixiv_novel:2']);
   // The second subscription notifies every port, the first one included.
   expect(first.statuses.map(statusIds)).toEqual([['pixiv_illust:1'], ['pixiv_illust:1']]);
 });
@@ -109,9 +110,11 @@ test('keeps resending the current status every 600ms', async () => {
 });
 
 test('keeps notifying where iterators have no helpers (Chrome before 122, Firefox before 131)', async () => {
+  // The es2023 lib has no Iterator value.
+  const { prototype } = (globalThis as unknown as { Iterator: { prototype: Record<string, unknown> } }).Iterator;
   const helpers = ['forEach', 'map', 'filter', 'reduce', 'some', 'every', 'find', 'flatMap', 'take', 'drop', 'toArray'];
-  const descriptors = helpers.map(name => [name, Object.getOwnPropertyDescriptor(Iterator.prototype, name)]);
-  helpers.forEach(name => delete Iterator.prototype[name]);
+  const descriptors = helpers.map(name => [name, Object.getOwnPropertyDescriptor(prototype, name)!] as const);
+  helpers.forEach(name => delete prototype[name]);
 
   try {
     seedTask('pixiv_illust:1');
@@ -121,7 +124,7 @@ test('keeps notifying where iterators have no helpers (Chrome before 122, Firefo
 
     expect(statuses.map(statusIds)).toEqual([['pixiv_illust:1'], ['pixiv_illust:1']]);
   } finally {
-    descriptors.forEach(([name, descriptor]) => Object.defineProperty(Iterator.prototype, name, descriptor));
+    descriptors.forEach(([name, descriptor]) => Object.defineProperty(prototype, name, descriptor));
   }
 });
 
@@ -135,7 +138,7 @@ test('drops a port that throws when sent to, and keeps polling the others', asyn
     postMessage() {
       throw new Error('Attempting to use a disconnected port object');
     }
-  };
+  } as unknown as chrome.runtime.Port;
   notifier.downloadTaskPorts = new Map([
     [deadPort, { port: deadPort, downloadTaskIds: ['pixiv_illust:1'] }],
     ...notifier.downloadTaskPorts
@@ -178,8 +181,8 @@ test('re-observing replaces the old port with a new one', async () => {
   seedTask('pixiv_illust:1');
   seedTask('pixiv_illust:2');
   const observer = new DownloadTaskObserver();
-  const statuses = [];
-  observer.addListener('status', message => statuses.push(statusIds(message.downloadTasksStatus)));
+  const statuses: string[][] = [];
+  observer.addListener('status', message => statuses.push(statusIds(message.downloadTasksStatus!)));
 
   observer.observeDownloadTasks(['pixiv_illust:1']);
   await settle();
@@ -202,7 +205,7 @@ test('a message without task ids leaves the subscription as it was', async () =>
   seedTask('pixiv_illust:1');
   const { observer, statuses } = await observe(['pixiv_illust:1']);
 
-  observer.port.postMessage({ args: {} });
+  observer.port!.postMessage({ args: {} });
   await settle();
   await vi.advanceTimersByTimeAsync(600);
 

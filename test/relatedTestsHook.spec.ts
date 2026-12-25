@@ -119,13 +119,13 @@ describe('relatedArgs', () => {
   });
 });
 
-test.each([...new Set(READ_BY.flatMap(([, specs]) => specs))])('%s exists', spec => {
+test.each([...new Set((READ_BY as [RegExp, string[]][]).flatMap(([, specs]) => specs))])('%s exists', spec => {
   expect(fs.existsSync(path.join(ROOT, spec))).toBe(true);
 });
 
 describe('the hook', () => {
-  const hook = input => spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', timeout: 60000 });
-  const edit = file => JSON.stringify({ tool_input: { file_path: path.join(ROOT, file) } });
+  const hook = (input: string) => spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', timeout: 60000 });
+  const edit = (file: string) => JSON.stringify({ tool_input: { file_path: path.join(ROOT, file) } });
 
   test.each([
     ['input that is not JSON', 'not json'],
@@ -144,13 +144,13 @@ describe('the hook', () => {
 });
 
 /** Marks `root` as a checkout of this repo, which the hook requires before it runs anything. */
-function withHook(root) {
+function withHook(root: string) {
   fs.mkdirSync(path.join(root, '.claude/hooks'), { recursive: true });
   fs.writeFileSync(path.join(root, '.claude/hooks/related-tests.js'), '');
 }
 
 /** Writes a stub Vitest package into `dir` under `root`. */
-function stubVitest(root, dir, script) {
+function stubVitest(root: string, dir: string, script: string) {
   fs.mkdirSync(path.join(root, dir), { recursive: true });
   fs.writeFileSync(
     path.join(root, dir, 'package.json'),
@@ -163,7 +163,7 @@ function stubVitest(root, dir, script) {
 const VITE_PLUS_STORE = 'node_modules/.pnpm/vite-plus@1.0.0/node_modules';
 
 /** Lays out a Vite+ checkout's node_modules as pnpm does, with `script` as its Vitest. */
-function vitePlusCheckout(root, script) {
+function vitePlusCheckout(root: string, script: string) {
   fs.mkdirSync(path.join(root, VITE_PLUS_STORE, 'vite-plus'), { recursive: true });
   stubVitest(root, `${VITE_PLUS_STORE}/vitest`, script);
   fs.symlinkSync(path.join(root, VITE_PLUS_STORE, 'vite-plus'), path.join(root, 'node_modules/vite-plus'), 'junction');
@@ -180,10 +180,10 @@ describe.each([
   [
     'a checkout from before Vite+',
     'vitest.config.mjs',
-    (root, script) => stubVitest(root, 'node_modules/vitest', script)
+    (root: string, script: string) => stubVitest(root, 'node_modules/vitest', script)
   ]
 ])('the hook on %s', (_, config, install) => {
-  let root;
+  let root: string;
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-related-tests-'));
@@ -206,7 +206,7 @@ describe.each([
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  const hook = file =>
+  const hook = (file: string) =>
     spawnSync(process.execPath, [HOOK], {
       input: JSON.stringify({ tool_input: { file_path: path.join(root, file) } }),
       encoding: 'utf8',

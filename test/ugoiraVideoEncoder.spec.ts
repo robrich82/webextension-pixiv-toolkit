@@ -17,26 +17,32 @@ import {
 import { FALLBACK_DELAY } from '@/options_page/modules/UgoiraEncoders/delay';
 import defaultSettings from '@/config/default';
 import { VIDEO_FORMAT_CODECS } from '@/options_page/modules/UgoiraEncoders/codecs';
+import type { VideoContainer } from '@/options_page/modules/UgoiraEncoders/codecs';
+import type { Mock } from 'vite-plus/test';
+
+const CONTAINERS = Object.keys(VIDEO_CONTAINERS) as VideoContainer[];
 
 const fakes = vi.hoisted(() => {
-  const outputs = [];
-  const sources = [];
+  const outputs: FakeOutput[] = [];
+  const sources: FakeCanvasSource[] = [];
   /** Called with each fake as it is made, to set up how it behaves. */
-  const hooks = {};
+  const hooks: { output?: (made: FakeOutput) => void; source?: (made: FakeCanvasSource) => void } = {};
 
   /** Mediabunny's Output, as far as encodeVideo drives it. */
   class FakeOutput {
     state = 'pending';
-    sources = [];
+    sources: FakeCanvasSource[] = [];
+    format: unknown;
+    target: { buffer: ArrayBuffer | null };
 
-    constructor({ format, target }) {
+    constructor({ format, target }: Pick<FakeOutput, 'format' | 'target'>) {
       this.format = format;
       this.target = target;
       outputs.push(this);
       hooks.output?.(this);
     }
 
-    addVideoTrack(source) {
+    addVideoTrack(source: FakeCanvasSource) {
       this.sources.push(source);
     }
 
@@ -58,23 +64,25 @@ const fakes = vi.hoisted(() => {
 
   class FakeCanvasSource {
     /** add()'s settlers while one is held pending. */
-    pending = null;
+    pending: { resolve: () => void; reject: (reason: unknown) => void } | null = null;
+    canvas: { width: number; height: number };
+    config: { codec: string };
 
-    constructor(canvas, config) {
+    constructor(canvas: FakeCanvasSource['canvas'], config: FakeCanvasSource['config']) {
       this.canvas = canvas;
       this.config = config;
       sources.push(this);
       hooks.source?.(this);
     }
 
-    add = vi.fn(async () => {});
+    add = vi.fn(async (_timestamp: number, _duration: number) => {});
   }
 
   return { outputs, sources, hooks, FakeOutput, FakeCanvasSource };
 });
 
 vi.mock('mediabunny', async importOriginal => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('mediabunny')>()),
   canEncodeVideo: vi.fn(),
   BufferTarget: class {
     buffer = null;
@@ -84,10 +92,11 @@ vi.mock('mediabunny', async importOriginal => ({
 }));
 
 /** Lets the browser encode only these codecs. */
-const encodable = (...codecs) => canEncodeVideo.mockImplementation(async codec => codecs.includes(codec));
+const encodable = (...codecs: string[]) =>
+  vi.mocked(canEncodeVideo).mockImplementation(async codec => codecs.includes(codec));
 
 beforeEach(() => {
-  canEncodeVideo.mockReset();
+  vi.mocked(canEncodeVideo).mockReset();
   fakes.outputs.length = 0;
   fakes.sources.length = 0;
   fakes.hooks.output = fakes.hooks.source = undefined;
@@ -102,18 +111,18 @@ describe('containerCodecs', () => {
     expect(containerCodecs('webm')).toEqual(['vp9', 'av1', 'vp8']);
   });
 
-  it.each(['mp4', 'mov', 'mkv'])('offers every codec for %s, H.264 first', container => {
+  it.each(['mp4', 'mov', 'mkv'] as const)('offers every codec for %s, H.264 first', container => {
     expect(containerCodecs(container)).toEqual(['avc', 'vp9', 'av1', 'hevc', 'vp8']);
   });
 
   // VIDEO_FORMAT_CODECS copies these lists so the settings page needn't bundle Mediabunny.
-  it.each(Object.keys(VIDEO_CONTAINERS))('matches the settings page list for %s', container => {
+  it.each(CONTAINERS)('matches the settings page list for %s', container => {
     expect(VIDEO_FORMAT_CODECS[container].codecs).toEqual(containerCodecs(container));
   });
 
   // The settings page shows the default for a stored codec the format can't hold, while
   // chooseCodec tries the format's codecs in order: they agree only while the default is first.
-  it.each(Object.keys(VIDEO_CONTAINERS))('lists the %s default first', container => {
+  it.each(CONTAINERS)('lists the %s default first', container => {
     expect(containerCodecs(container)[0]).toBe(VIDEO_FORMAT_CODECS[container].defaultCodec);
   });
 
@@ -136,7 +145,7 @@ describe('chooseCodec', () => {
     encodable('vp8');
 
     expect(await chooseCodec('webm', 'vp9', { width: 16, height: 16 })).toBe('vp8');
-    expect(canEncodeVideo.mock.calls.map(([codec]) => codec)).toEqual(['vp9', 'av1', 'vp8']);
+    expect(vi.mocked(canEncodeVideo).mock.calls.map(([codec]) => codec)).toEqual(['vp9', 'av1', 'vp8']);
     expect(console.info).toHaveBeenCalledWith("Encoding webm as vp8: this browser can't encode vp9 at 16x16");
   });
 
@@ -192,7 +201,7 @@ describe('frameTimes', () => {
   });
 
   it('gives a frame without a usable delay the fallback', () => {
-    expect(frameTimes([{ delay: 0 }, { delay: -5 }, {}, { delay: 50 }])).toEqual([
+    expect(frameTimes([{ delay: 0 }, { delay: -5 }, { delay: undefined! }, { delay: 50 }])).toEqual([
       { timestamp: 0, duration: FALLBACK_DELAY / 1000 },
       { timestamp: FALLBACK_DELAY / 1000, duration: FALLBACK_DELAY / 1000 },
       { timestamp: (2 * FALLBACK_DELAY) / 1000, duration: FALLBACK_DELAY / 1000 },
@@ -202,9 +211,8 @@ describe('frameTimes', () => {
 });
 
 describe('encodeVideo', () => {
-  /** @type {{ image: Blob, width: number, height: number, close: Function }[]} */
-  let bitmaps;
-  let draws;
+  let bitmaps: { image: Blob; width: number; height: number; close: Mock }[];
+  let draws: Blob[];
 
   const FRAMES = [100, 100, 150].map((delay, i) => ({
     delay,
@@ -220,7 +228,7 @@ describe('encodeVideo', () => {
     draws = [];
     vi.stubGlobal(
       'createImageBitmap',
-      vi.fn(async image => {
+      vi.fn(async (image: Blob) => {
         const bitmap = { image, width: 17, height: 17, close: vi.fn() };
         bitmaps.push(bitmap);
         return bitmap;
@@ -229,12 +237,12 @@ describe('encodeVideo', () => {
     vi.stubGlobal(
       'OffscreenCanvas',
       class {
-        constructor(width, height) {
+        constructor(width: number, height: number) {
           Object.assign(this, { width, height });
         }
 
         getContext() {
-          return { fillRect: () => {}, drawImage: bitmap => draws.push(bitmap.image) };
+          return { fillRect: () => {}, drawImage: (bitmap: { image: Blob }) => draws.push(bitmap.image) };
         }
       }
     );
@@ -273,7 +281,7 @@ describe('encodeVideo', () => {
   });
 
   it('reports the codec before the first frame, not a fallback when it is the one asked for', async () => {
-    const events = [];
+    const events: [string, unknown][] = [];
 
     await encodeVideo({
       frames: FRAMES,
@@ -334,7 +342,7 @@ describe('encodeVideo', () => {
     ['mp4', Mp4OutputFormat, 'video/mp4'],
     ['mov', MovOutputFormat, 'video/quicktime'],
     ['mkv', MkvOutputFormat, 'video/x-matroska']
-  ])('encodes %s as H.264, padded to even dimensions', async (container, Format, mimeType) => {
+  ] as const)('encodes %s as H.264, padded to even dimensions', async (container, Format, mimeType) => {
     encodable('avc', 'vp9');
 
     const result = await encodeVideo({ frames: FRAMES, container });
@@ -383,7 +391,7 @@ describe('encodeVideo', () => {
     fakes.hooks.source = made =>
       made.add.mockImplementationOnce(
         () =>
-          new Promise((resolve, reject) => {
+          new Promise<void>((resolve, reject) => {
             made.pending = { resolve, reject };
           })
       );
@@ -403,11 +411,11 @@ describe('encodeVideo', () => {
   it('an abort while finalizing still rejects, once the file is finished', async () => {
     const controller = new AbortController();
     const reason = new Error('stopped');
-    let finish;
+    let finish: (() => void) | undefined;
     fakes.hooks.output = made => {
       made.finalize.mockImplementationOnce(
         () =>
-          new Promise(resolve => {
+          new Promise<void>(resolve => {
             finish = () => {
               made.state = 'finalized';
               resolve();
@@ -421,7 +429,7 @@ describe('encodeVideo', () => {
     await vi.waitFor(() => expect(finish).toBeDefined());
 
     controller.abort(reason);
-    finish();
+    finish!();
 
     await expect(encoding).rejects.toBe(reason);
     // The listener's cancel only: a finished output isn't cancelled again.
@@ -433,7 +441,7 @@ describe('encodeVideo', () => {
     const error = new Error('EncodingError');
     fakes.hooks.source = made => made.add.mockRejectedValueOnce(error);
     fakes.hooks.output = made => {
-      const cancel = made.cancel.getMockImplementation();
+      const cancel = made.cancel.getMockImplementation()!;
       made.cancel.mockImplementation(async () => {
         controller.abort(new Error('stopped'));
         await cancel();
@@ -446,7 +454,7 @@ describe('encodeVideo', () => {
   it('a stop while the codec is chosen rejects with the stop', async () => {
     const controller = new AbortController();
     const reason = new Error('stopped');
-    canEncodeVideo.mockImplementation(async () => {
+    vi.mocked(canEncodeVideo).mockImplementation(async () => {
       controller.abort(reason);
       return false;
     });
@@ -457,7 +465,7 @@ describe('encodeVideo', () => {
 
   it('an encoder error cancels the output and rejects with it', async () => {
     const error = new Error('EncodingError');
-    fakes.hooks.source = made => made.add.mockResolvedValueOnce().mockRejectedValueOnce(error);
+    fakes.hooks.source = made => made.add.mockResolvedValueOnce(undefined).mockRejectedValueOnce(error);
 
     await expect(encodeVideo({ frames: FRAMES, container: 'webm' })).rejects.toBe(error);
     expect(source().add).toHaveBeenCalledTimes(2);
@@ -466,12 +474,9 @@ describe('encodeVideo', () => {
   });
 });
 
-test.each(Object.keys(VIDEO_CONTAINERS))(
-  'fresh installs set %s to its container default, a codec it holds',
-  container => {
-    const codec = defaultSettings[codecSettingKey(container)];
+test.each(CONTAINERS)('fresh installs set %s to its container default, a codec it holds', container => {
+  const codec = defaultSettings[codecSettingKey(container)];
 
-    expect(codec).toBe(VIDEO_FORMAT_CODECS[container].defaultCodec);
-    expect(containerCodecs(container)).toContain(codec);
-  }
-);
+  expect(codec).toBe(VIDEO_FORMAT_CODECS[container].defaultCodec);
+  expect(containerCodecs(container)).toContain(codec);
+});

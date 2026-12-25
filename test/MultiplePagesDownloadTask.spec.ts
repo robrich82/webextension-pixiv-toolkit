@@ -23,6 +23,9 @@
 import browser from './doubles/browser';
 import { answerSaves } from './helpers/downloadFileBackground';
 import MultipleDownloadTask from '../src/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
+import type { StoredSettings } from '@/modules/GlobalSettings';
+
+type ItemFinishData = Parameters<MultipleDownloadTask['onItemFinish']>[0];
 
 const buildContext = () => ({
   id: '12148167',
@@ -30,7 +33,13 @@ const buildContext = () => ({
   totalPages: 1
 });
 
-const buildTask = (pages, settingsOverrides = {}) => {
+/** Ends a page as the Downloader does, with only what the task reads. */
+const finishItem = (
+  task: MultipleDownloadTask,
+  item: Pick<ItemFinishData, 'blob' | 'mimeType'> & { args: { index: number } }
+) => task.onItemFinish(item as ItemFinishData);
+
+const buildTask = (pages: string[], settingsOverrides: Partial<StoredSettings> = {}) => {
   window.$app = {
     settings: Object.assign(
       {
@@ -61,7 +70,7 @@ const buildTask = (pages, settingsOverrides = {}) => {
 };
 
 /** The background's answer to every save, see answerSaves(). */
-let saves;
+let saves: ReturnType<typeof answerSaves>['saves'];
 
 beforeEach(() => {
   saves = answerSaves().saves;
@@ -87,7 +96,7 @@ test('a single page that is already a zip is saved directly under the post name,
   const task = buildTask(['https://example.fanbox.cc/files/archive.zip']);
   const blob = new Blob(['already a zip']);
 
-  await task.onItemFinish({ blob, args: { index: 0 }, mimeType: 'application/zip' });
+  await finishItem(task, { blob, args: { index: 0 }, mimeType: 'application/zip' });
   await task.onFinish();
 
   const saveFileCalls = browser.runtime.sendMessage.mock.calls.filter(
@@ -110,7 +119,7 @@ test('a single zip page with no Content-Type header still saves as an archive, b
   const task = buildTask(['https://example.fanbox.cc/files/archive.zip?X-Amz-Signature=abc123']);
   const blob = new Blob(['already a zip']);
 
-  await task.onItemFinish({ blob, args: { index: 0 }, mimeType: null });
+  await finishItem(task, { blob, args: { index: 0 }, mimeType: null });
   await task.onFinish();
 
   const saveFileCalls = browser.runtime.sendMessage.mock.calls.filter(
@@ -126,8 +135,8 @@ test('a single zip page with no Content-Type header still saves as an archive, b
 test('multiple image pages are still packed into one post-named zip as before', async () => {
   const task = buildTask(['https://example.fanbox.cc/images/1.png', 'https://example.fanbox.cc/images/2.png']);
 
-  await task.onItemFinish({ blob: new Blob(['a']), args: { index: 0 }, mimeType: 'image/png' });
-  await task.onItemFinish({ blob: new Blob(['b']), args: { index: 1 }, mimeType: 'image/png' });
+  await finishItem(task, { blob: new Blob(['a']), args: { index: 0 }, mimeType: 'image/png' });
+  await finishItem(task, { blob: new Blob(['b']), args: { index: 1 }, mimeType: 'image/png' });
   await task.onFinish();
   await browser._fake.flush();
 
@@ -143,7 +152,7 @@ test('multiple image pages are still packed into one post-named zip as before', 
 test('a single image page (not an archive) still gets zipped as before', async () => {
   const task = buildTask(['https://example.fanbox.cc/images/1.png']);
 
-  await task.onItemFinish({ blob: new Blob(['a']), args: { index: 0 }, mimeType: 'image/png' });
+  await finishItem(task, { blob: new Blob(['a']), args: { index: 0 }, mimeType: 'image/png' });
   await task.onFinish();
   await browser._fake.flush();
 
@@ -163,12 +172,12 @@ test.each([
   vi.spyOn(URL, 'revokeObjectURL');
   const task = buildTask([page], settings);
 
-  await task.onItemFinish({ blob: new Blob(['a']), args: { index: 0 }, mimeType });
+  await finishItem(task, { blob: new Blob(['a']), args: { index: 0 }, mimeType });
   await browser._fake.flush();
 
   expect(saves).toHaveLength(1);
   expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(saves[0].url);
-  browser._fake.finishDownload(saves[0].downloadId);
+  browser._fake.finishDownload(saves[0].downloadId!);
   await browser._fake.flush();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith(saves[0].url);
 });

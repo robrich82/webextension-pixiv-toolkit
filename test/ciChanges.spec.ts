@@ -18,7 +18,7 @@ const TRACKED = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: '
 const SUITES = JOBS.filter(job => job !== 'renovate');
 
 /** The jobs `jobsFor` turns on, for terse expectations. */
-const on = paths =>
+const on = (paths: string[]) =>
   Object.entries(jobsFor(paths))
     .filter(([, run]) => run)
     .map(([job]) => job);
@@ -90,13 +90,13 @@ describe('jobsFor', () => {
 });
 
 /** A repo-relative path, forward slashes. */
-const relative = absolute => path.relative(ROOT, absolute).split(path.sep).join('/');
+const relative = (absolute: string) => path.relative(ROOT, absolute).split(path.sep).join('/');
 
 /**
  * Tracked files at `target`: the file itself, an import without its extension, a `.js` import of
  * the `.ts` file beside it, or everything under a directory.
  */
-function trackedAt(target) {
+function trackedAt(target: string) {
   const file = [
     ...['', '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts'].map(ext => target + ext),
     target.replace(/\.([cm]?)js$/, '.$1ts')
@@ -110,9 +110,9 @@ function trackedAt(target) {
  * (its leading literal arguments). A reference that names nothing falls back to
  * its directory when it may be a prefix of the real path.
  */
-function referencedBy(file) {
+function referencedBy(file: string) {
   const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  const refs = [];
+  const refs: [absolute: string, prefix: boolean][] = [];
   for (const [, quote, spec, end] of source.matchAll(/(['"`])(\.\.?\/[^'"`\n]*?)(['"`]|\$\{)/g)) {
     if (end === quote || end === '${') refs.push([path.resolve(ROOT, path.dirname(file), spec), end === '${']);
   }
@@ -131,11 +131,11 @@ function referencedBy(file) {
 }
 
 /** Every tracked file reachable from `start`, following references through JS and TS files. */
-function reachableFrom(start) {
-  const seen = new Set();
+function reachableFrom(start: string[]) {
+  const seen = new Set<string>();
   const queue = [...start];
   while (queue.length) {
-    const file = queue.pop();
+    const file = queue.pop()!;
     if (seen.has(file)) continue;
     seen.add(file);
     if (/\.[cm]?[jt]s$/.test(file)) queue.push(...referencedBy(file));
@@ -201,26 +201,38 @@ test('a change to any file Oxlint or Oxfmt checks runs lint', () => {
   expect(linted.filter(file => !jobsFor([file]).lint)).toEqual([]);
 });
 
+interface TsConfig {
+  references?: { path: string }[];
+  files?: string[];
+  include?: string[];
+  exclude?: string[];
+  compilerOptions?: { paths?: Record<string, string[]> };
+}
+
 /** A tsconfig file, without the line comments JSON doesn't allow. */
-const tsconfig = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const tsconfig = (file: string): TsConfig =>
+  JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 
 describe('the type check', () => {
-  const projects = tsconfig('tsconfig.json').references.map(({ path: file }) => ({ file, ...tsconfig(file) }));
-  const projectsOf = file =>
+  const projects = tsconfig('tsconfig.json').references!.map(({ path: file }) => ({ file, ...tsconfig(file) }));
+  const projectsOf = (file: string) =>
     projects.filter(
       ({ include = [], exclude = [] }) =>
         include.some(glob => path.posix.matchesGlob(file, glob)) &&
         !exclude.some(glob => path.posix.matchesGlob(file, glob))
     );
-  const inProject = file => projectsOf(file).length > 0;
+  const inProject = (file: string) => projectsOf(file).length > 0;
 
   // inProject reads each project's own include, so one inherited through extends, or a `./`-prefixed or
   // bare-directory entry that tsc reads differently, would leave it matching nothing.
-  test.each(projects.map(project => [project.file, project]))('%s names its own include globs', (_, project) => {
-    expect(project.files).toBeUndefined();
-    expect(project.include?.length).toBeGreaterThan(0);
-    expect(project.include.filter(glob => !TRACKED.some(file => path.posix.matchesGlob(file, glob)))).toEqual([]);
-  });
+  test.each(projects.map(project => [project.file, project] as const))(
+    '%s names its own include globs',
+    (_, project) => {
+      expect(project.files).toBeUndefined();
+      expect(project.include?.length).toBeGreaterThan(0);
+      expect(project.include!.filter(glob => !TRACKED.some(file => path.posix.matchesGlob(file, glob)))).toEqual([]);
+    }
+  );
 
   // Minified files aside: tsc's wildcards skip them, and matchesGlob doesn't know to.
   const code = TRACKED.filter(
@@ -243,7 +255,8 @@ describe('the type check', () => {
     expect(aliased.map(({ file }) => file)).toEqual(
       expect.arrayContaining(['./tsconfig.app.json', './tsconfig.test.json'])
     );
-    for (const { compilerOptions } of aliased) expect(compilerOptions.paths).toEqual(aliased[0].compilerOptions.paths);
+    for (const { compilerOptions } of aliased)
+      expect(compilerOptions!.paths).toEqual(aliased[0].compilerOptions!.paths);
   });
 
   test('a change to any file it reads runs typecheck', () => {
@@ -279,9 +292,9 @@ describe('ci.yml', () => {
       .split('\njobs:\n')[1]
       .split(new RegExp(`\\n(?=${KEY.source.slice(0, -1)}\\n)`))
       .filter(block => new RegExp(`^${KEY.source}`, 'm').test(block))
-      .map(block => [block.match(new RegExp(`^${KEY.source}`, 'm'))[1], block])
+      .map(block => [block.match(new RegExp(`^${KEY.source}`, 'm'))![1], block])
   );
-  const needs = id => {
+  const needs = (id: string) => {
     const [, list] = jobs[id].match(/^ {4}needs: (.+)$/m) ?? [];
     return list
       ? list
@@ -323,7 +336,7 @@ describe('ci.yml', () => {
   // Renovate bumps the validator image through this custom manager, which fails silently.
   test("renovate.json's custom manager finds the pinned validator image in ci.yml", () => {
     const { customManagers } = JSON.parse(fs.readFileSync(path.join(ROOT, 'renovate.json'), 'utf8'));
-    const manager = customManagers.find(({ matchStrings }) =>
+    const manager = customManagers.find(({ matchStrings }: { matchStrings: string[] }) =>
       matchStrings.some(s => s.includes('renovatebot/renovate'))
     );
     const pattern = new RegExp(manager.managerFilePatterns[0].slice(1, -1));
@@ -363,7 +376,7 @@ describe('ci.yml', () => {
     ['success success success cancelled success', 1],
     ['failure skipped skipped skipped skipped', 1]
   ])('the gate given "%s" exits %i', (results, status) => {
-    const [, script] = jobs.ci.match(/run: \|\n((?: {10}.*\n?)+)/);
+    const [, script] = jobs.ci.match(/run: \|\n((?: {10}.*\n?)+)/)!;
     const gate = spawnSync('sh', ['-ec', script.replace(/^ {10}/gm, '')], {
       env: { ...process.env, RESULTS: results }
     });
@@ -372,11 +385,11 @@ describe('ci.yml', () => {
 });
 
 describe('the CLI', () => {
-  let repo;
+  let repo: string;
   // Without GIT_DIR and the like, which a git hook running the tests would
   // pass on, so these commands stay inside the temp repo.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name)));
-  const git = (...args) =>
+  const git = (...args: string[]) =>
     execFileSync(
       'git',
       [
@@ -392,14 +405,15 @@ describe('the CLI', () => {
       ],
       { cwd: repo, env, encoding: 'utf8', stdio: 'pipe' }
     );
-  const write = (file, text) => {
+  const write = (file: string, text: string) => {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     fs.writeFileSync(path.join(repo, file), text);
   };
-  const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: repo, env, encoding: 'utf8' });
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [SCRIPT, ...args], { cwd: repo, env, encoding: 'utf8' });
 
   /** Commit `change` on a branch, move main on with a src/ change, and merge the branch like a PR merge ref. */
-  function mergePullRequest(change) {
+  function mergePullRequest(change: () => void) {
     write('src/index.js', '1');
     write('docs/a.md', '1');
     git('add', '-A');

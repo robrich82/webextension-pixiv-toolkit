@@ -16,10 +16,13 @@ import {
   muxApng
 } from '@/options_page/modules/UgoiraEncoders/apngFrame';
 import { encodeApng } from '@/options_page/modules/UgoiraEncoders/apng';
+import type { ApngFrame, ApngJob, ApngResult, Pixels, WorkerAnswer } from '@/options_page/modules/UgoiraEncoders/types';
 import { pixelAt, pngChunk, probeApng } from './helpers/probeApng.mjs';
 
+type Probed = ReturnType<typeof probeApng>;
+
 /** A frame of one colour. */
-const solid = (width, height, rgba) => {
+const solid = (width: number, height: number, rgba: number[]) => {
   const pixels = new Uint8ClampedArray(width * height * 4);
 
   for (let i = 0; i < width * height; i++) {
@@ -30,7 +33,7 @@ const solid = (width, height, rgba) => {
 };
 
 /** A frame of seeded noise over gradients, so rows pick different filters; alpha varies when `alpha`. */
-const busy = (width, height, { seed = 1, alpha = false } = {}) => {
+const busy = (width: number, height: number, { seed = 1, alpha = false } = {}) => {
   const pixels = new Uint8ClampedArray(width * height * 4);
   const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 256;
 
@@ -55,8 +58,16 @@ const busy = (width, height, { seed = 1, alpha = false } = {}) => {
 };
 
 /** Encodes whole frames the way apng.ts does, then muxes them. */
-const encodeFrames = async (images, { width, height, alpha = false, delays = images.map(() => 100) }) => {
-  const frames = [];
+const encodeFrames = async (
+  images: Pixels[],
+  {
+    width,
+    height,
+    alpha = false,
+    delays = images.map(() => 100)
+  }: { width: number; height: number; alpha?: boolean; delays?: number[] }
+) => {
+  const frames: (ApngFrame & { delay: number })[] = [];
 
   for (const [i, pixels] of images.entries()) {
     const frame = await encodeApngFrame({ pixels, previous: images[i - 1] ?? null, width, height, alpha });
@@ -66,7 +77,7 @@ const encodeFrames = async (images, { width, height, alpha = false, delays = ima
   return muxApng({ width, height, alpha, frames });
 };
 
-const rgbOf = pixels => Array.from(pixels).filter((_, i) => i % 4 !== 3);
+const rgbOf = (pixels: Pixels) => Array.from(pixels).filter((_, i) => i % 4 !== 3);
 
 describe('apngDelay', () => {
   test.each([
@@ -82,7 +93,7 @@ describe('apngDelay', () => {
     ['longer still in tenths', 700000, [7000, 10]],
     ['beyond 65535s at the cap', 1e9, [65535, 1]]
   ])('gives %s', (_, delay, expected) => {
-    expect(apngDelay(delay)).toEqual(expected);
+    expect(apngDelay(delay!)).toEqual(expected);
   });
 });
 
@@ -128,7 +139,7 @@ describe('changedArea', () => {
 
 describe('filterRows', () => {
   /** Grey pixels, one row per list. */
-  const greys = rows => {
+  const greys = (rows: number[][]) => {
     const pixels = new Uint8ClampedArray(rows.length * rows[0].length * 4);
     rows.flat().forEach((value, i) => pixels.set([value, value, value, 255], i * 4));
     return pixels;
@@ -231,19 +242,22 @@ describe('encodeApngFrame and muxApng', () => {
 });
 
 describe('encodeApng', () => {
-  /** Runs apng.worker.ts's encoding on { pixels, width, height, type } images. */
+  /** A frame's Blob, with the pixels the fake worker reads it as. */
+  type FakeImage = Blob & { pixels: Pixels; width: number; height: number };
+  type FakeJob = Omit<ApngJob, 'image' | 'previous'> & { image: FakeImage; previous: FakeImage | null };
+
+  /** Runs apng.worker.ts's encoding on FakeImages. */
   class FakeWorker {
-    static created = [];
-    posted = [];
+    static created: FakeWorker[] = [];
+    posted: FakeJob[] = [];
     terminated = false;
-    onmessage = null;
-    onerror = null;
+    onmessage!: (event: { data: WorkerAnswer<ApngResult> }) => void;
 
     constructor() {
       FakeWorker.created.push(this);
     }
 
-    postMessage(message) {
+    postMessage(message: FakeJob) {
       this.posted.push(message);
       const { index, image, previous, alpha } = message;
       const sameSize = previous?.width === image.width && previous?.height === image.height;
@@ -268,8 +282,10 @@ describe('encodeApng', () => {
     }
   }
 
+  type ColorType = 'jpeg' | number;
+
   /** A JPEG's first bytes, or a PNG's through its first IDAT: all apng.ts reads of a frame. */
-  const head = (colorType, chunks) =>
+  const head = (colorType: ColorType, chunks: Buffer[]) =>
     colorType === 'jpeg'
       ? Buffer.from([0xff, 0xd8, 0xff, 0xe0])
       : Buffer.concat([
@@ -279,15 +295,21 @@ describe('encodeApng', () => {
           pngChunk('IDAT', [])
         ]);
   /** A frame Blob that the fake worker reads as `pixels`; `colorType` 'jpeg' or a PNG colour type. */
-  const image = (pixels, width, height, colorType = 'jpeg', chunks = [], type = '') =>
-    Object.assign(new Blob([head(colorType, chunks)], { type }), { pixels, width, height });
-  const encode = async images => {
+  const image = (
+    pixels: Pixels,
+    width: number,
+    height: number,
+    colorType: ColorType = 'jpeg',
+    chunks: Buffer[] = [],
+    type = ''
+  ): FakeImage => Object.assign(new Blob([head(colorType, chunks)], { type }), { pixels, width, height });
+  const encode = async (images: FakeImage[]) => {
     const { data } = await encodeApng({ frames: images.map(img => ({ image: img, delay: 100 })), createWorker });
     const posted = FakeWorker.created.flatMap(worker => worker.posted);
 
     return { data, apng: probeApng(data), exact: [...new Set(posted.map(message => message.exact))] };
   };
-  const createWorker = () => new FakeWorker();
+  const createWorker = () => new FakeWorker() as unknown as Worker;
 
   beforeEach(() => {
     FakeWorker.created = [];
@@ -301,7 +323,7 @@ describe('encodeApng', () => {
   test('muxes each frame in its place, sending each worker its frame and the one before', async () => {
     const images = [1, 2, 3, 4].map(seed => image(busy(12, 9, { seed }), 12, 9));
     const frames = images.map((img, i) => ({ image: img, delay: 50 * (i + 1) }));
-    const progresses = [];
+    const progresses: number[] = [];
 
     const result = await encodeApng({ frames, createWorker, onProgress: progress => progresses.push(progress) });
 
@@ -324,7 +346,7 @@ describe('encodeApng', () => {
     expect((await encode(images)).apng.colorType).toBe(2);
   });
 
-  test.each([
+  test.each<[string, number, Buffer[]]>([
     ['an alpha channel', 6, []],
     ['grey and alpha', 4, []],
     ['tRNS', 2, [pngChunk('tRNS', [0, 1, 0, 2, 0, 3])]],
@@ -351,7 +373,8 @@ describe('encodeApng', () => {
   );
   const srgb = pngChunk('sRGB', [0]);
   const profile = pngChunk('iCCP', [0x70, 0, 0, 0x78, 0x9c, 3, 0, 0, 0, 0, 1]);
-  const colorChunksOf = apng => apng.chunks.filter(type => ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'].includes(type));
+  const colorChunksOf = (apng: Probed) =>
+    apng.chunks.filter(type => ['cHRM', 'gAMA', 'iCCP', 'sRGB', 'cICP'].includes(type));
 
   test('carries colour chunks every frame has, after IHDR, keeping the PNG frames exact', async () => {
     const text = pngChunk('tEXt', [0x41, 0, 0x42]);
@@ -372,7 +395,7 @@ describe('encodeApng', () => {
     expect(exact).toEqual([true]);
   });
 
-  test.each([
+  test.each<[string, [ColorType, Buffer[]][], string]>([
     [
       'frames tagged differently',
       [
@@ -510,7 +533,7 @@ describe('encodeApng', () => {
     expect(exact).toEqual([true]);
   });
 
-  test.each([
+  test.each<[string, [ColorType, Buffer[]][]]>([
     [
       'beside an untagged frame',
       [
@@ -603,7 +626,7 @@ describe('encodeApng', () => {
       const worker = new FakeWorker();
       worker.postMessage = ({ index }) =>
         setTimeout(() => worker.onmessage({ data: { index, error: 'EncodingError: no' } }));
-      return worker;
+      return worker as unknown as Worker;
     };
 
     await expect(
@@ -620,7 +643,7 @@ describe('encodeApng', () => {
 });
 
 describe('probeApng refuses', () => {
-  const twoFrames = async second => {
+  const twoFrames = async (second: Partial<ApngFrame>) => {
     const first = await encodeApngFrame({
       pixels: solid(2, 2, [1, 2, 3, 255]),
       previous: null,
@@ -643,7 +666,7 @@ describe('probeApng refuses', () => {
   test.each([
     [10, 'compression 1'],
     [11, 'filter 1']
-  ])('an IHDR with byte %i set', async (byte, message) => {
+  ] as const)('an IHDR with byte %i set', async (byte, message) => {
     const apng = Buffer.from(await twoFrames({}));
 
     apng[16 + byte] = 1;

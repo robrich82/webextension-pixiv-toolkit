@@ -16,8 +16,8 @@ import { drift, report, shapeOf, snippet } from '../scripts/apiShape.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts/apiShape.mjs');
-const fixture = file => path.join(ROOT, 'test/fixtures', file);
-const readFixture = file => JSON.parse(fs.readFileSync(fixture(file), 'utf8'));
+const fixture = (file: string) => path.join(ROOT, 'test/fixtures', file);
+const readFixture = (file: string) => JSON.parse(fs.readFileSync(fixture(file), 'utf8'));
 
 describe('shapeOf', () => {
   test('lists every path with its types, and no values', () => {
@@ -135,9 +135,9 @@ describe('drift', () => {
 
 describe('snippet', () => {
   /** Runs the snippet in a sandbox whose fetch answers with `body`, and records the request. */
-  async function evaluate(url, body, { ok = true, status = 200 } = {}) {
-    const requests = [];
-    const fetch = async (target, init) => {
+  async function evaluate(url: string, body: unknown, { ok = true, status = 200 } = {}) {
+    const requests: { target: string; init: { headers: Record<string, string> } }[] = [];
+    const fetch = async (target: string, init: (typeof requests)[number]['init']) => {
       requests.push({ target, init });
       return { ok, status, json: async () => body };
     };
@@ -220,7 +220,7 @@ describe('snippet', () => {
 });
 
 describe('the CLI', () => {
-  let tmp;
+  let tmp: string;
 
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-api-shape-'));
@@ -230,7 +230,7 @@ describe('the CLI', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  const compare = (fixtureFile, shape) => {
+  const compare = (fixtureFile: string, shape: unknown) => {
     const shapeFile = path.join(tmp, 'live.json');
     fs.writeFileSync(shapeFile, JSON.stringify(shape));
 

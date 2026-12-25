@@ -7,16 +7,27 @@ import browser from './doubles/browser';
 import { fakeDownloadFileBackground } from './helpers/downloadFileBackground';
 import DownloadManager from '@/options_page/modules/DownloadManager';
 import MultiplePagesDownloadTask from '@/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
+import type { MultipleDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/MultiplePagesDownloadTask';
+import type AbstractDownloadTask from '@/options_page/modules/DownloadTasks/AbstractDownloadTask';
+import type { NovelDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/Pixiv/NovelDownloadTask';
+import type { StoredSettings } from '@/modules/GlobalSettings';
 import NovelDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/NovelDownloadTask';
 import IllustDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/IllustDownloadTask';
 import MangaDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/MangaDownloadTask';
 
-let background;
-let manager;
+/** MultiplePagesDownloadTask or a task that extends it. */
+type TaskClass = new (options: MultipleDownloadTaskOptions) => MultiplePagesDownloadTask;
 
-const page = (n, p = 0) => `https://i.pximg.net/img/${n}_p${p}.png`;
+let background: ReturnType<typeof fakeDownloadFileBackground>;
+let manager: DownloadManager;
 
-const createTask = (n, totalPages = 1, { Task = MultiplePagesDownloadTask, pages } = {}) =>
+const page = (n: number, p = 0) => `https://i.pximg.net/img/${n}_p${p}.png`;
+
+const createTask = (
+  n: number,
+  totalPages = 1,
+  { Task = MultiplePagesDownloadTask, pages }: { Task?: TaskClass; pages?: string[] } = {}
+) =>
   new Task({
     id: `pixiv_illust:${n}`,
     url: `https://www.pixiv.net/artworks/${n}`,
@@ -29,7 +40,7 @@ const createTask = (n, totalPages = 1, { Task = MultiplePagesDownloadTask, pages
     context: { id: `${n}`, title: `Work ${n}`, totalPages }
   });
 
-const addTasks = async (...ns) => {
+const addTasks = async (...ns: number[]) => {
   const tasks = ns.map(n => createTask(n));
 
   for (const task of tasks) {
@@ -41,7 +52,7 @@ const addTasks = async (...ns) => {
   return tasks;
 };
 
-const states = tasks => tasks.map(task => task.state);
+const states = (tasks: AbstractDownloadTask[]) => tasks.map(task => task.state);
 
 beforeEach(() => {
   window.$app = {
@@ -53,7 +64,7 @@ beforeEach(() => {
       enableDownloadMetadata: false,
       dontCreateWorkFolder: 0,
       combinWRRuleAndIRRuleWhenDontCreateWorkFolder: 0
-    }
+    } as StoredSettings
   };
   vi.stubGlobal(
     'JSZip',
@@ -137,13 +148,13 @@ test('a task downloads every page, one at a time, before saving its zip', async 
   const [zip] = background.saves;
   await browser._fake.flush();
   expect(revoke).not.toHaveBeenCalledWith(zip.url);
-  browser._fake.finishDownload(zip.downloadId);
+  browser._fake.finishDownload(zip.downloadId!);
   await browser._fake.flush();
   expect(revoke).toHaveBeenCalledWith(zip.url);
 });
 
 test('info.json saved beside the pages keeps its url until its download finishes', async () => {
-  Object.assign(window.$app.settings, { downloadSaveMode: 1, enableDownloadMetadata: true });
+  Object.assign(window.$app!.settings!, { downloadSaveMode: 1, enableDownloadMetadata: true });
   const revoke = vi.spyOn(URL, 'revokeObjectURL');
   const task = createTask(1, 1, { Task: IllustDownloadTask });
   await manager.addTask(task);
@@ -151,18 +162,18 @@ test('info.json saved beside the pages keeps its url until its download finishes
   background.request(page(1)).complete();
   await vi.waitFor(() => expect(task.isComplete()).toBe(true));
 
-  const info = background.saves.find(save => save.filename === '1/info.json');
+  const info = background.saves.find(save => save.filename === '1/info.json')!;
   await browser._fake.flush();
   expect(revoke).not.toHaveBeenCalledWith(info.url);
-  browser._fake.finishDownload(info.downloadId);
+  browser._fake.finishDownload(info.downloadId!);
   await browser._fake.flush();
   expect(revoke).toHaveBeenCalledWith(info.url);
 });
 
 // #307: info.json used to land in the Downloads root, under the same name for every work.
 describe('info.json for pages saved one by one goes beside them', () => {
-  const savedNames = async (settings, Task = IllustDownloadTask) => {
-    Object.assign(window.$app.settings, { downloadSaveMode: 1, enableDownloadMetadata: true }, settings);
+  const savedNames = async (settings: Partial<StoredSettings>, Task: TaskClass = IllustDownloadTask) => {
+    Object.assign(window.$app!.settings!, { downloadSaveMode: 1, enableDownloadMetadata: true }, settings);
     const task = createTask(1, 2, { Task });
     await manager.addTask(task);
     for (const p of [0, 1]) {
@@ -196,8 +207,8 @@ describe('info.json for pages saved one by one goes beside them', () => {
 });
 
 test('a page still saving when the task pauses is kept, and the task resumes from the next page', async () => {
-  window.$app.settings.downloadSaveMode = 1;
-  let releaseSave;
+  window.$app!.settings!.downloadSaveMode = 1;
+  let releaseSave: (() => void) | undefined;
   background.leaveSaves(save => save.filename === '1/p1.png');
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'download:saveFile' && message.args.filename === '1/p1.png') {
@@ -212,7 +223,7 @@ test('a page still saving when the task pauses is kept, and the task resumes fro
   await vi.waitFor(() => expect(releaseSave).toBeDefined());
 
   await manager.pauseTask(task.id);
-  releaseSave();
+  releaseSave!();
   await vi.waitFor(() => expect(task.downloader.successCount).toBe(1));
   await browser._fake.flush();
 
@@ -232,7 +243,7 @@ test('a page still saving when the task pauses is kept, and the task resumes fro
 
 // #306: a pause while the zip saves used to leave a resume that saved it again.
 test('pausing while the zip saves is ignored: the task completes, and the zip is saved once', async () => {
-  let releaseSave;
+  let releaseSave: (() => void) | undefined;
   background.leaveSaves(save => save.filename === '1.zip');
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'download:saveFile' && message.args.filename === '1.zip') {
@@ -251,7 +262,7 @@ test('pausing while the zip saves is ignored: the task completes, and the zip is
   await manager.pauseTask(task.id);
   expect(task.isDownloading()).toBe(true);
   await manager.startTask(task.id);
-  releaseSave();
+  releaseSave!();
   await vi.waitFor(() => expect(task.isComplete()).toBe(true));
   await browser._fake.flush();
 
@@ -312,7 +323,7 @@ test.each([
   [null, 1],
   [undefined, 1]
 ])('setMaxDownloadingTasks(%s) keeps the limit within 1..3, at %i', (requested, expected) => {
-  manager.setMaxDownloadingTasks(requested);
+  manager.setMaxDownloadingTasks(requested as number);
 
   expect(manager.maxDownloadingTasks).toBe(expected);
 });
@@ -341,7 +352,7 @@ test('pausing a download aborts its file in the background', async () => {
 });
 
 test('pausing aborts only the page in flight, not the ones already downloaded', async () => {
-  window.$app.settings.downloadTasksWhenDownloadingImages = 3;
+  window.$app!.settings!.downloadTasksWhenDownloadingImages = 3;
   const task = createTask(1, 2);
   await manager.addTask(task);
   await browser._fake.flush();
@@ -453,8 +464,8 @@ test('getAvaliableTasksJson lists every task not marked deleted', async () => {
 });
 
 describe('a novel task', () => {
-  let releaseSave;
-  let novelSaves;
+  let releaseSave: () => void;
+  let novelSaves: number;
 
   const createNovel = () =>
     NovelDownloadTask.create({
@@ -462,7 +473,12 @@ describe('a novel task', () => {
       url: 'https://www.pixiv.net/novel/show.php?id=9',
       renameRule: '{id}',
       includeDescription: false,
-      context: { id: '9', title: 'Novel 9', userName: 'Author', sections: ['text'] }
+      context: {
+        id: '9',
+        title: 'Novel 9',
+        userName: 'Author',
+        sections: ['text']
+      } as NovelDownloadTaskOptions['context']
     });
 
   beforeEach(() => {
@@ -658,9 +674,13 @@ describe('retry and resume', () => {
 });
 
 describe('a save that fails fails the task', () => {
-  const failedTask = async (settings, prepare = () => {}, Task = MultiplePagesDownloadTask) => {
+  const failedTask = async (
+    settings: Partial<StoredSettings>,
+    prepare: (task: MultiplePagesDownloadTask) => void = () => {},
+    Task: TaskClass = MultiplePagesDownloadTask
+  ) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    Object.assign(window.$app.settings, settings);
+    Object.assign(window.$app!.settings!, settings);
     const task = createTask(1, 2, { Task });
     prepare(task);
     await manager.addTask(task);
@@ -692,7 +712,7 @@ describe('a save that fails fails the task', () => {
     const task = await failedTask({});
 
     expect(task.lastError).toEqual(new Error('Could not save "1.zip"'));
-    expect(revoke).toHaveBeenCalledWith(background.saves.at(-1).url);
+    expect(revoke).toHaveBeenCalledWith(background.saves.at(-1)!.url);
   });
 
   test('a zip that could not be generated', async () => {
@@ -734,7 +754,7 @@ describe('a save that fails fails the task', () => {
 
     failing = false;
     // The pages are only in the zip, so a change of save mode since mustn't skip it.
-    window.$app.settings.downloadSaveMode = 1;
+    window.$app!.settings!.downloadSaveMode = 1;
     task.changeState(task.PENDING_STATE);
     task.start();
     await vi.waitFor(() => expect(task.isComplete()).toBe(true));

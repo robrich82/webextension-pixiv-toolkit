@@ -18,19 +18,22 @@ import services from '@/options_page/services';
 import { RuntimeError } from '@/errors';
 import DownloadManager from '@/options_page/modules/DownloadManager';
 import DownloadTaskNotifier from '@/options_page/modules/DownloadTaskNotifier';
+import type UgoiraDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/UgoiraDownloadTask';
 import IllustResource from '@/modules/PageResource/Pixiv/IllustResource';
+import type { IllustResourceContext } from '@/modules/PageResource/Pixiv/IllustResource';
+import type { AddDownloadOptions } from '@/options_page/services/DownloadService';
 import Db from '@/modules/Db/Db';
 import HistoryRepo from '@/modules/Db/Repository/HistoryRepo';
 import BackgroundApplication from '@/background/Application';
 import HistoryService from '@/background/services/HistoryService';
 
-let app;
-let background;
+let app: Application;
+let background: ReturnType<typeof fakeDownloadFileBackground>;
 
-const send = (action, args) => browser.runtime.sendMessage({ to: 'op', action, args });
+const send = (action: string, args?: object) => browser.runtime.sendMessage({ to: 'op', action, args });
 
 /** What App.vue sends for an illustration: the unpacked resource, JSON round-tripped. */
-const addDownloadArgs = (id, options = {}) =>
+const addDownloadArgs = (id: number, options: AddDownloadOptions = {}) =>
   JSON.parse(
     JSON.stringify({
       unpackedResource: IllustResource.create({
@@ -40,13 +43,13 @@ const addDownloadArgs = (id, options = {}) =>
         illustType: IllustResource.ILLUST_TYPE,
         pages: [`https://i.pximg.net/img/${id}_p0.png`],
         totalPages: 1
-      }).unpack(),
+      } as IllustResourceContext).unpack(),
       options: { selectedIndexes: [], ...options }
     })
   );
 
 /** The same for an ugoira, whose options name the format to convert to. */
-const addUgoiraDownloadArgs = (id, options = {}) =>
+const addUgoiraDownloadArgs = (id: number, options: AddDownloadOptions = {}) =>
   JSON.parse(
     JSON.stringify({
       unpackedResource: IllustResource.create({
@@ -56,9 +59,9 @@ const addUgoiraDownloadArgs = (id, options = {}) =>
         illustType: IllustResource.UGOIRA_TYPE,
         illustOriginalSrc: `https://i.pximg.net/img-zip-ugoira/${id}_ugoira1920x1080.zip`,
         illustFrames: [{ file: '000000.jpg', delay: 100 }],
-        pages: [],
+        pages: [] as string[],
         totalPages: 1
-      }).unpack(),
+      } as IllustResourceContext).unpack(),
       options: { selectedIndexes: [], ...options }
     })
   );
@@ -99,8 +102,9 @@ afterEach(async () => {
 });
 
 const manager = () => DownloadManager.getDefault();
+const ugoiraTask = (id: string) => manager().getTask(id) as UgoiraDownloadTask;
 
-const storedSetting = async key => (await browser.storage.local.get(key))[key];
+const storedSetting = async (key: string) => (await browser.storage.local.get(key))[key];
 
 describe('download:addDownload', () => {
   test('hands the task to the manager, which starts it, and counts the download', async () => {
@@ -117,7 +121,7 @@ describe('download:addDownload', () => {
     expect(await storedSetting('statIllustDownloaded')).toBe(1);
   });
 
-  test.each(['zip', 'gif', 'apng', 'webm'])(
+  test.each(['zip', 'gif', 'apng', 'webm'] as const)(
     'an ugoira with convert type %s gets its own task of that type',
     async convertType => {
       const frames = [{ file: '000000.jpg', delay: 100 }];
@@ -128,7 +132,7 @@ describe('download:addDownload', () => {
         illustType: IllustResource.UGOIRA_TYPE,
         illustOriginalSrc: 'https://i.pximg.net/img-zip-ugoira/img/7_ugoira1920x1080.zip',
         illustFrames: frames
-      });
+      } as IllustResourceContext);
 
       await send(
         'download:addDownload',
@@ -140,7 +144,7 @@ describe('download:addDownload', () => {
         )
       );
 
-      const task = manager().getTask(resource.getDownloadTaskId(convertType));
+      const task = ugoiraTask(resource.getDownloadTaskId(convertType));
       expect(task.id).toBe(`pixiv_illust:7:${convertType}`);
       expect(task.options).toMatchObject({ convertType, frames });
       expect(task.isZipOnly()).toBe(convertType === 'zip');
@@ -148,10 +152,10 @@ describe('download:addDownload', () => {
   );
 
   test('a video ugoira task tries the codec its format is set to, as the setting is when it is added', async () => {
-    const codec = async id => {
+    const codec = async (id: number) => {
       await send('download:addDownload', addUgoiraDownloadArgs(id, { ugoiraConvertType: 'mp4' }));
 
-      return manager().getTask(`pixiv_illust:${id}:mp4`).options.codec;
+      return ugoiraTask(`pixiv_illust:${id}:mp4`).options.codec;
     };
 
     expect(await codec(8)).toBe('avc');
@@ -229,12 +233,12 @@ describe('download:addDownload for an ugoira', () => {
       send('download:addDownload', addUgoiraDownloadArgs(3, { ugoiraConvertType: 'apng' }))
     ).resolves.toEqual({ result: true });
 
-    const task = manager().getTask('pixiv_illust:3:apng');
+    const task = ugoiraTask('pixiv_illust:3:apng');
     expect(task.options.convertType).toBe('apng');
   });
 
   // There is no Custom download any more: a missing or unknown format is refused, not converted some other way.
-  test.each([
+  test.each<[string, AddDownloadOptions]>([
     ['no format', {}],
     ['an unknown format', { ugoiraConvertType: 'custom' }]
   ])('%s is refused without adding a task, and the page gets the error name', async (_, options) => {
@@ -286,7 +290,7 @@ describe('download history', () => {
       title: 'Work 1',
       url: 'https://www.pixiv.net/artworks/1'
     });
-    expect((await historyItem()).downloaded_at).toBeGreaterThanOrEqual(before);
+    expect((await historyItem())!.downloaded_at).toBeGreaterThanOrEqual(before);
   });
 
   test('a task that fails leaves no download history', async () => {
@@ -375,7 +379,7 @@ describe('download:download', () => {
 
     await send('download:download', { filename: 'notes.txt', data: [104, 105] });
 
-    const blob = createObjectURL.mock.calls[0][0];
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
     expect(blob.type).toBe('text/plain');
     expect(await blob.text()).toBe('hi');
     expect(browser._fake.lastDownload()).toMatchObject({
@@ -410,9 +414,9 @@ describe('what the background asks', () => {
 describe('routing', () => {
   test("answers `to: 'op'` and a message with no `to`, and leaves `to: 'ws'` to the background", async () => {
     const forBackground = vi.fn();
-    const answers = [];
-    const answered = new Promise(resolve => {
-      const answer = value => answers.push(value) === 2 && resolve();
+    const answers: unknown[] = [];
+    const answered = new Promise<void>(resolve => {
+      const answer = (value: unknown) => answers.push(value) === 2 && resolve();
       // The background's message goes first, so a stray answer to it would land before the routed ones.
       expect(app.onMessage({ to: 'ws', action: 'download:checkReady' }, {}, forBackground)).toBeUndefined();
       expect(app.onMessage({ to: 'op', action: 'download:checkReady' }, {}, answer)).toBe(true);
@@ -450,15 +454,18 @@ describe('routing', () => {
 });
 
 describe('service lookup', () => {
-  test.each(Object.keys(services))('%s is one instance, whichever case its name is asked for in', className => {
-    const name = className.replace(/Service$/, '');
-    const lower = name.charAt(0).toLowerCase() + name.substring(1);
+  test.each(Object.keys(services) as (keyof typeof services)[])(
+    '%s is one instance, whichever case its name is asked for in',
+    className => {
+      const name = className.replace(/Service$/, '');
+      const lower = name.charAt(0).toLowerCase() + name.substring(1);
 
-    const service = app.getService(lower);
+      const service = app.getService(lower);
 
-    expect(app.getService(name)).toBe(service);
-    expect(services[className].getService()).toBe(service);
-  });
+      expect(app.getService(name)).toBe(service);
+      expect(services[className].getService()).toBe(service);
+    }
+  );
 
   test('throws a RuntimeError for a service that does not exist', () => {
     expect(() => ServiceProvider.createService('nope', app)).toThrow(RuntimeError);

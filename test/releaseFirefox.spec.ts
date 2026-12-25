@@ -18,7 +18,7 @@ const built = transformManifest(source, {
   floors: { chrome: '1', firefox: '456' }
 });
 
-let tmp;
+let tmp: string;
 
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-release-'));
@@ -28,7 +28,7 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-function writeXpi(name, files) {
+function writeXpi(name: string, files: Record<string, string>) {
   const xpiPath = path.join(tmp, name);
   const entries = Object.fromEntries(Object.entries(files).map(([file, text]) => [file, strToU8(text)]));
 
@@ -115,12 +115,12 @@ describe('pnpmCommand', () => {
     ['pnpx', '/usr/local/bin/pnpx', 'linux'],
     ['an empty value', '', 'darwin'],
     ['nothing', undefined, 'win32']
-  ])('falls back to pnpm on PATH when npm_execpath names %s', (_, execPath, platform) => {
+  ] as const)('falls back to pnpm on PATH when npm_execpath names %s', (_, execPath, platform) => {
     expect(pnpmCommand({ npm_execpath: execPath }, platform)).toEqual({ file: 'pnpm', prefix: [] });
   });
 
   it('spawns the running pnpm without a shell', () => {
-    let { file, prefix } = pnpmCommand();
+    let { file, prefix } = pnpmCommand() as { file: string; prefix: string[] };
     let result = spawnSync(file, [...prefix, '--version'], { encoding: 'utf8' });
 
     expect(result.error).toBeUndefined();

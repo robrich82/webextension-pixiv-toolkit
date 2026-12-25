@@ -3,25 +3,36 @@
  * reportError. The e2e tests run it in the browsers.
  */
 import zlib from 'node:zlib';
+import type { Mock } from 'vite-plus/test';
 import { encodeApngFrame, muxApng } from '@/options_page/modules/UgoiraEncoders/apngFrame';
+import type { ApngJob, ApngResult, Pixels } from '@/options_page/modules/UgoiraEncoders/types';
 import { pngChunk, probeApng } from './helpers/probeApng.mjs';
+
+type Bitmap = ReturnType<typeof bitmap>;
+
+/** What the worker sets on `self`, and posts through it. */
+interface FakeScope {
+  postMessage: Mock<(answer: { index: number; result: ApngResult }, transfer: ArrayBuffer[]) => void>;
+  onmessage: (event: { data: (Omit<ApngJob, 'exact'> & { exact?: boolean }) | null }) => Promise<void>;
+  onmessageerror: (event: Event) => void;
+}
 
 /** A canvas that logs the drawing calls and reads back the pixels of the image drawn on it. */
 class FakeCanvas {
-  static log = [];
+  static log: unknown[][] = [];
 
-  constructor(width, height) {
+  constructor(width: number, height: number) {
     FakeCanvas.log.push(['canvas', width, height]);
   }
 
-  getContext(...args) {
+  getContext(...args: unknown[]) {
     const log = FakeCanvas.log;
-    let drawn;
+    let drawn: Bitmap;
 
     log.push(['getContext', ...args]);
 
     return {
-      drawImage(image, ...at) {
+      drawImage(image: Bitmap, ...at: number[]) {
         drawn = image;
         log.push(['drawImage', image.name, ...at]);
       },
@@ -31,7 +42,7 @@ class FakeCanvas {
 }
 
 /** A decoded image: `width` x `height` of one RGBA colour. */
-const bitmap = (name, width, height, rgba) => {
+const bitmap = (name: string, width: number, height: number, rgba: number[]) => {
   const pixels = new Uint8ClampedArray(width * height * 4);
 
   for (let i = 0; i < width * height; i++) {
@@ -41,18 +52,18 @@ const bitmap = (name, width, height, rgba) => {
   return { name, width, height, pixels, close: vi.fn() };
 };
 
-let worker;
-let bitmaps;
+let worker: FakeScope;
+let bitmaps: Map<Blob, Bitmap>;
 
 beforeEach(async () => {
   FakeCanvas.log = [];
   bitmaps = new Map();
-  worker = { postMessage: vi.fn() };
+  worker = { postMessage: vi.fn() } as unknown as FakeScope;
   vi.stubGlobal('self', worker);
   vi.stubGlobal('OffscreenCanvas', FakeCanvas);
   vi.stubGlobal(
     'createImageBitmap',
-    vi.fn(async image => bitmaps.get(image))
+    vi.fn(async (image: Blob) => bitmaps.get(image))
   );
   vi.stubGlobal('reportError', vi.fn());
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -67,7 +78,7 @@ afterEach(() => {
 });
 
 /** A frame Blob that createImageBitmap decodes to `decoded`. */
-const frame = decoded => {
+const frame = (decoded: Bitmap) => {
   const image = new Blob([decoded.name]);
   bitmaps.set(image, decoded);
   return image;
@@ -162,7 +173,7 @@ test("a frame whose previous won't decode is encoded whole, leaving the error to
 });
 
 /** A PNG of RGBA `pixels`, as png.ts reads it. */
-const pngOf = async (pixels, width, height) => {
+const pngOf = async (pixels: Pixels, width: number, height: number) => {
   const encoded = await encodeApngFrame({ pixels, previous: null, width, height, alpha: true });
 
   return new Blob([muxApng({ width, height, alpha: true, frames: [{ ...encoded, delay: 100 }] })]);
@@ -214,7 +225,7 @@ test('with exact, a JPEG frame still goes through the browser, colours converted
 });
 
 /** A 2x2 palette PNG using colour 5 of a one-colour palette: its header reads fine, but png.ts refuses its pixels. */
-const paletteOverrun = name =>
+const paletteOverrun = (name: string) =>
   new Blob(
     [
       new Uint8Array(
@@ -238,7 +249,7 @@ test("a PNG png.ts won't take goes through the browser with its colours as store
 
   await worker.onmessage({ data: { index: 3, image, previous, alpha: true, exact: true } });
 
-  expect(createImageBitmap.mock.calls).toEqual([
+  expect(vi.mocked(createImageBitmap).mock.calls).toEqual([
     [image, { colorSpaceConversion: 'none' }],
     [previous, { colorSpaceConversion: 'none' }]
   ]);
@@ -256,7 +267,7 @@ test("a PNG png.ts won't take goes through the browser with its colours as store
 });
 
 test("a PNG fflate inflates for png.ts is logged once, with its frame number and the browser's reason", async () => {
-  const junkAfter = pixel =>
+  const junkAfter = (pixel: number[]) =>
     new Blob([
       new Uint8Array(
         Buffer.concat([
@@ -298,7 +309,7 @@ test("a PNG fflate inflates for png.ts is logged once, with its frame number and
 });
 
 test("when the browser can't decode a PNG png.ts refused either, the error gives both reasons", async () => {
-  createImageBitmap.mockRejectedValueOnce(
+  vi.mocked(createImageBitmap).mockRejectedValueOnce(
     new DOMException('The source image could not be decoded.', 'InvalidStateError')
   );
 
@@ -316,7 +327,7 @@ test("when the browser can't decode a PNG png.ts refused either, the error gives
 
 test('a frame that fails answers with the error, naming its kind, and logs it', async () => {
   const error = new DOMException('The source image cannot be decoded.', 'EncodingError');
-  createImageBitmap.mockRejectedValueOnce(error);
+  vi.mocked(createImageBitmap).mockRejectedValueOnce(error);
 
   await worker.onmessage({ data: { index: 2, image: new Blob(['not an image']), previous: null, alpha: false } });
 
@@ -335,7 +346,7 @@ test('a message that is not a frame answers with an error rather than nothing', 
 
 test('an error it cannot answer with goes to reportError, which reaches the page', async () => {
   // String() of an object with no prototype throws.
-  createImageBitmap.mockRejectedValueOnce(Object.create(null));
+  vi.mocked(createImageBitmap).mockRejectedValueOnce(Object.create(null));
 
   await worker.onmessage({ data: { index: 1, image: new Blob(['jpeg']), previous: null, alpha: false } });
 

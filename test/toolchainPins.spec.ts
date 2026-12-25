@@ -10,10 +10,10 @@ import fs from 'fs';
 import path from 'path';
 
 const ROOT = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
+const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
 
 // Splits a TOML file into `[header]` → body; enough for these two flat files.
-const tables = text =>
+const tables = (text: string) =>
   text.split(/^(?=\[)/m).map(chunk => {
     const [header, ...body] = chunk.split('\n');
     return { header, body: body.join('\n') };

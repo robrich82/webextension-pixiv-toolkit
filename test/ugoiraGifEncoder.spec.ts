@@ -8,10 +8,14 @@ import { FALLBACK_DELAY } from '@/options_page/modules/UgoiraEncoders/delay';
 import { encodeGifFrame, gifDelay, gifDelays, joinGif } from '@/options_page/modules/UgoiraEncoders/gifFrame';
 import { encodeGif } from '@/options_page/modules/UgoiraEncoders/gif';
 import { workerCount } from '@/options_page/modules/UgoiraEncoders/pool';
+import type { EncodeFrame, GifJob, GifResult, WorkerAnswer } from '@/options_page/modules/UgoiraEncoders/types';
 import { composeGif, probeGif } from './helpers/probeGif.mjs';
 
+type Rgb = [r: number, g: number, b: number];
+type ProbedFrame = ReturnType<typeof probeGif>['frames'][number];
+
 /** A frame of one colour. */
-const solid = (width, height, [r, g, b]) => {
+const solid = (width: number, height: number, [r, g, b]: Rgb) => {
   const rgba = new Uint8Array(width * height * 4);
 
   for (let i = 0; i < width * height; i++) {
@@ -36,7 +40,7 @@ const gradient = () => {
   return { rgba, width, height };
 };
 
-const psnr = (rgba, rgb) => {
+const psnr = (rgba: Uint8Array, rgb: Uint8Array) => {
   let sum = 0;
 
   for (let i = 0; i < rgb.length / 3; i++) {
@@ -48,7 +52,7 @@ const psnr = (rgba, rgb) => {
   return 10 * Math.log10(255 ** 2 / (sum / rgb.length));
 };
 
-const pixels = (frame, count = frame.width * frame.height) =>
+const pixels = (frame: ProbedFrame, count = frame.width * frame.height) =>
   Array.from({ length: count }, (_, i) => [...frame.rgb.subarray(i * 3, i * 3 + 3)]);
 
 describe('gifDelay', () => {
@@ -63,7 +67,7 @@ describe('gifDelay', () => {
     ['a negative delay at the fallback', -40, FALLBACK_DELAY],
     ['NaN at the fallback', NaN, FALLBACK_DELAY]
   ])('gives %s', (_, delay, expected) => {
-    expect(gifDelay(delay)).toBe(expected);
+    expect(gifDelay(delay!)).toBe(expected);
   });
 });
 
@@ -113,7 +117,7 @@ describe('encodeGifFrame and joinGif', () => {
       joinGif([
         encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: 1005, first: true }),
         encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: 1e9, first: false }),
-        encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: undefined, first: false })
+        encodeGifFrame(solid(2, 2, [9, 9, 9]), 2, 2, { delay: undefined!, first: false })
       ])
     );
 
@@ -206,21 +210,31 @@ describe('workerCount', () => {
 });
 
 describe('encodeGif', () => {
-  /** Runs gif.worker.ts's encodeGifFrame on { rgba, width, height } images, answering after `wait` ms. */
+  /** Stands in for a frame's Blob. */
+  interface FakeImage {
+    rgba: Uint8Array;
+    width: number;
+    height: number;
+    wait?: number;
+  }
+  type FakeJob = Omit<GifJob, 'image'> & { image: FakeImage };
+
+  /** Runs gif.worker.ts's encodeGifFrame on FakeImages, answering after `wait` ms. */
   class FakeWorker {
-    static created = [];
+    static created: FakeWorker[] = [];
     /** Set to answer every frame with this error instead. */
-    static failWith;
-    posted = [];
+    static failWith: string | undefined;
+    posted: FakeJob[] = [];
     terminated = false;
-    onmessage = null;
-    onerror = null;
+    onmessage!: (event: { data: WorkerAnswer<GifResult> }) => void;
+    onerror!: (event: Partial<ErrorEvent>) => void;
+    onmessageerror!: (event: Event) => void;
 
     constructor() {
       FakeWorker.created.push(this);
     }
 
-    postMessage(message) {
+    postMessage(message: FakeJob) {
       this.posted.push(message);
       const { index, image, delay, first } = message;
 
@@ -243,7 +257,7 @@ describe('encodeGif', () => {
     }
   }
 
-  const COLORS = [
+  const COLORS: Rgb[] = [
     [255, 0, 0],
     [0, 255, 0],
     [0, 0, 255],
@@ -251,17 +265,17 @@ describe('encodeGif', () => {
     [0, 255, 255]
   ];
   /** One 3x2 frame per colour, the first ones slowest, so workers finish out of order. */
-  const frames = (colors = COLORS) =>
+  const frames = (colors = COLORS): EncodeFrame[] =>
     colors.map((color, i) => ({
-      image: { rgba: solid(3, 2, color), width: 3, height: 2, wait: (colors.length - i) * 5 },
+      image: { rgba: solid(3, 2, color), width: 3, height: 2, wait: (colors.length - i) * 5 } as unknown as Blob,
       delay: 40 * (i + 1)
     }));
-  const createWorker = () => new FakeWorker();
+  const createWorker = () => new FakeWorker() as unknown as Worker;
   /** Workers that answer every frame with `answer(worker, message)` instead of encoding it. */
-  const workersThat = answer => () => {
+  const workersThat = (answer: (worker: FakeWorker, message: FakeJob) => void) => () => {
     const worker = new FakeWorker();
     worker.postMessage = message => setTimeout(() => answer(worker, message));
-    return worker;
+    return worker as unknown as Worker;
   };
 
   beforeEach(() => {
@@ -320,7 +334,7 @@ describe('encodeGif', () => {
   });
 
   test('reports the share of frames encoded', async () => {
-    const progresses = [];
+    const progresses: number[] = [];
 
     await encodeGif({
       frames: frames(COLORS.slice(0, 3)),
@@ -340,7 +354,7 @@ describe('encodeGif', () => {
 
   test('an abort ends every worker and rejects with its reason', async () => {
     const controller = new AbortController();
-    const progresses = [];
+    const progresses: number[] = [];
     const encoding = encodeGif({
       frames: frames(),
       createWorker,
@@ -387,7 +401,7 @@ describe('encodeGif', () => {
 
   test('a later message from an ended encoding is ignored', async () => {
     FakeWorker.failWith = 'The source image cannot be decoded.';
-    const progresses = [];
+    const progresses: number[] = [];
 
     await expect(
       encodeGif({ frames: frames(), createWorker, onProgress: progress => progresses.push(progress) })
@@ -410,7 +424,7 @@ describe('encodeGif', () => {
           throw new Error('Worker blocked');
         }
 
-        return new FakeWorker();
+        return createWorker();
       }
     });
 
@@ -435,7 +449,7 @@ describe('encodeGif', () => {
   test('a GIF that cannot be joined rejects instead of hanging', async () => {
     const encoding = encodeGif({
       frames: frames([[1, 2, 3]]),
-      createWorker: workersThat((worker, { index }) => worker.onmessage({ data: { index, result: null } }))
+      createWorker: workersThat((worker, { index }) => worker.onmessage({ data: { index, result: null! } }))
     });
 
     await expect(encoding).rejects.toThrow(TypeError);

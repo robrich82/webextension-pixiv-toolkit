@@ -10,17 +10,20 @@ import path from 'path';
 import { promisify } from 'util';
 import vm from 'vm';
 import { preprocessCSS, resolveConfig } from 'vite-plus';
+import type { CSSOptions } from 'vite-plus';
 import { assertSafeOutDir, buildTarget, cssOptions, emptyDir, viteConfig } from '../scripts/build.mjs';
 import { browserFloors } from '../scripts/manifest.mjs';
 import { compatReports, newerApiUses } from './helpers/bundleApiFloor';
+
+type Platform = 'chrome' | 'firefox';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts/build.mjs');
 const { version, browserslist } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const floors = browserFloors(browserslist);
+const floors = browserFloors(browserslist) as Record<Platform, string>;
 
-let tmp;
+let tmp: string;
 
 beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-build-'));
@@ -30,13 +33,31 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
 });
 
+/** What these read of the manifest: Chrome's keys and Firefox's. */
+interface BuiltManifest {
+  version: string;
+  version_name?: string;
+  minimum_chrome_version?: string;
+  default_locale: string;
+  background: { service_worker?: string; scripts?: string[] };
+  action: { default_popup: string; default_icon: string };
+  icons: Record<string, string>;
+  options_page?: string;
+  options_ui?: { page: string };
+  browser_specific_settings?: { gecko: { strict_min_version: string } };
+  content_scripts: { js: string[]; css: string[] }[];
+  web_accessible_resources?: { resources: string[] }[];
+  declarative_net_request: { rule_resources: { path: string }[] };
+  content_security_policy: { extension_pages: string };
+}
+
 /** Every extension-relative path the manifest makes the browser load. */
-function manifestPaths(manifest) {
+function manifestPaths(manifest: BuiltManifest): string[] {
   return [
-    ...(manifest.background.scripts || [manifest.background.service_worker]),
+    ...(manifest.background.scripts || [manifest.background.service_worker!]),
     manifest.action.default_popup,
     manifest.action.default_icon,
-    manifest.options_page || manifest.options_ui.page,
+    manifest.options_page || manifest.options_ui!.page,
     ...Object.values(manifest.icons),
     ...manifest.content_scripts.flatMap(script => [...script.js, ...script.css]),
     ...(manifest.web_accessible_resources ?? []).flatMap(entry => entry.resources),
@@ -57,18 +78,18 @@ const GUARDED = [
 ];
 const GUARDED_COMPAT = [/^lib\/dexie\/dexie\.min\.js:\d+ navigator\.userAgentData\(\) /];
 // Uses that degrade on the floor, accepted for now. Per file, so a new use elsewhere still fails.
-const ACCEPTED = { chrome: [], firefox: [] };
+const ACCEPTED: Record<Platform, RegExp[]> = { chrome: [], firefox: [] };
 
-const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8');
+const read = (out: string, file: string) => fs.readFileSync(path.join(out, file), 'utf8');
 
-function fakePreviousBuild(dir) {
+function fakePreviousBuild(dir: string) {
   fs.mkdirSync(path.join(dir, 'background'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.ptk-build'), '');
 }
 
-describe.each(['chrome', 'firefox'])('build for %s', platform => {
-  let out;
-  let manifest;
+describe.each(['chrome', 'firefox'] as const)('build for %s', platform => {
+  let out: string;
+  let manifest: BuiltManifest;
 
   beforeAll(async () => {
     out = path.join(tmp, platform);
@@ -85,8 +106,8 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
 
     if (platform === 'firefox') {
       expect(manifest.background).toEqual({ scripts: ['background/background.js'] });
-      expect(manifest.options_ui.page).toBe('options_page/index.html');
-      expect(manifest.browser_specific_settings.gecko.strict_min_version).toBe(`${floors.firefox}.0`);
+      expect(manifest.options_ui!.page).toBe('options_page/index.html');
+      expect(manifest.browser_specific_settings!.gecko.strict_min_version).toBe(`${floors.firefox}.0`);
     } else {
       expect(manifest.background).toEqual({ service_worker: 'background/background.js' });
       expect(manifest.version_name).toBe(version);
@@ -158,14 +179,14 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
   // The settings page lists the ugoira codecs from codecs.ts; only the download manager encodes.
   it('leaves Mediabunny out of every chunk the settings page can load', () => {
     /** The chunks a page loads, following static and dynamic imports. */
-    const reachable = page => {
+    const reachable = (page: string) => {
       const dir = path.join(out, path.dirname(page));
       const html = read(out, page);
       const queue = [...html.matchAll(/\s(?:src|href)="(\.\/static\/[^"]+\.js)"/g)].map(m => path.join(dir, m[1]));
-      const seen = new Set();
+      const seen = new Set<string>();
 
       while (queue.length) {
-        const file = queue.shift();
+        const file = queue.shift()!;
 
         if (!seen.has(file)) {
           seen.add(file);
@@ -177,7 +198,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
       return [...seen].map(file => fs.readFileSync(file, 'utf8'));
     };
     // A method name minifying keeps, from Mediabunny's output formats.
-    const hasMediabunny = chunks => chunks.some(chunk => chunk.includes('getSupportedVideoCodecs'));
+    const hasMediabunny = (chunks: string[]) => chunks.some(chunk => chunk.includes('getSupportedVideoCodecs'));
 
     expect(hasMediabunny(reachable('options_page/downloads.html'))).toBe(true);
     expect(hasMediabunny(reachable('options_page/index.html'))).toBe(false);
@@ -232,7 +253,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
   });
 
   it('ships no WebAssembly, and its pages may not compile any', () => {
-    const files = fs.readdirSync(out, { recursive: true });
+    const files = fs.readdirSync(out, { recursive: true, encoding: 'utf8' });
 
     expect(files.filter(file => file.endsWith('.wasm'))).toEqual([]);
     // Wasm inlined into a bundle ships no .wasm file.
@@ -242,7 +263,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
 
   // Icons are SVG paths (#128); the @mdi/font webfont added 3.6 MB that nothing drew.
   it('ships no icon font', () => {
-    const files = fs.readdirSync(out, { recursive: true });
+    const files = fs.readdirSync(out, { recursive: true, encoding: 'utf8' });
 
     expect(files.filter(file => /\.(woff2?|ttf|eot|otf)$/.test(file))).toEqual([]);
     expect(files.filter(file => file.endsWith('.css') && /materialdesignicons|\.mdi-/.test(read(out, file)))).toEqual(
@@ -253,7 +274,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
   // @mdi/js exports all ~7,400 paths; a bundle that stops tree-shaking it ships them all.
   it('bundles only the @mdi/js icons it uses', () => {
     const scripts = fs
-      .readdirSync(out, { recursive: true })
+      .readdirSync(out, { recursive: true, encoding: 'utf8' })
       .filter(file => file.endsWith('.js'))
       .map(file => read(out, file));
 
@@ -267,7 +288,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
 
   // The E2E suites run current browsers, so they can't catch this (#347).
   it('uses no listed JS or CSS API newer than the browserslist floor', () => {
-    const found = newerApiUses(out, { browser: platform, floor: floors[platform], guarded: GUARDED });
+    const found = newerApiUses(out, { browser: platform, floor: Number(floors[platform]), guarded: GUARDED });
 
     expect(found.filter(use => !ACCEPTED[platform].some(pattern => pattern.test(use)))).toEqual([]);
     // An entry that matches nothing would quietly accept a later use.
@@ -275,7 +296,7 @@ describe.each(['chrome', 'firefox'])('build for %s', platform => {
   });
 
   it('calls no web API or builtin that eslint-plugin-compat finds newer than the floor', async () => {
-    const reports = await compatReports(out, { browser: platform, floor: floors[platform] });
+    const reports = await compatReports(out, { browser: platform, floor: Number(floors[platform]) });
 
     expect(reports.filter(report => !GUARDED_COMPAT.some(pattern => pattern.test(report)))).toEqual([]);
   }, 60000);
@@ -308,8 +329,11 @@ describe('buildTarget', () => {
 
 describe('cssOptions', () => {
   // Through Vite's own CSS pipeline, so a config Vite ignores fails here too.
-  const transform = async (css, floors) => {
-    const config = await resolveConfig({ configFile: false, logLevel: 'silent', css: cssOptions(floors) }, 'build');
+  const transform = async (css: string, floors: Record<Platform, string>) => {
+    const config = await resolveConfig(
+      { configFile: false, logLevel: 'silent', css: cssOptions(floors) as CSSOptions },
+      'build'
+    );
     return (await preprocessCSS(css, 'test.css', config)).code;
   };
   const css = '.a { mask-image: none; user-select: none; }';
@@ -333,8 +357,8 @@ describe('cssOptions', () => {
 });
 
 describe('assertSafeOutDir', () => {
-  const refuses = dir => expect(() => assertSafeOutDir(dir)).toThrow(/Refusing to build into/);
-  const accepts = dir => expect(() => assertSafeOutDir(dir)).not.toThrow();
+  const refuses = (dir: string) => expect(() => assertSafeOutDir(dir)).toThrow(/Refusing to build into/);
+  const accepts = (dir: string) => expect(() => assertSafeOutDir(dir)).not.toThrow();
 
   it.each(['.', '..', 'src', 'src/statics/x', 'src/..x', 'test', '.git', 'node_modules'])(
     'refuses %s in the repo, which is outside dist/',
@@ -344,7 +368,7 @@ describe('assertSafeOutDir', () => {
   it.each(['dist', 'dist/chrome', 'dist/anything'])('accepts %s', dir => accepts(path.resolve(ROOT, dir)));
 
   describe('outside the repo', () => {
-    let base;
+    let base: string;
 
     beforeEach(() => {
       base = fs.mkdtempSync(path.join(tmp, 'guard-'));
@@ -420,8 +444,8 @@ describe('assertSafeOutDir', () => {
     process.platform === 'win32' && /^[A-Za-z]:\\/.test(ROOT) ? `\\\\localhost\\${ROOT[0]}$${ROOT.slice(2)}` : null;
 
   it.skipIf(!unc || !fs.existsSync(unc))('refuses a UNC spelling of a repo directory outside dist/', () => {
-    refuses(path.join(unc, 'src/new'));
-    refuses(unc);
+    refuses(path.join(unc!, 'src/new'));
+    refuses(unc!);
   });
 });
 
@@ -437,7 +461,7 @@ describe('emptyDir', () => {
     // As when Windows holds a file open. Every other delete goes through.
     const rmSync = fs.rmSync;
     vi.spyOn(fs, 'rmSync').mockImplementation((p, options) => {
-      if (path.basename(p) === 'locked.js') throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+      if (path.basename(p as string) === 'locked.js') throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
       rmSync(p, options);
     });
 

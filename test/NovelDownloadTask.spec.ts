@@ -4,11 +4,12 @@
  */
 import browser from './doubles/browser';
 import NovelDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/NovelDownloadTask';
+import type { NovelDownloadTaskOptions } from '@/options_page/modules/DownloadTasks/Pixiv/NovelDownloadTask';
 
-let saved;
-let saveResponse;
+let saved: { url: string; filename: string; blob: Blob }[];
+let saveResponse: (args: { url: string; filename: string }) => unknown;
 
-const createTask = options =>
+const createTask = (options: Partial<NovelDownloadTaskOptions> = {}) =>
   NovelDownloadTask.create({
     id: 'pixiv:illust:555',
     url: 'https://www.pixiv.net/novel/show.php?id=555',
@@ -22,14 +23,14 @@ const createTask = options =>
       coverUrl: 'https://i.pximg.net/c/cover.jpg',
       description: 'About<br />it',
       sections: ['First<br />page ', 'Second page']
-    },
+    } as NovelDownloadTaskOptions['context'] & { url: string },
     ...options
   });
 
-const events = task => {
-  const fired = [];
+const events = (task: NovelDownloadTask) => {
+  const fired: [string, number][] = [];
 
-  for (const name of ['start', 'complete', 'failure']) {
+  for (const name of ['start', 'complete', 'failure'] as const) {
     task.addListener(name, () => fired.push([name, task.state]));
   }
 
@@ -45,17 +46,17 @@ beforeEach(() => {
 
   // Read each saved blob while its object url is still alive.
   const createObjectURL = URL.createObjectURL;
-  const blobs = new Map();
+  const blobs = new Map<string, Blob>();
   vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => {
     const url = createObjectURL(blob);
-    blobs.set(url, blob);
+    blobs.set(url, blob as Blob);
     return url;
   });
   vi.spyOn(URL, 'revokeObjectURL');
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.to === 'ws' && message.action === 'download:saveFile') {
       const { url, filename } = message.args;
-      saved.push({ url, filename, blob: blobs.get(url) });
+      saved.push({ url, filename, blob: blobs.get(url)! });
       Promise.resolve(saveResponse(message.args)).then(sendResponse);
       return true;
     }

@@ -2,12 +2,14 @@
 import zlib from 'node:zlib';
 import { pngChunk } from './helpers/probeApng.mjs';
 
+type Push = { length: number; final: boolean | undefined };
+
 vi.mock('fflate', async importOriginal => {
-  const actual = await importOriginal();
-  const pushes = [];
+  const actual = await importOriginal<typeof import('fflate')>();
+  const pushes: Push[] = [];
 
   class Inflate extends actual.Inflate {
-    push(chunk, final) {
+    push(chunk: Uint8Array, final?: boolean) {
       pushes.push({ length: chunk.length, final });
       return super.push(chunk, final);
     }
@@ -16,7 +18,7 @@ vi.mock('fflate', async importOriginal => {
   return { ...actual, Inflate, pushes };
 });
 
-const { pushes } = await import('fflate');
+const { pushes } = (await import('fflate')) as unknown as { pushes: Push[] };
 const { decodePng } = await import('@/options_page/modules/UgoiraEncoders/png');
 
 test('stops pushing once the image is filled, and never pushes as final', async () => {

@@ -6,26 +6,27 @@ import { codecSettingKey } from '@/options_page/modules/UgoiraEncoders/video';
 import IllustAdapter from '@/options_page/modules/DownloadAdapters/Pixiv/IllustAdapter';
 import UgoiraDownloadTask from '@/options_page/modules/DownloadTasks/Pixiv/UgoiraDownloadTask';
 import IllustResource from '@/modules/PageResource/Pixiv/IllustResource';
+import type { IllustResourceContext } from '@/modules/PageResource/Pixiv/IllustResource';
 
 /** The options the adapter creates the ugoira task with, for a click on `ugoiraConvertType`. */
-function taskOptions(ugoiraConvertType) {
+function taskOptions(ugoiraConvertType: string | undefined) {
   const context = {
     id: '10000003',
     illustType: IllustResource.UGOIRA_TYPE,
     illustOriginalSrc: 'https://i.pximg.net/frames.zip',
     illustFrames: [{ file: '000000.jpg', delay: 100 }]
-  };
+  } as IllustResourceContext;
   const adapter = new IllustAdapter('https://www.pixiv.net/artworks/10000003');
   adapter.context = context;
 
   adapter.createUgoiraDownloadTask(IllustResource.create(context), { ugoiraConvertType });
 
-  return UgoiraDownloadTask.create.mock.calls[0][0];
+  return vi.mocked(UgoiraDownloadTask.create).mock.calls[0][0];
 }
 
 beforeEach(() => {
   window.$app = { settings: { ugoiraRenameRule: '{id}' } };
-  vi.spyOn(UgoiraDownloadTask, 'create').mockReturnValue({});
+  vi.spyOn(UgoiraDownloadTask, 'create').mockReturnValue({} as UgoiraDownloadTask);
 });
 
 afterEach(() => {
@@ -46,8 +47,8 @@ describe('createUgoiraDownloadTask', () => {
     expect(taskOptions(type)).toMatchObject({ id: `pixiv_illust:10000003:${type}`, convertType: type });
   });
 
-  it.each(['webm', 'mp4', 'mov', 'mkv'])('hands a %s task the codec its setting names', type => {
-    window.$app.settings[codecSettingKey(type)] = 'vp8';
+  it.each(['webm', 'mp4', 'mov', 'mkv'] as const)('hands a %s task the codec its setting names', type => {
+    window.$app!.settings![codecSettingKey(type)] = 'vp8';
 
     expect(taskOptions(type)).toMatchObject({ convertType: type, codec: 'vp8' });
   });

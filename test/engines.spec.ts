@@ -14,8 +14,8 @@ const ours = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')
 // pnpm-lock.yaml records each package as `  name@version:` followed by an
 // indented `    engines: {node: <range>, ...}` line.
 const lockfile = fs.readFileSync(path.join(ROOT, 'pnpm-lock.yaml'), 'utf8');
-const declared = new Map();
-let pkg;
+const declared = new Map<string, string>();
+let pkg: string | undefined;
 for (const line of lockfile.split('\n')) {
   const key = line.match(/^ {2}'?([^\s'][^']*?)'?:$/);
   if (key) pkg = key[1];
@@ -25,7 +25,7 @@ for (const line of lockfile.split('\n')) {
 
 test('the lockfile scan reads every engines.node record', () => {
   expect(declared.size).toBeGreaterThan(100);
-  expect(declared.size).toBe(lockfile.match(/^ {4}engines: \{[^}]*\bnode:/gm).length);
+  expect(declared.size).toBe(lockfile.match(/^ {4}engines: \{[^}]*\bnode:/gm)!.length);
 });
 
 test(`every locked package admits all of engines.node (${ours})`, () => {
