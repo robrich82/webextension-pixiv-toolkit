@@ -1,7 +1,7 @@
 import { deserialize, serialize } from 'v8';
 import { reactive } from 'vue';
 import { flushPromises, mount, shallowMount } from '@vue/test-utils';
-import browser from '@/modules/Extension/browser';
+import browser from '../doubles/browser';
 import App from '@/content_scripts/components/App.vue';
 import { createEventBus } from '@/content_scripts/eventBus';
 import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver';

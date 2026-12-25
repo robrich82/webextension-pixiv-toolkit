@@ -24,14 +24,14 @@ const baseProps = {
 
 describe('RenameDialog', () => {
   test('adopts the value prop as the rename format on creation', () => {
-    const wrapper = shallowMountOption(RenameDialog, { propsData: baseProps });
+    const wrapper = shallowMountOption(RenameDialog, { props: baseProps });
 
     expect(wrapper.vm.renameFormat).toBe('foo_bar');
   });
 
   test('passes the hint prop through to the text field, always shown', () => {
     const wrapper = shallowMountOption(RenameDialog, {
-      propsData: { ...baseProps, hint: 'a real hint' }
+      props: { ...baseProps, hint: 'a real hint' }
     });
     const field = wrapper.findComponent({ name: 'VTextField' });
 
@@ -40,7 +40,7 @@ describe('RenameDialog', () => {
   });
 
   test('re-syncs renameFormat whenever the value prop changes', async () => {
-    const wrapper = shallowMountOption(RenameDialog, { propsData: baseProps });
+    const wrapper = shallowMountOption(RenameDialog, { props: baseProps });
 
     wrapper.setProps({ modelValue: 'updated' });
     await wrapper.vm.$nextTick();
@@ -49,7 +49,7 @@ describe('RenameDialog', () => {
   });
 
   test('mirrors the show prop into showDialog, and showDialog back out as update:show', async () => {
-    const wrapper = shallowMountOption(RenameDialog, { propsData: { ...baseProps, show: false } });
+    const wrapper = shallowMountOption(RenameDialog, { props: { ...baseProps, show: false } });
 
     wrapper.setProps({ show: true });
     await wrapper.vm.$nextTick();
@@ -59,7 +59,7 @@ describe('RenameDialog', () => {
   });
 
   test('updateRenameFormat falls back to defaultValue when the field was cleared, and emits input', () => {
-    const wrapper = shallowMountOption(RenameDialog, { propsData: baseProps });
+    const wrapper = shallowMountOption(RenameDialog, { props: baseProps });
 
     wrapper.vm.renameFormat = '';
     wrapper.vm.updateRenameFormat();
@@ -69,7 +69,7 @@ describe('RenameDialog', () => {
   });
 
   test('updateRenameFormat emits whatever was typed when it is not empty', () => {
-    const wrapper = shallowMountOption(RenameDialog, { propsData: baseProps });
+    const wrapper = shallowMountOption(RenameDialog, { props: baseProps });
 
     wrapper.vm.renameFormat = 'custom_{id}';
     wrapper.vm.updateRenameFormat();

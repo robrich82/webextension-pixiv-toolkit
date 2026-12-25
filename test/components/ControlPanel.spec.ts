@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import browser from '@/modules/Extension/browser';
+import browser from '../doubles/browser';
 import ControlPanel from '@/content_scripts/components/ControlPanel.vue';
 import SuperMixin from '@/mixins/SuperMixin';
 

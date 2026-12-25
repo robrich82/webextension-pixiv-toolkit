@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import browser from '@/modules/Extension/browser';
+import browser from '../doubles/browser';
 import DownloadTaskObserver from '@/content_scripts/modules/DownloadTaskObserver';
 import { fakeResource } from '../helpers/fakeResource';
 

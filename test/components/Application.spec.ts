@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import browser from '@/modules/Extension/browser';
+import browser from '../doubles/browser';
 import Detector from '@/content_scripts/modules/Detector';
 import Application from '@/content_scripts/Application';
 import article from '../fixtures/fanbox/post-article.json';
