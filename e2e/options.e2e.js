@@ -130,11 +130,12 @@ test("each video format offers the codecs it holds, marks the ones Chromium can'
   // The rows load until WebCodecs answers, and only then mark anything.
   await expect(page.locator('[class*="ugoira-codec-"] .v-field--loading')).toHaveCount(0);
 
-  await webm.getByRole('combobox').first().click();
+  // Click the field, as a user does: the combobox input inside it takes no pointer events.
+  await webm.locator('.v-field').click();
   await expect(page.getByRole('option')).toHaveText(['VP9', 'AV1', 'VP8']);
   await page.keyboard.press('Escape');
 
-  await mp4.getByRole('combobox').first().click();
+  await mp4.locator('.v-field').click();
   const options = page.getByRole('option');
   await expect(options).toHaveCount(5);
   const unencodable = "This browser can't encode it";
