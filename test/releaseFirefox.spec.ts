@@ -1,5 +1,5 @@
 /**
- * What scripts/release-firefox.js reads from the signed .xpi (a zip holding
+ * What scripts/release-firefox.mts reads from the signed .xpi (a zip holding
  * the manifest the Firefox build writes) and the `updates.json` entry it
  * builds from that, and how it spawns pnpm.
  */
@@ -9,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import { strToU8, zipSync } from 'fflate';
 import { transformManifest } from '../scripts/manifest.mts';
-import { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest } from '../scripts/release-firefox.js';
+import { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest } from '../scripts/release-firefox.mts';
 
 const source = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/statics/manifest.json'), 'utf8'));
 const built = transformManifest(source, {

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-'use strict';
-
 /**
  * Build, sign, and self-host a Firefox release of this fork.
  *
@@ -18,13 +16,13 @@
  * in the environment, and `gh` authenticated against the robrich82 fork.
  */
 
-const { execFileSync } = require('child_process');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const { strFromU8, unzipSync } = require('fflate');
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const REPO = 'robrich82/webextension-pixiv-toolkit';
 const EXTENSION_ID = 'webextension-pixiv-toolkit-fork@robrich82';
 const ARTIFACTS_DIR = path.join(ROOT, 'web-ext-artifacts');
@@ -40,7 +38,7 @@ const ARTIFACTS_DIR = path.join(ROOT, 'web-ext-artifacts');
  * The AMO key/secret are never passed as CLI args: web-ext reads
  * WEB_EXT_API_KEY / WEB_EXT_API_SECRET from the inherited environment.
  */
-function pnpmCommand(env = process.env, platform = process.platform) {
+export function pnpmCommand(env = process.env, platform = process.platform) {
   let execPath = env.npm_execpath;
   let name = execPath ? path[platform === 'win32' ? 'win32' : 'posix'].basename(execPath) : '';
 
@@ -240,7 +238,7 @@ function assertSignedXpi(filePath) {
  * The .xpi's own manifest, which may differ from `dist/firefox` when a
  * previously signed .xpi is published.
  */
-function xpiManifest(xpiPath) {
+export function xpiManifest(xpiPath) {
   let files = unzipSync(fs.readFileSync(xpiPath), { filter: file => file.name === 'manifest.json' });
 
   if (!files['manifest.json']) {
@@ -254,7 +252,7 @@ function xpiManifest(xpiPath) {
  * Refuses an .xpi built from another version, such as the wrong AMO download
  * saved under this version's name: its release and update entry would lie.
  */
-function assertXpiVersion(manifest, version, xpiPath) {
+export function assertXpiVersion(manifest, version, xpiPath) {
   if (manifest.version !== version) {
     throw new Error(
       `${path.basename(xpiPath)} is version ${manifest.version}, not ${version}. Replace it with the signed .xpi for ${version}, then rerun.`
@@ -267,7 +265,7 @@ function assertXpiVersion(manifest, version, xpiPath) {
  * the update to every version that runs WebExtensions, and below the floor the
  * install then fails on every update check.
  */
-function updateEntry({ version, updateLink, hash, manifest }) {
+export function updateEntry({ version, updateLink, hash, manifest }) {
   let entry = { version, update_link: updateLink, update_hash: `sha256:${hash}` };
   let strictMinVersion = manifest.browser_specific_settings?.gecko?.strict_min_version;
 
@@ -283,7 +281,7 @@ async function main() {
   requireEnv('WEB_EXT_API_KEY');
   requireEnv('WEB_EXT_API_SECRET');
 
-  let version = require(path.join(ROOT, 'package.json')).version;
+  let version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 
   console.log(`Releasing Firefox build v${version}`);
 
@@ -371,11 +369,9 @@ async function main() {
   );
 }
 
-if (require.main === module) {
+if (import.meta.main) {
   main().catch(error => {
     console.error(error.stack || error.message);
     process.exitCode = 1;
   });
 }
-
-module.exports = { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest };

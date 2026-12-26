@@ -149,6 +149,6 @@ describe('mise tasks', { timeout: 30000 }, () => {
     const { status, stderr } = mise('run', '-n', 'release:firefox');
     expect(status).not.toBe(0);
     expect(stderr).toMatch(/requires confirmation/);
-    expect(stderr).not.toMatch(/\$ node scripts\/release-firefox\.js/);
+    expect(stderr).not.toMatch(/\$ node scripts\/release-firefox\.mts/);
   });
 });
