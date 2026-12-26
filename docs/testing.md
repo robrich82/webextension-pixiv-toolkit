@@ -1,17 +1,17 @@
 # Tests
 
 `mise run test` runs Vitest over every `*.spec.{js,ts}` under `test/`, with coverage
-collected from `src/**/*.{js,mjs,ts,mts,vue}` (declaration files aside). `vite.config.mjs` defines two projects:
+collected from `src/**/*.{js,mjs,ts,mts,vue}` (declaration files aside). `vite.config.ts` defines two projects:
 `unit` (everything under `test/` except `test/components/`, in the `node`
 environment, see below for why; two specs, `Downloader` and `decrypteImage`, opt into jsdom) and `components` (`test/components/**/*.spec.{js,ts}`,
 under `jsdom`, covered in its own section further down). Vite transforms both
 specs and sources, so everything is ESM.
 
-`resolve.alias` mirrors the build's aliases (`scripts/build.mjs`), so a spec can
+`resolve.alias` mirrors the build's aliases (`scripts/build.mts`), so a spec can
 import source files by the same `@/` and `@@/` paths the source itself uses. It
 also stands in for the build's `locales` global, and `define` sets
 `PRESET_BROWSER` to `chrome` and, as the build does, `__THIRD_PARTY_VERSIONS__`
-from `scripts/thirdPartyVersions.mjs`.
+from `scripts/thirdPartyVersions.mts`.
 
 To run a subset, use `pnpm exec vp test run <spec>` or `--project components`.
 Coverage is always on, and a subset run fails the floors below, so add
@@ -19,7 +19,7 @@ Coverage is always on, and a subset run fails the floors below, so add
 
 ## The coverage floor
 
-`coverage.thresholds` in `vite.config.mjs` fails the run — and so CI, which just
+`coverage.thresholds` in `vite.config.ts` fails the run — and so CI, which just
 calls `mise run test` — when coverage drops below where it already is. It is a
 ratchet, not a target: the numbers are set a hair under the current ones, so
 nothing can quietly regress, and they get raised whenever a change clears them
@@ -44,7 +44,7 @@ anything touching `browser.storage`, `browser.runtime`, `browser.downloads` or
 `browser.tabs` was untestable.
 
 `test/doubles/browser.ts` is an in-memory stand-in, and `resolve.alias` in
-`vite.config.mjs` points `@/modules/Extension/browser` at it. A spec gets it
+`vite.config.ts` points `@/modules/Extension/browser` at it. A spec gets it
 just by importing the code under test — there is no per-spec `vi.mock` call:
 
 ```js

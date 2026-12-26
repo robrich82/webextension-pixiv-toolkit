@@ -5,8 +5,8 @@
  * test/ciChanges.spec.ts checks the rules against what the suites import and
  * read. Runs on the runner's own Node, before any install: no dependencies.
  *
- *   node scripts/ciChanges.mjs         # jobs for HEAD^1..HEAD
- *   node scripts/ciChanges.mjs --all   # every job
+ *   node scripts/ciChanges.mts         # jobs for HEAD^1..HEAD
+ *   node scripts/ciChanges.mts --all   # every job
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

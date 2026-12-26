@@ -62,7 +62,7 @@ describe('relatedArgs', () => {
     ['a spec', 'test/NameFormatter.spec.js', ['test/NameFormatter.spec.js', 'test/testGlobs.spec.ts']],
     ['a TypeScript spec', 'test/NameFormatter.spec.ts', ['test/NameFormatter.spec.ts', 'test/testGlobs.spec.ts']],
     ['a fixture', 'test/fixtures/pixiv/illust.json', ['test/fixtures/pixiv/illust.json']],
-    ['a script', 'scripts/ciChanges.mjs', ['scripts/ciChanges.mjs']],
+    ['a script', 'scripts/ciChanges.mts', ['scripts/ciChanges.mts']],
     ['a TypeScript script', 'scripts/build.ts', ['scripts/build.ts']],
     [
       'a locale',
@@ -95,14 +95,13 @@ describe('relatedArgs', () => {
       'mise.toml',
       ['test/miseTasks.spec.ts', 'test/testGlobs.spec.ts', 'test/toolchainPins.spec.ts']
     ],
-    ['the Vite+ config', 'vite.config.mjs', ['test/testGlobs.spec.ts']],
+    ['the Vite+ config', 'vite.config.ts', ['test/testGlobs.spec.ts']],
     ['the Playwright config', 'playwright.config.js', ['test/testGlobs.spec.ts']],
     ['the mise lockfile', 'mise.lock', ['test/toolchainPins.spec.ts']],
     ['the CI workflow', '.github/workflows/ci.yml', ['test/ciChanges.spec.ts']],
     ['an E2E test', 'e2e/illust.e2e.js', ['test/ciChanges.spec.ts', 'test/testGlobs.spec.ts']],
     ['an E2E helper', 'e2e/fakePixivRoutes.js', ['test/ciChanges.spec.ts']],
     ['a Firefox E2E test', 'e2e-firefox/downloads.test.mjs', ['test/ciChanges.spec.ts', 'test/testGlobs.spec.ts']],
-    ['the Vite+ config in TypeScript', 'vite.config.ts', ['test/testGlobs.spec.ts']],
     ['this hook', '.claude/hooks/related-tests.js', ['test/relatedTestsHook.spec.ts']],
     [
       'the settings reminder hook',
@@ -172,8 +171,8 @@ function vitePlusCheckout(root: string, script: string) {
 // A checkout whose Vitest is a stub that records its arguments, and fails when told to.
 // A Vite+ checkout runs the Vitest that vite-plus depends on; an older one, its own.
 describe.each([
-  ['a Vite+ checkout', 'vite.config.mjs', vitePlusCheckout],
-  ['a Vite+ checkout with a TypeScript config', 'vite.config.ts', vitePlusCheckout],
+  ['a Vite+ checkout with an .mjs config', 'vite.config.mjs', vitePlusCheckout],
+  ['a Vite+ checkout', 'vite.config.ts', vitePlusCheckout],
   ['a Vite+ checkout with an .mts config', 'vite.config.mts', vitePlusCheckout],
   ['a Vite+ checkout with a .js config', 'vite.config.js', vitePlusCheckout],
   ['a Vite+ checkout with a .cts config', 'vite.config.cts', vitePlusCheckout],
@@ -255,12 +254,12 @@ describe.each([
   });
 });
 
-// After a pull brings in Vite+ but before `pnpm install`, the old Vitest can't load vite.config.mjs.
+// After a pull brings in Vite+ but before `pnpm install`, the old Vitest can't load vite.config.ts.
 test('the hook skips a Vite+ checkout whose node_modules predates Vite+', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptk-related-tests-'));
 
   try {
-    fs.writeFileSync(path.join(root, 'vite.config.mjs'), '');
+    fs.writeFileSync(path.join(root, 'vite.config.ts'), '');
     withHook(root);
     stubVitest(root, 'node_modules/vitest', `require('fs').writeFileSync('ran', ''); process.exit(1);`);
     const result = spawnSync(process.execPath, [HOOK], {

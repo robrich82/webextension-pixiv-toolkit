@@ -4,8 +4,8 @@
  * runs in the signed-in browser, through a snippet this script prints, and
  * returns key paths and types only, never values.
  *
- *   node scripts/apiShape.mjs snippet <url>              # JS to evaluate on the API's site
- *   node scripts/apiShape.mjs compare <fixture> <shape>  # shape: the snippet's result, saved as a file
+ *   node scripts/apiShape.mts snippet <url>              # JS to evaluate on the API's site
+ *   node scripts/apiShape.mts compare <fixture> <shape>  # shape: the snippet's result, saved as a file
  *
  * compare exits 1 when a path the fixture has is missing live or changed type,
  * and 2 when it can't compare.
@@ -162,7 +162,7 @@ if (process.argv[1] && isMain()) {
       console.log(lines.join('\n'));
       process.exitCode = drifted ? 1 : 0;
     } else {
-      console.error('usage: node scripts/apiShape.mjs snippet <url> | compare <fixture> <shape>');
+      console.error('usage: node scripts/apiShape.mts snippet <url> | compare <fixture> <shape>');
       process.exitCode = 2;
     }
   } catch (error) {

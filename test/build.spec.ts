@@ -1,5 +1,5 @@
 /**
- * Runs scripts/build.mjs for real, once per platform, into a temp directory
+ * Runs scripts/build.mts for real, once per platform, into a temp directory
  * and checks the output's shape. The E2E suites load the same build in a browser.
  */
 import { mdiAbacus, mdiOpenInNew } from '@mdi/js';
@@ -11,15 +11,15 @@ import { promisify } from 'util';
 import vm from 'vm';
 import { preprocessCSS, resolveConfig } from 'vite-plus';
 import type { CSSOptions } from 'vite-plus';
-import { assertSafeOutDir, buildTarget, cssOptions, emptyDir, viteConfig } from '../scripts/build.mjs';
-import { browserFloors } from '../scripts/manifest.mjs';
+import { assertSafeOutDir, buildTarget, cssOptions, emptyDir, viteConfig } from '../scripts/build.mts';
+import { browserFloors } from '../scripts/manifest.mts';
 import { compatReports, newerApiUses } from './helpers/bundleApiFloor';
 
 type Platform = 'chrome' | 'firefox';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
-const SCRIPT = path.join(ROOT, 'scripts/build.mjs');
+const SCRIPT = path.join(ROOT, 'scripts/build.mts');
 const { version, browserslist } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const floors = browserFloors(browserslist) as Record<Platform, string>;
 
@@ -221,7 +221,7 @@ describe.each(['chrome', 'firefox'] as const)('build for %s', platform => {
     expect(context.JSZip.version).toBe(JSON.parse(read(ROOT, 'node_modules/jszip/package.json')).version);
   });
 
-  // OptionsPageLayouts.spec.ts runs against vite.config.mjs's define, not this build's.
+  // OptionsPageLayouts.spec.ts runs against vite.config.ts's define, not this build's.
   it('substitutes the Third Party versions into the options pages', () => {
     const options = fs
       .readdirSync(path.join(out, 'options_page/static'))

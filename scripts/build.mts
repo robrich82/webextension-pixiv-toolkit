@@ -2,7 +2,7 @@
 /**
  * Builds the extension into dist/<platform>/ with one vite.build() per target.
  *
- *   node scripts/build.mjs [--platform=chrome|firefox] [--watch] [--out-dir=<dir>]
+ *   node scripts/build.mts [--platform=chrome|firefox] [--watch] [--out-dir=<dir>]
  *
  * --watch builds unminified with inline source maps and rebuilds on change.
  * What copyStatics() writes (src/statics, lib/ vendor files, manifest.json) is
@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import vue from '@vitejs/plugin-vue';
 import { build } from 'vite-plus';
-import { browserFloors, transformManifest } from './manifest.mjs';
-import { thirdPartyVersionsDefine } from './thirdPartyVersions.mjs';
+import { browserFloors, transformManifest } from './manifest.mts';
+import { thirdPartyVersionsDefine } from './thirdPartyVersions.mts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fromRoot = p => path.join(root, p);

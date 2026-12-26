@@ -8,7 +8,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { strToU8, zipSync } from 'fflate';
-import { transformManifest } from '../scripts/manifest.mjs';
+import { transformManifest } from '../scripts/manifest.mts';
 import { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest } from '../scripts/release-firefox.js';
 
 const source = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/statics/manifest.json'), 'utf8'));

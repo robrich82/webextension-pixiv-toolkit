@@ -85,28 +85,28 @@ describe('mise tasks', { timeout: 30000 }, () => {
 
   // release:firefox is left out: it never gets as far as its command (below).
   test.each([
-    ['dev', ['dev: node scripts/build.mjs --watch']],
-    ['dev:firefox', ['dev:firefox: node scripts/build.mjs --platform=firefox --watch']],
-    ['build', ['build: node scripts/build.mjs']],
-    ['build:firefox', ['build:firefox: node scripts/build.mjs --platform=firefox']],
+    ['dev', ['dev: node scripts/build.mts --watch']],
+    ['dev:firefox', ['dev:firefox: node scripts/build.mts --platform=firefox --watch']],
+    ['build', ['build: node scripts/build.mts']],
+    ['build:firefox', ['build:firefox: node scripts/build.mts --platform=firefox']],
     ['test', ['test: pnpm exec vp test run']],
     // The E2E tasks build what they test first.
-    ['test:e2e', ['build: node scripts/build.mjs', 'test:e2e: pnpm exec playwright test']],
+    ['test:e2e', ['build: node scripts/build.mts', 'test:e2e: pnpm exec playwright test']],
     [
       'test:e2e:firefox',
       [
-        'build:firefox: node scripts/build.mjs --platform=firefox',
+        'build:firefox: node scripts/build.mts --platform=firefox',
         'test:e2e:firefox: node --test --test-reporter=spec "e2e-firefox/*.test.{mjs,mts,ts}"'
       ]
     ],
     ['lint', ['lint: pnpm exec vp check --deny-warnings']],
     [
       'typecheck',
-      ['typecheck: pnpm exec tsc -b --force', 'typecheck: node scripts/vue-tsc.mjs --noEmit -p tsconfig.app.json']
+      ['typecheck: pnpm exec tsc -b --force', 'typecheck: node scripts/vue-tsc.mts --noEmit -p tsconfig.app.json']
     ],
     ['fmt', ['fmt: pnpm exec vp fmt']],
     ['audit', ['audit: pnpm audit --audit-level=moderate']],
-    ['package:chrome', ['package:chrome: node scripts/package-chrome.mjs']]
+    ['package:chrome', ['package:chrome: node scripts/package-chrome.mts']]
   ])('%s runs exactly its commands', (task, commands) => {
     expect(dryRun(task)).toEqual(commands);
   });
@@ -139,9 +139,9 @@ describe('mise tasks', { timeout: 30000 }, () => {
     ]);
   });
 
-  // scripts/build.mjs's parseArgs would reject a `--` that reached it.
+  // scripts/build.mts's parseArgs would reject a `--` that reached it.
   test('a `--` before the arguments is dropped, not passed on', () => {
-    expect(dryRun('build', '--', '--out-dir=x')).toEqual(['build: node scripts/build.mjs --out-dir=x']);
+    expect(dryRun('build', '--', '--out-dir=x')).toEqual(['build: node scripts/build.mts --out-dir=x']);
   });
 
   // AMO signs a version once, so a run with nobody to answer must not start one.

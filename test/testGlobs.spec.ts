@@ -1,5 +1,5 @@
 /**
- * vite.config.mjs, playwright.config.js and mise.toml's Firefox E2E task pick their files by glob,
+ * vite.config.ts, playwright.config.js and mise.toml's Firefox E2E task pick their files by glob,
  * and a file no glob matches is skipped without failing anything. These check that every spec,
  * E2E test and source file in the checkout is picked up, and that every coverage threshold still
  * covers a file. Node's glob matcher stands in for Vitest's picomatch; they agree on every glob here.
@@ -8,8 +8,8 @@ import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import playwright from '../playwright.config.js';
-import { viteConfig } from '../scripts/build.mjs';
-import viteOptions from '../vite.config.mjs';
+import { viteConfig } from '../scripts/build.mts';
+import viteOptions from '../vite.config.ts';
 
 /** The parts of the Vite config read here, which its own type leaves optional. */
 const config = viteOptions as {

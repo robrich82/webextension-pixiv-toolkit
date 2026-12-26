@@ -9,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 import { strFromU8, unzipSync } from 'fflate';
-import { PackageError, packageChrome, packagedFiles } from '../scripts/package-chrome.mjs';
+import { PackageError, packageChrome, packagedFiles } from '../scripts/package-chrome.mts';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
@@ -42,7 +42,7 @@ describe('a real Chrome build', () => {
 
   beforeAll(async () => {
     build = path.join(tmp, 'chrome');
-    await run(process.execPath, [path.join(ROOT, 'scripts/build.mjs'), '--platform=chrome', `--out-dir=${build}`], {
+    await run(process.execPath, [path.join(ROOT, 'scripts/build.mts'), '--platform=chrome', `--out-dir=${build}`], {
       cwd: ROOT
     });
     // What Chrome writes into an unpacked build it has loaded.

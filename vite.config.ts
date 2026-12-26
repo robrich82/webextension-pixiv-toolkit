@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite-plus';
-import { thirdPartyVersionsDefine } from './scripts/thirdPartyVersions.mjs';
+import { thirdPartyVersionsDefine } from './scripts/thirdPartyVersions.mts';
 
 const here = path => fileURLToPath(new URL(path, import.meta.url));
 
@@ -45,17 +45,17 @@ export default defineConfig({
     ]
   },
   plugins: [vue()],
-  // scripts/build.mjs defines PRESET_BROWSER per platform.
+  // scripts/build.mts defines PRESET_BROWSER per platform.
   define: { PRESET_BROWSER: JSON.stringify('chrome'), ...thirdPartyVersionsDefine(here('.')) },
   resolve: {
-    // Extensionless .vue imports, as in scripts/build.mjs.
+    // Extensionless .vue imports, as in scripts/build.mts.
     extensions: ['.mjs', '.js', '.mts', '.ts', '.json', '.vue'],
     alias: [
       // Before `@`, which would otherwise claim it.
       { find: /^@\/modules\/Extension\/browser$/, replacement: here('test/doubles/browser.ts') },
       { find: /^@@\//, replacement: here('src/options_page/') },
       { find: /^@\//, replacement: here('src/') },
-      // scripts/build.mjs reads `locales` from a global.
+      // scripts/build.mts reads `locales` from a global.
       { find: /^locales$/, replacement: here('test/doubles/locales.ts') },
       { find: /^vue-virtual-scroller$/, replacement: here('test/doubles/vueVirtualScroller.ts') }
     ]

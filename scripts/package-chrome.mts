@@ -61,7 +61,7 @@ export function packageChrome({ dir, version, zipPath }) {
 
 if (import.meta.main) {
   // Imported here so the spec can import this module without loading Vite.
-  const { buildExtension, UnsafeOutDirError } = await import('./build.mjs');
+  const { buildExtension, UnsafeOutDirError } = await import('./build.mts');
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
   try {
@@ -73,7 +73,7 @@ if (import.meta.main) {
     console.log(`sha256: ${sha256}`);
     console.log('Upload it as a new package at https://chrome.google.com/webstore/devconsole');
   } catch (error) {
-    // As in build.mjs: a bundler error's message already names the file, and its stack is the bundler's.
+    // As in build.mts: a bundler error's message already names the file, and its stack is the bundler's.
     const expected =
       error instanceof PackageError || error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc;
     console.error(expected ? error.message : error);

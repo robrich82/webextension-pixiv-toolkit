@@ -9,7 +9,7 @@
     "types": ["chrome", "node", "vite-plus/test/globals"],
     "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsc/test.tsbuildinfo",
-    // Mirrors the aliases in vite.config.mjs.
+    // Mirrors the aliases in vite.config.ts.
     "paths": {
       "@/*": ["./src/*"],
       "@@/*": ["./src/options_page/*"]

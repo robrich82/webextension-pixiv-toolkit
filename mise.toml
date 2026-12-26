@@ -25,19 +25,19 @@ run = "pnpm install --frozen-lockfile"
 # The commands; `mise tasks` lists them, and test/miseTasks.spec.ts checks them.
 [tasks.dev]
 description = "Watch build for Chrome into dist/chrome; restart after editing src/statics or reinstalling dependencies"
-run = "node scripts/build.mjs --watch"
+run = "node scripts/build.mts --watch"
 
 [tasks."dev:firefox"]
 description = "Watch build for Firefox into dist/firefox; restart after editing src/statics or reinstalling dependencies"
-run = "node scripts/build.mjs --platform=firefox --watch"
+run = "node scripts/build.mts --platform=firefox --watch"
 
 [tasks.build]
 description = "Production build for Chrome into dist/chrome"
-run = "node scripts/build.mjs"
+run = "node scripts/build.mts"
 
 [tasks."build:firefox"]
 description = "Production build for Firefox into dist/firefox"
-run = "node scripts/build.mjs --platform=firefox"
+run = "node scripts/build.mts --platform=firefox"
 
 [tasks.test]
 description = "Vitest through Vite+, unit and components projects, with coverage thresholds"
@@ -59,7 +59,7 @@ run = "pnpm exec vp check --deny-warnings"
 
 [tasks.typecheck]
 description = "TypeScript 7 on every tsconfig project, then vue-tsc, on TypeScript 6, on src's .vue and .ts files; emits nothing"
-run = ["pnpm exec tsc -b --force", "node scripts/vue-tsc.mjs --noEmit -p tsconfig.app.json"]
+run = ["pnpm exec tsc -b --force", "node scripts/vue-tsc.mts --noEmit -p tsconfig.app.json"]
 
 [tasks.fmt]
 description = "Format the code with Oxfmt through Vite+"
@@ -71,7 +71,7 @@ run = "pnpm audit --audit-level=moderate"
 
 [tasks."package:chrome"]
 description = "Build and zip the Chrome Web Store upload into dist/"
-run = "node scripts/package-chrome.mjs"
+run = "node scripts/package-chrome.mts"
 
 # AMO signs a version only once. The prompt guards against accidents, not
 # agents: `--yes`, a truthy MISE_YES or CI, and the mise MCP server's

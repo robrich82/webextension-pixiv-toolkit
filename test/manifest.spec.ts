@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { browserFloors, transformManifest } from '../scripts/manifest.mjs';
+import { browserFloors, transformManifest } from '../scripts/manifest.mts';
 
 const source = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/statics/manifest.json'), 'utf8'));
 // Not the real floors, so a transform that ignored them would fail.

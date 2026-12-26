@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Pixiv API drift
 
-The fixtures in `test/fixtures` are frozen copies of what each site's API returned, so a rename on Pixiv's side never fails a spec (`test/fixtures/README.md`). This check requests the live APIs through Claude in Chrome, where the user is signed in, and compares only the **shape** of each response (key paths and types) with the fixture. `scripts/apiShape.mjs` does both halves. Its browser snippet reduces the response to a shape inside the page, with id-like keys folded to `*`, so no titles, names, ids or URLs leave the browser.
+The fixtures in `test/fixtures` are frozen copies of what each site's API returned, so a rename on Pixiv's side never fails a spec (`test/fixtures/README.md`). This check requests the live APIs through Claude in Chrome, where the user is signed in, and compares only the **shape** of each response (key paths and types) with the fixture. `scripts/apiShape.mts` does both halves. Its browser snippet reduces the response to a shape inside the page, with id-like keys folded to `*`, so no titles, names, ids or URLs leave the browser.
 
 ## 1. Get the works to check
 
@@ -28,9 +28,9 @@ Don't pick works yourself. The requests run as the user's account, and the user 
 Read the `anthropic-skills:chrome-browser` skill first, then open one new tab. For each row the user gave:
 
 1. Navigate the tab to the row's page, so the request comes from the API's own site, with its cookies and CORS.
-2. `node scripts/apiShape.mjs snippet <url>` prints an expression that resolves to a JSON string. Evaluate it in the tab with the browser's JavaScript tool. If the tool hands back a Promise instead of its value, evaluate `await (<snippet>)`.
+2. `node scripts/apiShape.mts snippet <url>` prints an expression that resolves to a JSON string. Evaluate it in the tab with the browser's JavaScript tool. If the tool hands back a Promise instead of its value, evaluate `await (<snippet>)`.
 3. Save the string to a file in the scratchpad, for example `<scratchpad>/api-drift/illust.json`.
-4. `node scripts/apiShape.mjs compare test/fixtures/<fixture> <file>`. Exit 2 means it couldn't compare (a bad file or URL), not drift.
+4. `node scripts/apiShape.mts compare test/fixtures/<fixture> <file>`. Exit 2 means it couldn't compare (a bad file or URL), not drift.
 
 Close the tab when done.
 

@@ -210,7 +210,7 @@ Firefox suite imports too (`e2e/fakePixivRoutes`, the `test/helpers/probe*`
 files): Node loads those, so they are `.mts` and do without the DOM's globals.
 
 `src/types` declares what the build or the pages provide without an import:
-the `define`s from `scripts/build.mjs`, the `lib/` globals, and `.vue`, stylesheet and `.png` modules.
+the `define`s from `scripts/build.mts`, the `lib/` globals, and `.vue`, stylesheet and `.png` modules.
 It also declares gifenc, which ships no types.
 `JSZip` is declared by hand: jszip's own types reference Node's, which would
 give every page `Buffer` and `process`; `src/types/noNodeGlobals.ts` fails
@@ -220,7 +220,7 @@ specs make: semver, and the jszip build `downloads.html` loads.
 TypeScript 7, the `typescript` devDependency, runs `tsc -b` and the editors'
 language server (`tsc --lsp`). It has no JavaScript compiler API, so vue-tsc
 can't run on it: the `.vue` files go through vue-tsc on TypeScript 6
-(`@typescript/typescript6`), started by `scripts/vue-tsc.mjs` because
+(`@typescript/typescript6`), started by `scripts/vue-tsc.mts` because
 vue-tsc otherwise loads the project's own `typescript`. A pnpm override can't
 change that: vue-tsc takes `typescript` as a peer dependency. #532 moves the
 `.vue` files to TypeScript 7 once Vue Language Tools' content mappers are
@@ -234,7 +234,7 @@ a worker imports could pass unchecked.
 ## Vite+
 
 Builds and tests run on [Vite+](https://viteplus.dev) (`vite-plus`, the `vp`
-CLI). `vite.config.mjs` is its config, and holds the Vitest config. The
+CLI). `vite.config.ts` is its config, and holds the Vitest config. The
 `catalog` in `pnpm-workspace.yaml` pins `vite-plus` with the `vite`
 (`@voidzero-dev/vite-plus-core`), `vitest` and `@vitest/coverage-v8` versions
 it ships, and the `vite@*` and `vitest@*` overrides make every dependency
@@ -248,7 +248,7 @@ stops Renovate from updating it. Code
 imports `vite-plus`, not `vite` or `vitest`.
 
 The `test` task is `vp test run`. The build stays a script: `vp build` builds
-one config, and `scripts/build.mjs` builds five targets with different
+one config, and `scripts/build.mts` builds five targets with different
 externals into one directory, after copying the statics and the manifest. It
 calls Vite+'s `build()` the way it called Vite's.
 
@@ -263,16 +263,16 @@ cache, which is off unless `VP_REMOTE_CACHE`, `VP_REMOTE_CACHE_URL` or a
 `run.cache.remote.url` config sets it (`vp run` isn't used here).
 
 `mise run lint` is `vp check --deny-warnings`: Oxlint, configured by the
-`lint` block in `vite.config.mjs`, with Oxlint's default rules plus the
+`lint` block in `vite.config.ts`, with Oxlint's default rules plus the
 exceptions commented there. Every warning fails it, locally and in CI's `lint`
-job. It skips what any `.gitignore` lists, so `scripts/ciChanges.mjs` runs
+job. It skips what any `.gitignore` lists, so `scripts/ciChanges.mts` runs
 `lint` for a `.gitignore` change.
 
 `vp check` also fails on any file Oxfmt would reformat, and `mise run fmt`
-(`vp fmt`) rewrites them. The `fmt` block in `vite.config.mjs` keeps the
+(`vp fmt`) rewrites them. The `fmt` block in `vite.config.ts` keeps the
 existing style (single quotes, no trailing commas, 120 columns) and formats code
 only; its `ignorePatterns` list what it skips. Indentation and line endings come
-from `.editorconfig`, so `scripts/ciChanges.mjs` runs `lint` for a change to it.
+from `.editorconfig`, so `scripts/ciChanges.mts` runs `lint` for a change to it.
 `git blame --ignore-revs-file .git-blame-ignore-revs` skips the reformat commit,
 as GitHub's blame does on its own.
 
@@ -295,7 +295,7 @@ its own through `addons-linter`.
 
 ## Build
 
-`scripts/build.mjs` builds each target with Vite+. Vite lowers syntax to its
+`scripts/build.mts` builds each target with Vite+. Vite lowers syntax to its
 `build.target`, in dependencies too, but adds no language polyfills (only its
 own modulepreload one).
 
@@ -309,7 +309,7 @@ Chrome 110 loads them without Vuetify's `color-mix()` colours. Firefox below 121
 rejects the `:has()` selector Vuetify finds focusable elements with, and below
 128 it lacks the `@property` registrations its progress animations use.
 
-Change them in `package.json`'s `browserslist`: `scripts/build.mjs` derives
+Change them in `package.json`'s `browserslist`: `scripts/build.mts` derives
 Vite's `build.target`, the Lightning CSS targets that add vendor prefixes, and
 the manifests' minimum versions from it. `test/build.spec.ts` checks the
 built JS and CSS against the floors (`test/helpers/bundleApiFloor.ts`, whose
@@ -372,7 +372,7 @@ test and E2E steps then run mise tasks:
 - `renovate` validates `renovate.json` with the digest-pinned Renovate image.
 
 On a pull request into `main`, the `changes` job first runs
-`scripts/ciChanges.mjs`, which skips the jobs whose inputs the PR doesn't
+`scripts/ciChanges.mts`, which skips the jobs whose inputs the PR doesn't
 touch; a docs-only PR runs none of them. A path no rule matches runs
 everything, and so does any change to the rules or to `ci.yml`, as do pushes
 and PRs stacked on another branch.
