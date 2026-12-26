@@ -80,9 +80,7 @@ describe('updateEntry', () => {
   });
 
   it('leaves applications out for an .xpi signed before the build set a minimum', () => {
-    expect(
-      updateEntry({ ...base, manifest: { version: '1.2.3', browser_specific_settings: { gecko: { id: 'x' } } } })
-    ).toEqual({
+    expect(updateEntry({ ...base, manifest: { version: '1.2.3', browser_specific_settings: { gecko: {} } } })).toEqual({
       version: '1.2.3',
       update_link: 'https://example.test/a.xpi',
       update_hash: 'sha256:abc'

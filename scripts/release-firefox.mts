@@ -30,7 +30,7 @@ const ARTIFACTS_DIR = path.join(ROOT, 'web-ext-artifacts');
 /** The keys read from a signed .xpi's manifest. One signed before the build set a minimum has no `strict_min_version`. */
 interface XpiManifest {
   version?: string;
-  browser_specific_settings?: { gecko?: { id?: string; strict_min_version?: string } };
+  browser_specific_settings?: { gecko?: { strict_min_version?: string } };
 }
 
 /** One version in the `updates.json` Firefox polls. */
@@ -42,7 +42,7 @@ interface UpdateEntry {
 }
 
 interface UpdateManifest {
-  addons: Record<string, { updates: UpdateEntry[] }>;
+  addons: Partial<Record<string, { updates: UpdateEntry[] }>>;
 }
 
 /**
@@ -56,10 +56,7 @@ interface UpdateManifest {
  * The AMO key/secret are never passed as CLI args: web-ext reads
  * WEB_EXT_API_KEY / WEB_EXT_API_SECRET from the inherited environment.
  */
-export function pnpmCommand(
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform
-): { file: string; prefix: string[] } {
+export function pnpmCommand(env = process.env, platform = process.platform): { file: string; prefix: string[] } {
   let execPath = env.npm_execpath;
 
   if (execPath) {
