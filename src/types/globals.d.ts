@@ -19,9 +19,10 @@ declare namespace JSZip {
 }
 
 // TypeScript 7 can't read .vue files; vue-tsc checks them, and this lets .ts files import them meanwhile (#532).
+// The instance is `any`, so a spec can read what a component declares through `wrapper.vm`.
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';
-  const component: DefineComponent;
+  const component: DefineComponent<{}, {}, any>;
   export default component;
 }
 

@@ -19,16 +19,16 @@ const path = require('path');
 // build.spec also reads it but takes ~20s, so it's left to `mise run test`.
 const READ_BY = [
   [/^src\/statics\/_locales\//, ['test/i18nKeys.spec.ts']],
-  [/^src\/statics\/HISTORY_/, ['test/components/ChangeLog.spec.js']],
+  [/^src\/statics\/HISTORY_/, ['test/components/ChangeLog.spec.ts']],
   [/^src\/statics\/manifest\.json$/, ['test/manifest.spec.ts', 'test/releaseFirefox.spec.ts']],
   [
     /^src\/(?!statics\/).*\.([cm]?[jt]s|vue)$/,
-    ['test/i18nKeys.spec.ts', 'test/components/vuetifyRegistration.spec.js', 'test/components/iconAliases.spec.js']
+    ['test/i18nKeys.spec.ts', 'test/components/vuetifyRegistration.spec.ts', 'test/components/iconAliases.spec.ts']
   ],
   [
     /^package\.json$/,
     [
-      'test/components/ChangeLog.spec.js',
+      'test/components/ChangeLog.spec.ts',
       'test/engines.spec.ts',
       'test/manifest.spec.ts',
       'test/onlyPnpm.spec.ts',

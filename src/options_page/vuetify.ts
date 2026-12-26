@@ -36,7 +36,7 @@ import {
 /**
  * Only the components the options page uses, so the bundler can tree-shake the
  * rest of Vuetify (#97). An unregistered tag silently renders as an inert
- * element in production; vuetifyRegistration.spec.js fails if this list
+ * element in production; vuetifyRegistration.spec.ts fails if this list
  * doesn't match the `<v-*>` tags in src.
  */
 const components = {
