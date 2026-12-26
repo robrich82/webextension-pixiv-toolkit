@@ -27,6 +27,24 @@ const REPO = 'robrich82/webextension-pixiv-toolkit';
 const EXTENSION_ID = 'webextension-pixiv-toolkit-fork@robrich82';
 const ARTIFACTS_DIR = path.join(ROOT, 'web-ext-artifacts');
 
+/** The keys read from a signed .xpi's manifest. One signed before the build set a minimum has no `strict_min_version`. */
+interface XpiManifest {
+  version?: string;
+  browser_specific_settings?: { gecko?: { id?: string; strict_min_version?: string } };
+}
+
+/** One version in the `updates.json` Firefox polls. */
+interface UpdateEntry {
+  version: string;
+  update_link: string;
+  update_hash: string;
+  applications?: { gecko: { strict_min_version: string } };
+}
+
+interface UpdateManifest {
+  addons: Record<string, { updates: UpdateEntry[] }>;
+}
+
 /**
  * How to spawn pnpm without a shell, since shell:true with array args is
  * deprecated (DEP0190). Under pnpm (`pnpm exec`), npm_execpath names the
@@ -38,7 +56,10 @@ const ARTIFACTS_DIR = path.join(ROOT, 'web-ext-artifacts');
  * The AMO key/secret are never passed as CLI args: web-ext reads
  * WEB_EXT_API_KEY / WEB_EXT_API_SECRET from the inherited environment.
  */
-export function pnpmCommand(env = process.env, platform = process.platform) {
+export function pnpmCommand(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform
+): { file: string; prefix: string[] } {
   let execPath = env.npm_execpath;
 
   if (execPath) {
@@ -52,23 +73,23 @@ export function pnpmCommand(env = process.env, platform = process.platform) {
   return { file: 'pnpm', prefix: [] };
 }
 
-function run(cmd, args) {
+function run(cmd: string, args: string[]) {
   console.log(`> ${cmd} ${args.join(' ')}`);
   execFileSync(cmd, args, { stdio: 'inherit', cwd: ROOT });
 }
 
-function runCapture(cmd, args) {
+function runCapture(cmd: string, args: string[]) {
   return execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
 }
 
-function runPnpm(args) {
+function runPnpm(args: string[]) {
   let { file, prefix } = pnpmCommand();
 
   console.log(`> pnpm ${args.join(' ')}`);
   execFileSync(file, [...prefix, ...args], { stdio: 'inherit', cwd: ROOT });
 }
 
-function requireEnv(name) {
+function requireEnv(name: string) {
   let value = process.env[name];
 
   if (!value) {
@@ -80,31 +101,34 @@ function requireEnv(name) {
   return value;
 }
 
-function sha256(filePath) {
+function sha256(filePath: string) {
   let hash = crypto.createHash('sha256');
   hash.update(fs.readFileSync(filePath));
   return hash.digest('hex');
 }
 
-function sleep(ms) {
+function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+/** main() has checked that the key and secret are set. */
 function amoAuthHeader() {
   let now = Math.floor(Date.now() / 1000);
   let header = { alg: 'HS256', typ: 'JWT' };
   let payload = { iss: process.env.WEB_EXT_API_KEY, jti: crypto.randomUUID(), iat: now, exp: now + 60 };
   let unsigned = [header, payload].map(part => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
-  let signature = crypto.createHmac('sha256', process.env.WEB_EXT_API_SECRET).update(unsigned).digest('base64url');
+  let signature = crypto.createHmac('sha256', process.env.WEB_EXT_API_SECRET!).update(unsigned).digest('base64url');
 
   return `JWT ${unsigned}.${signature}`;
 }
+
+type AmoState = 'present' | 'absent' | 'auth' | 'unknown';
 
 /**
  * 'present', 'absent', 'auth' (credentials rejected), or 'unknown' when AMO
  * couldn't be reached (the same TLS resets that break the sign step).
  */
-async function amoVersionState(version) {
+async function amoVersionState(version: string): Promise<AmoState> {
   // The `v` prefix makes AMO look up a version number rather than an id.
   let url = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(EXTENSION_ID)}/versions/v${encodeURIComponent(version)}/`;
   const attempts = 5;
@@ -131,7 +155,8 @@ async function amoVersionState(version) {
 
       console.log(`AMO version check returned ${response.status}.`);
     } catch (error) {
-      console.log(`AMO version check failed (${error.cause?.code || error.cause?.message || error.message}).`);
+      const { cause, message } = error as Error & { cause?: { code?: string; message?: string } };
+      console.log(`AMO version check failed (${cause?.code || cause?.message || message}).`);
     }
 
     if (attempt < attempts) {
@@ -142,7 +167,7 @@ async function amoVersionState(version) {
   return 'unknown';
 }
 
-const SIGN_GUIDANCE = {
+const SIGN_GUIDANCE: Record<AmoState, (version: string) => string[]> = {
   present: version => [
     `AMO already has v${version}, so it can't be signed again.`,
     'Download its signed .xpi from https://addons.mozilla.org/developers/addons once approved,',
@@ -168,7 +193,7 @@ const SIGN_GUIDANCE = {
  * refuses a second upload of that version. So a failed attempt is retried
  * only if AMO confirms it has no record of the version.
  */
-async function sign(version) {
+async function sign(version: string) {
   const attempts = 5;
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -187,7 +212,7 @@ async function sign(version) {
       return;
     } catch (error) {
       console.log(
-        `\nAttempt ${attempt}/${attempts} failed (${error.message}). Checking whether AMO already has v${version}...`
+        `\nAttempt ${attempt}/${attempts} failed (${(error as Error).message}). Checking whether AMO already has v${version}...`
       );
       let state = await amoVersionState(version);
 
@@ -209,7 +234,7 @@ async function sign(version) {
  * failed before publishing or saved there by hand. web-ext and AMO both name
  * it `<something>-<version>.xpi`, and so does this script after renaming.
  */
-function findSignedXpi(version) {
+function findSignedXpi(version: string) {
   if (!fs.existsSync(ARTIFACTS_DIR)) {
     return null;
   }
@@ -224,7 +249,7 @@ function findSignedXpi(version) {
  * an end-of-central-directory record, and that directory names AMO's
  * signature files.
  */
-function assertSignedXpi(filePath) {
+function assertSignedXpi(filePath: string) {
   let bytes = fs.readFileSync(filePath);
   let tail = bytes.subarray(Math.max(0, bytes.length - 65557));
   let complete = tail.includes(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
@@ -241,7 +266,7 @@ function assertSignedXpi(filePath) {
  * The .xpi's own manifest, which may differ from `dist/firefox` when a
  * previously signed .xpi is published.
  */
-export function xpiManifest(xpiPath) {
+export function xpiManifest(xpiPath: string): XpiManifest {
   let files = unzipSync(fs.readFileSync(xpiPath), { filter: file => file.name === 'manifest.json' });
 
   if (!files['manifest.json']) {
@@ -255,7 +280,7 @@ export function xpiManifest(xpiPath) {
  * Refuses an .xpi built from another version, such as the wrong AMO download
  * saved under this version's name: its release and update entry would lie.
  */
-export function assertXpiVersion(manifest, version, xpiPath) {
+export function assertXpiVersion(manifest: XpiManifest, version: string, xpiPath: string) {
   if (manifest.version !== version) {
     throw new Error(
       `${path.basename(xpiPath)} is version ${manifest.version}, not ${version}. Replace it with the signed .xpi for ${version}, then rerun.`
@@ -268,8 +293,18 @@ export function assertXpiVersion(manifest, version, xpiPath) {
  * the update to every version that runs WebExtensions, and below the floor the
  * install then fails on every update check.
  */
-export function updateEntry({ version, updateLink, hash, manifest }) {
-  let entry = { version, update_link: updateLink, update_hash: `sha256:${hash}` };
+export function updateEntry({
+  version,
+  updateLink,
+  hash,
+  manifest
+}: {
+  version: string;
+  updateLink: string;
+  hash: string;
+  manifest: XpiManifest;
+}) {
+  let entry: UpdateEntry = { version, update_link: updateLink, update_hash: `sha256:${hash}` };
   let strictMinVersion = manifest.browser_specific_settings?.gecko?.strict_min_version;
 
   if (strictMinVersion) {
@@ -284,7 +319,7 @@ async function main() {
   requireEnv('WEB_EXT_API_KEY');
   requireEnv('WEB_EXT_API_SECRET');
 
-  let version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  let version: string = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 
   console.log(`Releasing Firefox build v${version}`);
 
@@ -329,11 +364,11 @@ async function main() {
   console.log('\n== Update manifest ==');
 
   let updateLink = `https://github.com/${REPO}/releases/download/${version}/${xpiName}`;
-  let updates = { addons: { [EXTENSION_ID]: { updates: [] } } };
+  let updates: UpdateManifest = { addons: { [EXTENSION_ID]: { updates: [] } } };
 
   try {
     let existingRaw = runCapture('gh', ['release', 'view', '--repo', REPO, '--json', 'assets']);
-    let assets = JSON.parse(existingRaw).assets || [];
+    let assets: { name: string }[] = JSON.parse(existingRaw).assets || [];
 
     if (assets.some(asset => asset.name === 'updates.json')) {
       let tmpFile = path.join(ARTIFACTS_DIR, 'updates.prev.json');

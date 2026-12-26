@@ -120,7 +120,7 @@ describe('pnpmCommand', () => {
   });
 
   it('spawns the running pnpm without a shell', () => {
-    let { file, prefix } = pnpmCommand() as { file: string; prefix: string[] };
+    let { file, prefix } = pnpmCommand();
     let result = spawnSync(file, [...prefix, '--version'], { encoding: 'utf8' });
 
     expect(result.error).toBeUndefined();
