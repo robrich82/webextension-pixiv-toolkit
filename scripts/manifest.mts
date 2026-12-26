@@ -1,25 +1,51 @@
+export type Platform = 'chrome' | 'firefox';
+
+/** The minimum major version of each browser. */
+export type BrowserFloors = Record<Platform, string>;
+
+/** The manifest keys transformManifest reads or writes. */
+interface Manifest {
+  version?: string;
+  version_name?: string;
+  minimum_chrome_version?: string;
+  background?: { service_worker?: string; scripts?: string[] };
+  options_page?: string;
+  options_ui?: { page: string; open_in_tab: boolean };
+  permissions?: string[];
+  optional_permissions?: string[];
+  browser_specific_settings?: {
+    gecko: {
+      id: string;
+      update_url: string;
+      strict_min_version: string;
+      data_collection_permissions: { required: string[] };
+    };
+  };
+}
+
 /**
  * The minimum Chrome and Firefox versions in package.json's browserslist,
  * e.g. `{ chrome: '111', firefox: '115' }`.
  */
-export function browserFloors(browserslist) {
+export function browserFloors(browserslist: unknown): BrowserFloors {
   if (!Array.isArray(browserslist)) throw new Error('package.json needs a browserslist array');
 
-  const floors = {};
+  const floors: Partial<BrowserFloors> = {};
 
   for (const query of browserslist) {
     const match = /^(chrome|firefox) >= ([1-9]\d*)$/.exec(query.trim());
     if (!match) throw new Error(`Unsupported browserslist query "${query}": use "chrome >= N" or "firefox >= N"`);
     // browserslist would take the lowest of two, while this would keep the last.
-    if (floors[match[1]]) throw new Error(`browserslist has more than one "${match[1]}" query`);
-    floors[match[1]] = match[2];
+    const browser = match[1] as Platform;
+    if (floors[browser]) throw new Error(`browserslist has more than one "${browser}" query`);
+    floors[browser] = match[2];
   }
 
-  for (const browser of ['chrome', 'firefox']) {
+  for (const browser of ['chrome', 'firefox'] as const) {
     if (!floors[browser]) throw new Error(`browserslist has no "${browser} >= N" query`);
   }
 
-  return floors;
+  return floors as BrowserFloors;
 }
 
 /**
@@ -27,7 +53,10 @@ export function browserFloors(browserslist) {
  * and minimum browser version and, for Firefox, rewrites the keys Firefox
  * handles differently.
  */
-export function transformManifest(manifest, { platform, version, floors }) {
+export function transformManifest(
+  manifest: Manifest,
+  { platform, version, floors }: { platform: Platform; version: string; floors: BrowserFloors }
+): Manifest {
   const json = structuredClone(manifest);
 
   json.version = version;

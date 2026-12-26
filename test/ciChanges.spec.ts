@@ -9,6 +9,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { JOBS, jobsFor } from '../scripts/ciChanges.mts';
+import type { Job } from '../scripts/ciChanges.mts';
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts/ciChanges.mts');
@@ -142,7 +143,7 @@ function reachableFrom(start: string[]) {
   return [...seen];
 }
 
-describe.each([
+describe.each<[name: string, job: Job, roots: string[], expected: string[]]>([
   [
     'the Chromium E2E suite',
     'e2e_chrome',

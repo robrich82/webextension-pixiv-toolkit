@@ -33,7 +33,7 @@ describe('browserFloors', () => {
     // properties with @property (Firefox 128) and selects with :has() (Firefox 121).
     // Ugoira video conversion needs WebCodecs' VideoEncoder (Chrome 94, Firefox 130).
     const { browserslist } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
-    const { chrome, firefox } = browserFloors(browserslist) as { chrome: string; firefox: string };
+    const { chrome, firefox } = browserFloors(browserslist);
 
     expect(Number(chrome)).toBeGreaterThanOrEqual(111);
     expect(Number(firefox)).toBeGreaterThanOrEqual(130);
@@ -63,7 +63,7 @@ describe('transformManifest', () => {
     });
 
     it('sets the fork add-on id, its self-hosted update manifest, the minimum Firefox version and no data collection', () => {
-      expect(json.browser_specific_settings.gecko).toEqual({
+      expect(json.browser_specific_settings!.gecko).toEqual({
         id: 'webextension-pixiv-toolkit-fork@robrich82',
         update_url: 'https://github.com/robrich82/webextension-pixiv-toolkit/releases/latest/download/updates.json',
         strict_min_version: '456.0',

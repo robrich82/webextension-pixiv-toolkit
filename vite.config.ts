@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite-plus';
 import { thirdPartyVersionsDefine } from './scripts/thirdPartyVersions.mts';
 
-const here = path => fileURLToPath(new URL(path, import.meta.url));
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   // `mise run lint` runs Oxlint over this with --deny-warnings. Oxlint's

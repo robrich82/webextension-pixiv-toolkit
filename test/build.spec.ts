@@ -10,18 +10,16 @@ import path from 'path';
 import { promisify } from 'util';
 import vm from 'vm';
 import { preprocessCSS, resolveConfig } from 'vite-plus';
-import type { CSSOptions } from 'vite-plus';
 import { assertSafeOutDir, buildTarget, cssOptions, emptyDir, viteConfig } from '../scripts/build.mts';
 import { browserFloors } from '../scripts/manifest.mts';
+import type { BrowserFloors, Platform } from '../scripts/manifest.mts';
 import { compatReports, newerApiUses } from './helpers/bundleApiFloor';
-
-type Platform = 'chrome' | 'firefox';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts/build.mts');
 const { version, browserslist } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const floors = browserFloors(browserslist) as Record<Platform, string>;
+const floors = browserFloors(browserslist);
 
 let tmp: string;
 
@@ -329,11 +327,8 @@ describe('buildTarget', () => {
 
 describe('cssOptions', () => {
   // Through Vite's own CSS pipeline, so a config Vite ignores fails here too.
-  const transform = async (css: string, floors: Record<Platform, string>) => {
-    const config = await resolveConfig(
-      { configFile: false, logLevel: 'silent', css: cssOptions(floors) as CSSOptions },
-      'build'
-    );
+  const transform = async (css: string, floors: BrowserFloors) => {
+    const config = await resolveConfig({ configFile: false, logLevel: 'silent', css: cssOptions(floors) }, 'build');
     return (await preprocessCSS(css, 'test.css', config)).code;
   };
   const css = '.a { mask-image: none; user-select: none; }';
