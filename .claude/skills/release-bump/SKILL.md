@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Release bump
 
-A release starts with a `chore/release-X.Y.Z` PR that sets `package.json` `version` and adds the release's entries to the Change History page. Once it merges, `/release-firefox` cuts the release. The build stamps the version into the manifest (`scripts/manifest.mjs`), so `package.json` is the only place it changes.
+A release starts with a `chore/release-X.Y.Z` PR that sets `package.json` `version` and adds the release's entries to the Change History page. Once it merges, `/release-firefox` cuts the release. The build stamps the version into the manifest (`scripts/manifest.mts`), so `package.json` is the only place it changes.
 
 ## 1. Find what's being released
 

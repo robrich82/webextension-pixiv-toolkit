@@ -1,5 +1,5 @@
 /**
- * scripts/ciChanges.mjs decides which CI jobs a pull request runs. These
+ * scripts/ciChanges.mts decides which CI jobs a pull request runs. These
  * check its rules, that they keep up with what each suite imports and reads,
  * that ci.yml wires each job to its output, and the CLI against a real merge
  * commit like the one CI checks out.
@@ -8,10 +8,11 @@ import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { JOBS, jobsFor } from '../scripts/ciChanges.mjs';
+import { JOBS, jobsFor } from '../scripts/ciChanges.mts';
+import type { Job } from '../scripts/ciChanges.mts';
 
 const ROOT = path.resolve(__dirname, '..');
-const SCRIPT = path.join(ROOT, 'scripts/ciChanges.mjs');
+const SCRIPT = path.join(ROOT, 'scripts/ciChanges.mts');
 const TRACKED = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
 
 /** Every job but `renovate`, which no shared test input feeds. */
@@ -39,8 +40,7 @@ describe('jobsFor', () => {
     ['a unit test', ['test/NameFormatter.spec.js'], ['test', 'lint', 'typecheck']],
     ['a unit test in TypeScript', ['test/NameFormatter.spec.ts'], ['test', 'lint', 'typecheck']],
     ['markdown among the unit tests', ['test/components/README.md'], ['test', 'lint', 'typecheck']],
-    ['the Vite+ config', ['vite.config.mjs'], ['test', 'lint', 'typecheck']],
-    ['the Vite+ config in TypeScript', ['vite.config.ts'], ['test', 'lint', 'typecheck']],
+    ['the Vite+ config', ['vite.config.ts'], ['test', 'lint', 'typecheck']],
     ['the related-tests hook', ['.claude/hooks/related-tests.js'], ['test', 'lint', 'typecheck']],
     ['another hook', ['.claude/hooks/other.js'], ['test', 'lint', 'typecheck']],
     ['the Claude settings', ['.claude/settings.json'], ['test', 'lint']],
@@ -76,10 +76,10 @@ describe('jobsFor', () => {
     ['the TypeScript project tsconfig.test-worker.json', ['tsconfig.test-worker.json'], JOBS],
     ['the TypeScript project tsconfig.e2e.json', ['tsconfig.e2e.json'], JOBS],
     ['the TypeScript project tsconfig.node.json', ['tsconfig.node.json'], JOBS],
-    ['the vue-tsc wrapper', ['scripts/vue-tsc.mjs'], JOBS],
+    ['the vue-tsc wrapper', ['scripts/vue-tsc.mts'], JOBS],
     ['shipped markdown', ['src/statics/help.md'], JOBS],
     ['a name that only starts like docs', ['docs-gen/build.js', '.claude-plugin/x.js'], JOBS],
-    ['the rules themselves', ['scripts/ciChanges.mjs'], JOBS],
+    ['the rules themselves', ['scripts/ciChanges.mts'], JOBS],
     ['the CI workflow', ['.github/workflows/ci.yml'], JOBS],
     ['the setup action', ['.github/actions/setup/action.yml'], JOBS],
     ['the lockfile', ['pnpm-lock.yaml'], JOBS],
@@ -143,7 +143,7 @@ function reachableFrom(start: string[]) {
   return [...seen];
 }
 
-describe.each([
+describe.each<[name: string, job: Job, roots: string[], expected: string[]]>([
   [
     'the Chromium E2E suite',
     'e2e_chrome',
@@ -156,7 +156,7 @@ describe.each([
     ['e2e-firefox/'],
     ['e2e/fakePixivRoutes.js', 'test/helpers/probeVideo.mjs', 'test/fixtures/']
   ],
-  ['the unit suite', 'test', ['test/', 'vite.config.mjs'], ['src/', 'scripts/ciChanges.mjs']]
+  ['the unit suite', 'test', ['test/', 'vite.config.ts'], ['src/', 'scripts/ciChanges.mts']]
 ])('%s', (_, job, roots, expected) => {
   const start = TRACKED.filter(file =>
     roots.some(root => (root.endsWith('/') ? file.startsWith(root) : file === root))
@@ -177,7 +177,7 @@ describe.each([
   });
 });
 
-// Oxfmt 0.79's code types; vite.config.mjs skips its config and prose ones.
+// Oxfmt 0.79's code types; vite.config.ts skips its config and prose ones.
 const CHECKED = /\.([cm]?[jt]sx?|vue|s?css|less|x?html?|graphql|gql|hbs|handlebars)$/;
 
 test.each([
@@ -260,7 +260,7 @@ describe('the type check', () => {
   });
 
   test('a change to any file it reads runs typecheck', () => {
-    const tooling = /^(tsconfig[^/]*\.json|scripts\/vue-tsc\.mjs|package\.json|pnpm-lock\.yaml|mise\.(toml|lock))$/;
+    const tooling = /^(tsconfig[^/]*\.json|scripts\/vue-tsc\.mts|package\.json|pnpm-lock\.yaml|mise\.(toml|lock))$/;
     // Through imports, a project also reads files outside it, such as the hook a spec imports.
     const read = reachableFrom(TRACKED.filter(inProject)).filter(
       file => tooling.test(file) || /\.([cm]?[jt]sx?|vue|json)$/.test(file)
@@ -271,9 +271,9 @@ describe('the type check', () => {
         'src/types/globals.d.ts',
         'test/ciChanges.spec.ts',
         'test/ugoiraGifWorker.spec.ts',
-        'scripts/ciChanges.mjs',
+        'scripts/ciChanges.mts',
         'e2e/fixtures.js',
-        'vite.config.mjs',
+        'vite.config.ts',
         '.claude/hooks/related-tests.js'
       ])
     );

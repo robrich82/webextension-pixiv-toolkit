@@ -1,5 +1,5 @@
 /**
- * Runs scripts/build.mjs for real, once per platform, into a temp directory
+ * Runs scripts/build.mts for real, once per platform, into a temp directory
  * and checks the output's shape. The E2E suites load the same build in a browser.
  */
 import { mdiAbacus, mdiOpenInNew } from '@mdi/js';
@@ -10,18 +10,24 @@ import path from 'path';
 import { promisify } from 'util';
 import vm from 'vm';
 import { preprocessCSS, resolveConfig } from 'vite-plus';
-import type { CSSOptions } from 'vite-plus';
-import { assertSafeOutDir, buildTarget, cssOptions, emptyDir, viteConfig } from '../scripts/build.mjs';
-import { browserFloors } from '../scripts/manifest.mjs';
+import {
+  UnsafeOutDirError,
+  assertSafeOutDir,
+  buildTarget,
+  cssOptions,
+  emptyDir,
+  isBuildError,
+  viteConfig
+} from '../scripts/build.mts';
+import { browserFloors } from '../scripts/manifest.mts';
+import type { BrowserFloors, Platform } from '../scripts/manifest.mts';
 import { compatReports, newerApiUses } from './helpers/bundleApiFloor';
-
-type Platform = 'chrome' | 'firefox';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(__dirname, '..');
-const SCRIPT = path.join(ROOT, 'scripts/build.mjs');
+const SCRIPT = path.join(ROOT, 'scripts/build.mts');
 const { version, browserslist } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const floors = browserFloors(browserslist) as Record<Platform, string>;
+const floors = browserFloors(browserslist);
 
 let tmp: string;
 
@@ -221,7 +227,7 @@ describe.each(['chrome', 'firefox'] as const)('build for %s', platform => {
     expect(context.JSZip.version).toBe(JSON.parse(read(ROOT, 'node_modules/jszip/package.json')).version);
   });
 
-  // OptionsPageLayouts.spec.ts runs against vite.config.mjs's define, not this build's.
+  // OptionsPageLayouts.spec.ts runs against vite.config.ts's define, not this build's.
   it('substitutes the Third Party versions into the options pages', () => {
     const options = fs
       .readdirSync(path.join(out, 'options_page/static'))
@@ -321,6 +327,20 @@ it('leaves an unrelated --out-dir untouched and fails', async () => {
   expect(fs.existsSync(path.join(dir, 'keep.txt'))).toBe(true);
 }, 30000);
 
+describe('isBuildError', () => {
+  it.each([
+    ['a refused output directory', new UnsafeOutDirError('x'), true],
+    ["the bundler's", Object.assign(new Error('x'), { errors: [] }), true],
+    ["a plugin's", Object.assign(new Error('x'), { plugin: 'vite:css' }), true],
+    ['one with a source location', Object.assign(new Error('x'), { loc: {} }), true],
+    ['any other error', new Error('x'), false],
+    ['a thrown null', null, false],
+    ['a thrown object', { plugin: 'vite:css' }, false]
+  ])('tells %s', (_name, error, expected) => {
+    expect(isBuildError(error)).toBe(expected);
+  });
+});
+
 describe('buildTarget', () => {
   it("targets the browserslist floors, so Vite lowers syntax to the manifest's minimum versions", () => {
     expect(buildTarget({ chrome: '123', firefox: '456' })).toEqual(['chrome123', 'firefox456']);
@@ -329,11 +349,8 @@ describe('buildTarget', () => {
 
 describe('cssOptions', () => {
   // Through Vite's own CSS pipeline, so a config Vite ignores fails here too.
-  const transform = async (css: string, floors: Record<Platform, string>) => {
-    const config = await resolveConfig(
-      { configFile: false, logLevel: 'silent', css: cssOptions(floors) as CSSOptions },
-      'build'
-    );
+  const transform = async (css: string, floors: BrowserFloors) => {
+    const config = await resolveConfig({ configFile: false, logLevel: 'silent', css: cssOptions(floors) }, 'build');
     return (await preprocessCSS(css, 'test.css', config)).code;
   };
   const css = '.a { mask-image: none; user-select: none; }';

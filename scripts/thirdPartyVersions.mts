@@ -21,7 +21,7 @@ export const THIRD_PARTY_PACKAGES = [
  * Vite `define` entries exposing the installed versions as `__THIRD_PARTY_VERSIONS__`.
  * Read from node_modules rather than package.json ranges, so the page shows what shipped.
  */
-export function thirdPartyVersionsDefine(root) {
+export function thirdPartyVersionsDefine(root: string) {
   const versions = Object.fromEntries(
     THIRD_PARTY_PACKAGES.map(name => [
       name,

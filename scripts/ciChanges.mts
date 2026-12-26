@@ -5,15 +5,17 @@
  * test/ciChanges.spec.ts checks the rules against what the suites import and
  * read. Runs on the runner's own Node, before any install: no dependencies.
  *
- *   node scripts/ciChanges.mjs         # jobs for HEAD^1..HEAD
- *   node scripts/ciChanges.mjs --all   # every job
+ *   node scripts/ciChanges.mts         # jobs for HEAD^1..HEAD
+ *   node scripts/ciChanges.mts --all   # every job
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint', 'typecheck', 'renovate'];
-const E2E = ['e2e_chrome', 'e2e_firefox'];
+export const JOBS = ['test', 'build', 'e2e_chrome', 'e2e_firefox', 'lint', 'typecheck', 'renovate'] as const;
+export type Job = (typeof JOBS)[number];
+
+const E2E: Job[] = ['e2e_chrome', 'e2e_firefox'];
 
 // [pattern, jobs whose inputs it is]; the first match wins. Oxlint checks
 // every JS, TS and Vue file that a .gitignore and the Vite+ config don't
@@ -21,7 +23,7 @@ const E2E = ['e2e_chrome', 'e2e_firefox'];
 // so each rule matching one includes lint. Likewise typecheck for every file a
 // tsconfig project includes or imports: src, test, e2e, e2e-firefox, scripts,
 // the configs and the hooks the specs import.
-const RULES = [
+const RULES: [pattern: RegExp, jobs: Job[]][] = [
   // Shared by the unit specs and the E2E suites. Some helpers are unit-only,
   // which over-runs E2E rather than risk skipping it.
   [/^test\/(fixtures|helpers)\//, ['test', ...E2E, 'lint', 'typecheck']],
@@ -52,18 +54,18 @@ const RULES = [
 ];
 
 /** Which jobs the changed `paths` (repo-relative, forward slashes) need. */
-export function jobsFor(paths) {
-  const needed = new Set();
+export function jobsFor(paths: string[]) {
+  const needed = new Set<Job>();
   for (const file of paths) {
     const rule = RULES.find(([pattern]) => pattern.test(file));
     for (const job of rule ? rule[1] : JOBS) needed.add(job);
   }
   // The E2E jobs test the build job's artifacts.
   if (E2E.some(job => needed.has(job))) needed.add('build');
-  return Object.fromEntries(JOBS.map(job => [job, needed.has(job)]));
+  return Object.fromEntries(JOBS.map(job => [job, needed.has(job)])) as Record<Job, boolean>;
 }
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
 /** Whether HEAD is a merge commit, so that HEAD^1 is the base branch. */
 function headIsMerge() {

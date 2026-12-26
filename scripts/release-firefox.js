@@ -296,7 +296,7 @@ async function main() {
     fs.rmSync(ARTIFACTS_DIR, { recursive: true, force: true });
 
     console.log('\n== Build ==');
-    run(process.execPath, [path.join('scripts', 'build.mjs'), '--platform=firefox']);
+    run(process.execPath, [path.join('scripts', 'build.mts'), '--platform=firefox']);
 
     console.log('\n== Sign ==');
     await sign(version);

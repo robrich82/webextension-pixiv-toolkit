@@ -1,4 +1,4 @@
-// Globals the extension pages load as classic <script>s from lib/ (scripts/build.mjs) instead of importing.
+// Globals the extension pages load as classic <script>s from lib/ (scripts/build.mts) instead of importing.
 
 /**
  * downloads.html loads lib/jszip.min.js; importing jszip would bundle it a second time. Declared

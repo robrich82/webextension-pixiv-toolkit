@@ -4,8 +4,8 @@
  * runs in the signed-in browser, through a snippet this script prints, and
  * returns key paths and types only, never values.
  *
- *   node scripts/apiShape.mjs snippet <url>              # JS to evaluate on the API's site
- *   node scripts/apiShape.mjs compare <fixture> <shape>  # shape: the snippet's result, saved as a file
+ *   node scripts/apiShape.mts snippet <url>              # JS to evaluate on the API's site
+ *   node scripts/apiShape.mts compare <fixture> <shape>  # shape: the snippet's result, saved as a file
  *
  * compare exits 1 when a path the fixture has is missing live or changed type,
  * and 2 when it can't compare.
@@ -16,6 +16,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/** The sorted types seen at each key path. */
+type Shape = Record<string, string[]>;
+
+/** A path of the fixture's that the live response lacks or types differently. */
+interface Drift {
+  kind: 'missing' | 'type' | 'unverified';
+  path: string;
+  fixture: string[];
+  live: string[];
+}
+
 /**
  * Every key path in `value` (`$.body.urls.original`) with the sorted types
  * seen there. Array elements share one path (`$.body[]`). So do the entries
@@ -23,13 +34,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  * keys (Pixiv's `userIllusts.*`): both are ids, which stay in the browser.
  * Self-contained: snippet() sends its source to the browser.
  */
-export function shapeOf(value) {
-  const shape = {};
-  const add = (at, type) => {
+export function shapeOf(value: unknown) {
+  const shape: Shape = {};
+  const add = (at: string, type: string) => {
     shape[at] = shape[at] || [];
     if (!shape[at].includes(type)) shape[at].push(type);
   };
-  const walk = (node, at, key) => {
+  const walk = (node: unknown, at: string, key: string) => {
     if (node === null) {
       add(at, 'null');
     } else if (Array.isArray(node)) {
@@ -51,7 +62,7 @@ export function shapeOf(value) {
 }
 
 /** The path one level up from `at`, or undefined at the root. */
-function parentOf(at) {
+function parentOf(at: string) {
   const match = at.match(/^(.*)(\[\]|\.[^.[\]]+)$/);
   return match ? match[1] : undefined;
 }
@@ -64,8 +75,8 @@ function parentOf(at) {
  * Paths only the live response has are ignored: the fixtures are trimmed to
  * what the parsers read.
  */
-export function drift(fixture, live) {
-  const found = [];
+export function drift(fixture: Shape, live: Shape) {
+  const found: Drift[] = [];
   for (const [at, types] of Object.entries(fixture)) {
     const seen = live[at];
     if (!seen) {
@@ -98,7 +109,7 @@ function comicHashKey() {
  * `{ error }`. Pixiv Comic's read_v4 also gets the signed headers
  * EpisodeParser sends.
  */
-export function snippet(url) {
+export function snippet(url: string) {
   const comic = new URL(url).hostname === 'comic.pixiv.net';
   const sign = comic
     ? `
@@ -129,7 +140,7 @@ export function snippet(url) {
  * The compare report, one line per finding, and whether anything drifted.
  * Throws when the shape file isn't a snippet result.
  */
-export function report(fixtureFile, shapeFile) {
+export function report(fixtureFile: string, shapeFile: string) {
   let live = JSON.parse(fs.readFileSync(shapeFile, 'utf8'));
   // The browser tool's string result, saved with its quotes.
   if (typeof live === 'string') live = JSON.parse(live);
@@ -158,15 +169,15 @@ if (process.argv[1] && isMain()) {
     if (command === 'snippet' && args.length === 1) {
       console.log(snippet(args[0]));
     } else if (command === 'compare' && args.length === 2) {
-      const { drifted, lines } = report(...args);
+      const { drifted, lines } = report(args[0], args[1]);
       console.log(lines.join('\n'));
       process.exitCode = drifted ? 1 : 0;
     } else {
-      console.error('usage: node scripts/apiShape.mjs snippet <url> | compare <fixture> <shape>');
+      console.error('usage: node scripts/apiShape.mts snippet <url> | compare <fixture> <shape>');
       process.exitCode = 2;
     }
   } catch (error) {
-    console.error(error.message);
+    console.error((error as Error).message);
     process.exitCode = 2;
   }
 }

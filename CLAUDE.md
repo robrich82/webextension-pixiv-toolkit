@@ -25,15 +25,15 @@ mise run typecheck         # tsc (TypeScript 7) on every tsconfig project, then 
 mise run fmt               # Oxfmt: format the code
 ```
 
-Oxlint is the linter and Oxfmt the formatter: their configs are the `lint` and `fmt` blocks in `vite.config.mjs`, and `mise run lint` fails on any lint warning or a file Oxfmt would change (`mise run fmt` fixes those). Oxfmt formats code only, not config or prose (JSON, TOML, YAML, Markdown). `eslint` and `eslint-plugin-compat` don't lint the source; they only check the built bundles against the browserslist floor, from `test/build.spec.ts`. The code is moving to strict TypeScript a batch at a time (#531): `allowJs` lets the unconverted JavaScript sit unchecked beside it, and `docs/toolchain.md` ("TypeScript") has the tsconfig projects and why `.vue` files go through vue-tsc on TypeScript 6. CI (`.github/workflows/ci.yml`) runs the `audit`, `test`, `lint` and `typecheck` tasks, both builds, the e2e tests and the Renovate config validator, skipping on a PR the jobs whose paths it doesn't touch. A suite that starts reading or importing a file outside its own directory needs a matching rule in `scripts/ciChanges.mjs`.
+Oxlint is the linter and Oxfmt the formatter: their configs are the `lint` and `fmt` blocks in `vite.config.ts`, and `mise run lint` fails on any lint warning or a file Oxfmt would change (`mise run fmt` fixes those). Oxfmt formats code only, not config or prose (JSON, TOML, YAML, Markdown). `eslint` and `eslint-plugin-compat` don't lint the source; they only check the built bundles against the browserslist floor, from `test/build.spec.ts`. The code is moving to strict TypeScript a batch at a time (#531): `allowJs` lets the unconverted JavaScript sit unchecked beside it, and `docs/toolchain.md` ("TypeScript") has the tsconfig projects and why `.vue` files go through vue-tsc on TypeScript 6. CI (`.github/workflows/ci.yml`) runs the `audit`, `test`, `lint` and `typecheck` tasks, both builds, the e2e tests and the Renovate config validator, skipping on a PR the jobs whose paths it doesn't touch. A suite that starts reading or importing a file outside its own directory needs a matching rule in `scripts/ciChanges.mts`.
 
 CI's `renovate` job validates `renovate.json` with a pinned Renovate image (`renovate-config-validator --strict`). To run it from Git Bash, prefix that `docker run` with `MSYS_NO_PATHCONV=1` and mount `"$(pwd -W):/repo:ro"`.
 
-`mise run release:firefox` (`scripts/release-firefox.js`) builds, signs through AMO and publishes a GitHub release with `updates.json`. AMO signs a given version only once, so don't run it without being asked; the task asks for confirmation, but `--yes`, a truthy `CI` or `MISE_YES`, and the mise MCP server's `run_task` all answer it. `mise run package:chrome` (`scripts/package-chrome.mjs`) builds and zips the Chrome Web Store upload into `dist/pixiv-toolkit-chrome-<version>.zip`; the upload itself is manual. Releases go through two user-invoked skills: `/release-bump` opens the version bump PR, and once it has merged, `/release-firefox` (`.claude/skills/release-firefox/SKILL.md`) runs the pre-flight checks and the release. A PreToolUse hook (`.claude/hooks/no-mcp-release.js`) refuses a `run_task` call that would reach any `confirm` prompt; its header lists what it can't see.
+`mise run release:firefox` (`scripts/release-firefox.js`) builds, signs through AMO and publishes a GitHub release with `updates.json`. AMO signs a given version only once, so don't run it without being asked; the task asks for confirmation, but `--yes`, a truthy `CI` or `MISE_YES`, and the mise MCP server's `run_task` all answer it. `mise run package:chrome` (`scripts/package-chrome.mts`) builds and zips the Chrome Web Store upload into `dist/pixiv-toolkit-chrome-<version>.zip`; the upload itself is manual. Releases go through two user-invoked skills: `/release-bump` opens the version bump PR, and once it has merged, `/release-firefox` (`.claude/skills/release-firefox/SKILL.md`) runs the pre-flight checks and the release. A PreToolUse hook (`.claude/hooks/no-mcp-release.js`) refuses a `run_task` call that would reach any `confirm` prompt; its header lists what it can't see.
 
 ## Architecture
 
-`scripts/build.mjs` runs one Vite build per target into `dist/<platform>/`, after emptying it and copying `src/statics`, the `lib/` vendor files and the manifest. The targets:
+`scripts/build.mts` runs one Vite build per target into `dist/<platform>/`, after emptying it and copying `src/statics`, the `lib/` vendor files and the manifest. The targets:
 
 - **background** (`src/background/`): the MV3 service worker on Chrome and an event page on Firefox.
 - **content scripts** (`src/content_scripts/`): the in-page UI that is injected into Pixiv, Pixiv Comic and Fanbox.
@@ -42,7 +42,7 @@ CI's `renovate` job validates `renovate.json` with a pinned Renovate image (`ren
 
 The pages and content scripts read `vue`, `vue-i18n` and `locales` (and Dexie, on the options pages) from globals that `lib/` scripts provide, rather than bundling them. The download manager also uses `JSZip` as a bare global; don't import `jszip`, or it gets bundled a second time. Give a new `lib/` `<script>` tag `vite-ignore`, like the existing ones, or Vite warns that it can't bundle it. The background bundles everything.
 
-Aliases: `@` → `src`, `@@` → `src/options_page`. Both are mirrored in `vite.config.mjs`.
+Aliases: `@` → `src`, `@@` → `src/options_page`. Both are mirrored in `vite.config.ts`.
 
 ### Download flow
 
@@ -60,7 +60,7 @@ Payloads must survive structured clone. Firefox throws `DataCloneError` on Vue r
 
 ### Chrome vs Firefox
 
-`src/statics/manifest.json` is written for Chrome. The minimum browser versions come from `browserslist` in `package.json` (`docs/toolchain.md`, "browserslist"). `scripts/manifest.mjs` rewrites the manifest for Firefox:
+`src/statics/manifest.json` is written for Chrome. The minimum browser versions come from `browserslist` in `package.json` (`docs/toolchain.md`, "browserslist"). `scripts/manifest.mts` rewrites the manifest for Firefox:
 
 - `service_worker` becomes `background.scripts`
 - a gecko id, a self-hosted `update_url`, `strict_min_version` and `data_collection_permissions` (none) are added
@@ -85,7 +85,7 @@ UI strings are in `src/statics/_locales`. `src/statics/HISTORY_<locale>` (one pe
 - Vitest has two projects: `unit` (node environment, `test/**/*.spec.{js,ts}`) and `components` (jsdom, `test/components/**`). Playwright files are named `*.e2e.{js,ts}` so Vitest doesn't pick them up.
 - `@/modules/Extension/browser` is mapped to the in-memory fake in `test/doubles/browser.ts`. Its test controls are under `browser._fake` (`reset`, `flush`, `addTab`, …), and it's reset before every test. Specs that open a port need `await browser._fake.flush()`.
 - Services are singletons that register listeners in their constructor. Clear `Service.instance = undefined` in `beforeEach` when a spec needs live listeners.
-- `coverage.thresholds` in `vite.config.mjs` is a ratchet with per-directory floors. A new untested file can fail `mise run test`, so either cover it or lower the floor in the same PR and say why.
+- `coverage.thresholds` in `vite.config.ts` is a ratchet with per-directory floors. A new untested file can fail `mise run test`, so either cover it or lower the floor in the same PR and say why.
 - A PostToolUse hook (`.claude/hooks/related-tests.js`) runs the related Vitest specs after each Edit or Write of a JavaScript, TypeScript, `.vue` or `.json` file under `src/`, `test/` or `scripts/`, or of a file its `READ_BY` table lists (a spec that starts reading a file with fs, rather than importing it, needs a row there), in whichever checkout the file is in, and skips until that checkout has had `pnpm install`. Its failures come back as hook feedback. Fix them rather than treating them as a stray run.
 
 Other docs: `docs/toolchain.md` (build toolchain). Track open work in GitHub issues, not in `docs/`.

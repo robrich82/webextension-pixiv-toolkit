@@ -3,7 +3,7 @@
  * hands every test a clean copy of it.
  *
  * Most of the source imports `@/modules/Extension/browser`, which
- * `resolve.alias` in `vite.config.mjs` already points at the fake. The rest reaches for the
+ * `resolve.alias` in `vite.config.ts` already points at the fake. The rest reaches for the
  * globals directly — `chrome.i18n.getUILanguage()` in `UIApplication.ts` and
  * `downloads.ts`, `window.chrome` in `modules/Browser/Browser.ts` — and the
  * real `browser.ts` itself dereferences `self`. Under the `node` test

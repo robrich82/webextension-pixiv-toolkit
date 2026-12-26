@@ -2,7 +2,7 @@
 /**
  * Builds the extension into dist/<platform>/ with one vite.build() per target.
  *
- *   node scripts/build.mjs [--platform=chrome|firefox] [--watch] [--out-dir=<dir>]
+ *   node scripts/build.mts [--platform=chrome|firefox] [--watch] [--out-dir=<dir>]
  *
  * --watch builds unminified with inline source maps and rebuilds on change.
  * What copyStatics() writes (src/statics, lib/ vendor files, manifest.json) is
@@ -14,11 +14,13 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import vue from '@vitejs/plugin-vue';
 import { build } from 'vite-plus';
-import { browserFloors, transformManifest } from './manifest.mjs';
-import { thirdPartyVersionsDefine } from './thirdPartyVersions.mjs';
+import type { BuildOptions, CSSOptions, InlineConfig, Plugin, Rolldown } from 'vite-plus';
+import { browserFloors, transformManifest } from './manifest.mts';
+import type { BrowserFloors, Platform } from './manifest.mts';
+import { thirdPartyVersionsDefine } from './thirdPartyVersions.mts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const fromRoot = p => path.join(root, p);
+const fromRoot = (p: string) => path.join(root, p);
 const pkg = JSON.parse(fs.readFileSync(fromRoot('package.json'), 'utf8'));
 const floors = browserFloors(pkg.browserslist);
 
@@ -29,7 +31,7 @@ const floors = browserFloors(pkg.browserslist);
  */
 const SHARED_GLOBALS = { vue: 'Vue', 'vue-i18n': 'VueI18n', locales: 'locales' };
 
-function globalExternals(globals) {
+function globalExternals(globals: Record<string, string>): Plugin {
   const prefix = '\0global-external:';
 
   return {
@@ -46,6 +48,18 @@ function globalExternals(globals) {
   };
 }
 
+/** What one vite.build() makes. */
+interface Target {
+  /** Imports to read from a global instead of bundling. */
+  globals?: Record<string, string>;
+  root?: string;
+  outDir: string;
+  /** viteConfig() spreads `output`, so it can't be an array. */
+  build: Omit<BuildOptions, 'outDir' | 'rollupOptions' | 'rolldownOptions'> & {
+    rolldownOptions?: Omit<Rolldown.RolldownOptions, 'output'> & { output?: Rolldown.OutputOptions };
+  };
+}
+
 // Exported for its spec.
 export function viteConfig({
   platform,
@@ -54,7 +68,7 @@ export function viteConfig({
   root: viteRoot = root,
   outDir,
   build: buildOptions
-}) {
+}: Target & { platform: Platform; watch: boolean }) {
   const rolldownOptions = buildOptions.rolldownOptions || {};
 
   return {
@@ -101,11 +115,11 @@ export function viteConfig({
         output: { ...rolldownOptions.output, comments: { legal: true } }
       }
     }
-  };
+  } satisfies InlineConfig;
 }
 
 // One classic script and at most one stylesheet, `static/css/<name>.css`.
-function iife(entry, fileName) {
+function iife(entry: string, fileName: string): Target['build'] {
   return {
     cssCodeSplit: false,
     rolldownOptions: {
@@ -122,7 +136,7 @@ function iife(entry, fileName) {
   };
 }
 
-function targets(out) {
+function targets(out: string): (Target & { name: string })[] {
   return [
     {
       name: 'locales',
@@ -172,14 +186,14 @@ function targets(out) {
   ];
 }
 
-const isWithin = (parent, child) => {
+const isWithin = (parent: string, child: string) => {
   const rel = path.relative(parent, child);
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 };
 
 // Follows links in the existing part of the path, so a junction to src/ is seen as src/.
-function realPath(p) {
-  const missing = [];
+function realPath(p: string) {
+  const missing: string[] = [];
   while (!fs.existsSync(p) && path.dirname(p) !== p) {
     missing.unshift(path.basename(p));
     p = path.dirname(p);
@@ -188,14 +202,14 @@ function realPath(p) {
 }
 
 // Identifies a directory however it is spelled; realpath keeps a UNC path (\\localhost\C$\…) as UNC.
-function dirId(p) {
+function dirId(p: string) {
   const { dev, ino } = fs.statSync(p, { bigint: true });
   return ino ? `${dev}:${ino}` : null;
 }
 
 // The ids of p and its ancestors that exist.
-const ancestorIds = p => {
-  const ids = [];
+const ancestorIds = (p: string) => {
+  const ids: (string | null)[] = [];
   for (let dir = p; ; dir = path.dirname(dir)) {
     if (fs.existsSync(dir)) ids.push(dirId(dir));
     if (path.dirname(dir) === dir) return ids.filter(Boolean);
@@ -208,13 +222,15 @@ const BUILD_MARKER = '.ptk-build';
 // Files the OS drops into any folder it shows.
 const OS_FILES = new Set(['desktop.ini', 'Thumbs.db', '.DS_Store']);
 
-const isEmpty = dir => fs.readdirSync(dir, { withFileTypes: true }).every(e => e.isFile() && OS_FILES.has(e.name));
-const isPreviousBuild = dir => fs.lstatSync(path.join(dir, BUILD_MARKER), { throwIfNoEntry: false })?.isFile();
-const isDisposable = dir =>
+const isEmpty = (dir: string) =>
+  fs.readdirSync(dir, { withFileTypes: true }).every(e => e.isFile() && OS_FILES.has(e.name));
+const isPreviousBuild = (dir: string) =>
+  fs.lstatSync(path.join(dir, BUILD_MARKER), { throwIfNoEntry: false })?.isFile();
+const isDisposable = (dir: string) =>
   !fs.existsSync(dir) || (fs.statSync(dir).isDirectory() && (isEmpty(dir) || isPreviousBuild(dir)));
 
 /** Vite's build.target for the browserslist floors. */
-export function buildTarget(floors) {
+export function buildTarget(floors: BrowserFloors) {
   return [`chrome${floors.chrome}`, `firefox${floors.firefox}`];
 }
 
@@ -223,23 +239,33 @@ export function buildTarget(floors) {
  * Its targets must be given, since Vite's default is its own baseline. Each is
  * `major << 16`, the encoding lightningcss's `browserslistToTargets` returns.
  */
-export function cssOptions(floors) {
-  const targets = Object.fromEntries(['chrome', 'firefox'].map(browser => [browser, Number(floors[browser]) << 16]));
-  return { transformer: 'lightningcss', lightningcss: { targets } };
+export function cssOptions(floors: BrowserFloors) {
+  const targets = { chrome: Number(floors.chrome) << 16, firefox: Number(floors.firefox) << 16 };
+  return { transformer: 'lightningcss', lightningcss: { targets } } satisfies CSSOptions;
 }
 
 export class UnsafeOutDirError extends Error {}
 
 /**
+ * Whether `error`'s message is enough to print. A bundler error's already names the file and
+ * shows the code, and its stack is the bundler's.
+ */
+export function isBuildError(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  const { errors, plugin, loc } = error as Error & { errors?: unknown; plugin?: unknown; loc?: unknown };
+  return Boolean(error instanceof UnsafeOutDirError || errors || plugin || loc);
+}
+
+/**
  * The output directory is emptied first. Inside the repo only dist/ qualifies;
  * elsewhere only a missing or empty directory, or an earlier build.
  */
-export function assertSafeOutDir(out, repoRoot = root) {
+export function assertSafeOutDir(out: string, repoRoot = root) {
   const target = realPath(out);
   const repo = fs.realpathSync.native(repoRoot);
   const dist = path.join(repo, 'dist');
   const targetIds = ancestorIds(target);
-  const has = (ids, dir) => fs.existsSync(dir) && ids.includes(dirId(dir));
+  const has = (ids: (string | null)[], dir: string) => fs.existsSync(dir) && ids.includes(dirId(dir));
   // A dist/ link's id is whatever it points at, src/ or the repo itself.
   const distIsLink = fs.lstatSync(dist, { throwIfNoEntry: false })?.isSymbolicLink();
 
@@ -257,7 +283,7 @@ export function assertSafeOutDir(out, repoRoot = root) {
 }
 
 // Exported for its spec: a failed delete must leave the marker, so the next build can retry.
-export function emptyDir(dir) {
+export function emptyDir(dir: string) {
   const marker = path.join(dir, BUILD_MARKER);
   fs.mkdirSync(dir, { recursive: true });
   // Replaced, not rewritten, so a link planted there doesn't truncate what it points at.
@@ -268,7 +294,7 @@ export function emptyDir(dir) {
   }
 }
 
-function copyStatics(platform, out) {
+function copyStatics(platform: Platform, out: string) {
   const statics = fromRoot('src/statics');
 
   fs.cpSync(statics, out, {
@@ -301,9 +327,9 @@ function copyStatics(platform, out) {
 }
 
 // In watch mode build() returns as soon as the watcher starts. Resolves false if the first build failed.
-function firstBuild(watcher) {
-  return new Promise(resolve => {
-    const onEvent = event => {
+function firstBuild(watcher: Rolldown.RolldownWatcher) {
+  return new Promise<boolean>(resolve => {
+    const onEvent = (event: Rolldown.RolldownWatcherEvent) => {
       if (event.code === 'END' || event.code === 'ERROR') {
         watcher.off('event', onEvent);
         resolve(event.code === 'END');
@@ -314,9 +340,13 @@ function firstBuild(watcher) {
 }
 
 /** Returns the output directory and, in watch mode, the targets whose first build failed. */
-export async function buildExtension({ platform = 'chrome', watch = false, outDir } = {}) {
+export async function buildExtension({
+  platform = 'chrome',
+  watch = false,
+  outDir
+}: { platform?: Platform; watch?: boolean; outDir?: string } = {}) {
   const out = path.resolve(outDir || fromRoot(`dist/${platform}`));
-  const failed = [];
+  const failed: string[] = [];
 
   assertSafeOutDir(out);
 
@@ -330,7 +360,7 @@ export async function buildExtension({ platform = 'chrome', watch = false, outDi
 
   for (const { name, ...target } of targets(out)) {
     const result = await build(viteConfig({ platform, watch, ...target }));
-    if (watch && !(await firstBuild(result))) failed.push(name);
+    if (watch && !(await firstBuild(result as Rolldown.RolldownWatcher))) failed.push(name);
   }
 
   return { out, failed };
@@ -346,7 +376,7 @@ if (import.meta.main) {
     }
   });
 
-  if (!['chrome', 'firefox'].includes(values.platform)) {
+  if (values.platform !== 'chrome' && values.platform !== 'firefox') {
     console.error(`Unknown --platform=${values.platform}; expected chrome or firefox.`);
     process.exit(1);
   }
@@ -357,9 +387,7 @@ if (import.meta.main) {
   try {
     result = await buildExtension({ platform: values.platform, watch: values.watch, outDir: values['out-dir'] });
   } catch (error) {
-    // A bundler error's message already names the file and shows the code; its stack is the bundler's.
-    const expected = error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc;
-    console.error(expected ? error.message : error);
+    console.error(isBuildError(error) ? error.message : error);
     process.exit(1);
   }
 

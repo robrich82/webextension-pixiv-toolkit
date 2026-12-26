@@ -1,5 +1,5 @@
 /**
- * scripts/apiShape.mjs backs the pixiv-api-drift skill: it reduces an API
+ * scripts/apiShape.mts backs the pixiv-api-drift skill: it reduces an API
  * response to key paths and types in the browser, and compares that with a
  * fixture. These cover the shape, the comparison, the browser snippet (run
  * against a stubbed fetch) and the CLI.
@@ -12,10 +12,10 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import vm from 'vm';
 import { encrypteHashKey } from '@/modules/Parser/PixivComic/config';
-import { drift, report, shapeOf, snippet } from '../scripts/apiShape.mjs';
+import { drift, report, shapeOf, snippet } from '../scripts/apiShape.mts';
 
 const ROOT = path.resolve(__dirname, '..');
-const SCRIPT = path.join(ROOT, 'scripts/apiShape.mjs');
+const SCRIPT = path.join(ROOT, 'scripts/apiShape.mts');
 const fixture = (file: string) => path.join(ROOT, 'test/fixtures', file);
 const readFixture = (file: string) => JSON.parse(fs.readFileSync(fixture(file), 'utf8'));
 

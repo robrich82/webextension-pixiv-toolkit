@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides which jobs this run needs (scripts/ciChanges.mjs). Pushes, and pull
+  # Decides which jobs this run needs (scripts/ciChanges.mts). Pushes, and pull
   # requests into another PR's branch, run everything: retargeting a stacked PR
   # onto main doesn't rerun CI, so its last run has to have covered the code
   # below it. The jobs below run unless their output is exactly 'false', so a
@@ -43,10 +43,10 @@ jobs:
         # so that broken rules can't skip the tests that would catch them.
         run: |
           if [ "$EVENT" = pull_request ] && [ "$BASE" = "$DEFAULT_BRANCH" ] &&
-            git diff --quiet HEAD^1 HEAD -- scripts/ciChanges.mjs .github/workflows/ci.yml; then
-            node scripts/ciChanges.mjs >> "$GITHUB_OUTPUT"
+            git diff --quiet HEAD^1 HEAD -- scripts/ciChanges.mts .github/workflows/ci.yml; then
+            node scripts/ciChanges.mts >> "$GITHUB_OUTPUT"
           else
-            node scripts/ciChanges.mjs --all >> "$GITHUB_OUTPUT"
+            node scripts/ciChanges.mts --all >> "$GITHUB_OUTPUT"
           fi
 
   test:
@@ -67,7 +67,7 @@ jobs:
       - name: Run tests
         run: mise run test
 
-  # Oxlint and the Oxfmt check through Vite+ (vite.config.mjs); a warning or an unformatted file fails it.
+  # Oxlint and the Oxfmt check through Vite+ (vite.config.ts); a warning or an unformatted file fails it.
   lint:
     needs: changes
     if: needs.changes.outputs.lint != 'false'

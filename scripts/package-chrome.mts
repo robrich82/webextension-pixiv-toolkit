@@ -21,7 +21,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  * `_locales`: Chrome reserves those, and writes `_metadata/` into an unpacked
  * build it has loaded, which it then refuses to load from a package.
  */
-export function packagedFiles(dir) {
+export function packagedFiles(dir: string) {
   return fs
     .readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
@@ -35,7 +35,7 @@ export function packagedFiles(dir) {
 export class PackageError extends Error {}
 
 /** Zips `dir` into `zipPath`, refusing a build of any version but `version`. */
-export function packageChrome({ dir, version, zipPath }) {
+export function packageChrome({ dir, version, zipPath }: { dir: string; version: string; zipPath: string }) {
   const manifestPath = path.join(dir, 'manifest.json');
 
   if (!fs.existsSync(manifestPath)) {
@@ -61,7 +61,7 @@ export function packageChrome({ dir, version, zipPath }) {
 
 if (import.meta.main) {
   // Imported here so the spec can import this module without loading Vite.
-  const { buildExtension, UnsafeOutDirError } = await import('./build.mjs');
+  const { buildExtension, isBuildError } = await import('./build.mts');
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
   try {
@@ -73,10 +73,7 @@ if (import.meta.main) {
     console.log(`sha256: ${sha256}`);
     console.log('Upload it as a new package at https://chrome.google.com/webstore/devconsole');
   } catch (error) {
-    // As in build.mjs: a bundler error's message already names the file, and its stack is the bundler's.
-    const expected =
-      error instanceof PackageError || error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc;
-    console.error(expected ? error.message : error);
+    console.error(error instanceof PackageError || isBuildError(error) ? error.message : error);
     process.exit(1);
   }
 }

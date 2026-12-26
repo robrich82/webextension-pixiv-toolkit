@@ -30,7 +30,7 @@ import { defineComponent } from 'vue';
 
 export default defineComponent({
   data() {
-    // Installed versions of the npm packages, from scripts/thirdPartyVersions.mjs.
+    // Installed versions of the npm packages, from scripts/thirdPartyVersions.mts.
     const npm = __THIRD_PARTY_VERSIONS__;
 
     return {
