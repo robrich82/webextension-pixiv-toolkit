@@ -40,29 +40,32 @@ const ARTIFACTS_DIR = path.join(ROOT, 'web-ext-artifacts');
  */
 export function pnpmCommand(env = process.env, platform = process.platform) {
   let execPath = env.npm_execpath;
-  let name = execPath ? path[platform === 'win32' ? 'win32' : 'posix'].basename(execPath) : '';
 
-  if (/^(pn|pnpm)(\.[^.]+)?$/i.test(name)) {
-    return /\.[cm]?js$/i.test(name) ? { file: process.execPath, prefix: [execPath] } : { file: execPath, prefix: [] };
+  if (execPath) {
+    let name = path[platform === 'win32' ? 'win32' : 'posix'].basename(execPath);
+
+    if (/^(pn|pnpm)(\.[^.]+)?$/i.test(name)) {
+      return /\.[cm]?js$/i.test(name) ? { file: process.execPath, prefix: [execPath] } : { file: execPath, prefix: [] };
+    }
   }
 
   return { file: 'pnpm', prefix: [] };
 }
 
-function run(cmd, args, options = {}) {
+function run(cmd, args) {
   console.log(`> ${cmd} ${args.join(' ')}`);
-  return execFileSync(cmd, args, { stdio: 'inherit', cwd: ROOT, ...options });
+  execFileSync(cmd, args, { stdio: 'inherit', cwd: ROOT });
 }
 
-function runCapture(cmd, args, options = {}) {
-  return execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...options });
+function runCapture(cmd, args) {
+  return execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
 }
 
-function runPnpm(args, options = {}) {
+function runPnpm(args) {
   let { file, prefix } = pnpmCommand();
 
   console.log(`> pnpm ${args.join(' ')}`);
-  return execFileSync(file, [...prefix, ...args], { stdio: 'inherit', cwd: ROOT, ...options });
+  execFileSync(file, [...prefix, ...args], { stdio: 'inherit', cwd: ROOT });
 }
 
 function requireEnv(name) {
