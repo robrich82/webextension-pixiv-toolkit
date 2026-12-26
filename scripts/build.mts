@@ -29,7 +29,7 @@ const floors = browserFloors(pkg.browserslist);
  * <script>s, so bundles read the global instead of bundling a second copy.
  * The background and locales targets have no page to load them into.
  */
-const SHARED_GLOBALS: Record<string, string> = { vue: 'Vue', 'vue-i18n': 'VueI18n', locales: 'locales' };
+const SHARED_GLOBALS = { vue: 'Vue', 'vue-i18n': 'VueI18n', locales: 'locales' };
 
 function globalExternals(globals: Record<string, string>): Plugin {
   const prefix = '\0global-external:';
@@ -54,7 +54,10 @@ interface Target {
   globals?: Record<string, string>;
   root?: string;
   outDir: string;
-  build: BuildOptions & { rolldownOptions?: { output?: Rolldown.OutputOptions } };
+  /** viteConfig() spreads `output`, so it can't be an array. */
+  build: Omit<BuildOptions, 'outDir' | 'rollupOptions' | 'rolldownOptions'> & {
+    rolldownOptions?: Omit<Rolldown.RolldownOptions, 'output'> & { output?: Rolldown.OutputOptions };
+  };
 }
 
 // Exported for its spec.
@@ -237,9 +240,7 @@ export function buildTarget(floors: BrowserFloors) {
  * `major << 16`, the encoding lightningcss's `browserslistToTargets` returns.
  */
 export function cssOptions(floors: BrowserFloors) {
-  const targets = Object.fromEntries(
-    (['chrome', 'firefox'] as const).map(browser => [browser, Number(floors[browser]) << 16])
-  );
+  const targets = { chrome: Number(floors.chrome) << 16, firefox: Number(floors.firefox) << 16 };
   return { transformer: 'lightningcss', lightningcss: { targets } } satisfies CSSOptions;
 }
 
@@ -249,8 +250,9 @@ export class UnsafeOutDirError extends Error {}
  * Whether `error`'s message is enough to print. A bundler error's already names the file and
  * shows the code, and its stack is the bundler's.
  */
-export function isBuildError(error: unknown) {
-  const { errors, plugin, loc } = error as { errors?: unknown; plugin?: unknown; loc?: unknown };
+export function isBuildError(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  const { errors, plugin, loc } = error as Error & { errors?: unknown; plugin?: unknown; loc?: unknown };
   return Boolean(error instanceof UnsafeOutDirError || errors || plugin || loc);
 }
 
@@ -380,12 +382,12 @@ if (import.meta.main) {
   }
 
   const started = Date.now();
-  let result: Awaited<ReturnType<typeof buildExtension>>;
+  let result;
 
   try {
     result = await buildExtension({ platform: values.platform, watch: values.watch, outDir: values['out-dir'] });
   } catch (error) {
-    console.error(isBuildError(error) ? (error as Error).message : error);
+    console.error(isBuildError(error) ? error.message : error);
     process.exit(1);
   }
 

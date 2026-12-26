@@ -73,7 +73,7 @@ if (import.meta.main) {
     console.log(`sha256: ${sha256}`);
     console.log('Upload it as a new package at https://chrome.google.com/webstore/devconsole');
   } catch (error) {
-    console.error(error instanceof PackageError || isBuildError(error) ? (error as Error).message : error);
+    console.error(error instanceof PackageError || isBuildError(error) ? error.message : error);
     process.exit(1);
   }
 }

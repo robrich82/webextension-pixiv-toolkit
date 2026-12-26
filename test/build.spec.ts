@@ -10,7 +10,15 @@ import path from 'path';
 import { promisify } from 'util';
 import vm from 'vm';
 import { preprocessCSS, resolveConfig } from 'vite-plus';
-import { assertSafeOutDir, buildTarget, cssOptions, emptyDir, viteConfig } from '../scripts/build.mts';
+import {
+  UnsafeOutDirError,
+  assertSafeOutDir,
+  buildTarget,
+  cssOptions,
+  emptyDir,
+  isBuildError,
+  viteConfig
+} from '../scripts/build.mts';
 import { browserFloors } from '../scripts/manifest.mts';
 import type { BrowserFloors, Platform } from '../scripts/manifest.mts';
 import { compatReports, newerApiUses } from './helpers/bundleApiFloor';
@@ -318,6 +326,20 @@ it('leaves an unrelated --out-dir untouched and fails', async () => {
   });
   expect(fs.existsSync(path.join(dir, 'keep.txt'))).toBe(true);
 }, 30000);
+
+describe('isBuildError', () => {
+  it.each([
+    ['a refused output directory', new UnsafeOutDirError('x'), true],
+    ["the bundler's", Object.assign(new Error('x'), { errors: [] }), true],
+    ["a plugin's", Object.assign(new Error('x'), { plugin: 'vite:css' }), true],
+    ['one with a source location', Object.assign(new Error('x'), { loc: {} }), true],
+    ['any other error', new Error('x'), false],
+    ['a thrown null', null, false],
+    ['a thrown object', { plugin: 'vite:css' }, false]
+  ])('tells %s', (_name, error, expected) => {
+    expect(isBuildError(error)).toBe(expected);
+  });
+});
 
 describe('buildTarget', () => {
   it("targets the browserslist floors, so Vite lowers syntax to the manifest's minimum versions", () => {
