@@ -1,5 +1,5 @@
 /**
- * What scripts/release-firefox.js reads from the signed .xpi (a zip holding
+ * What scripts/release-firefox.mts reads from the signed .xpi (a zip holding
  * the manifest the Firefox build writes) and the `updates.json` entry it
  * builds from that, and how it spawns pnpm.
  */
@@ -9,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import { strToU8, zipSync } from 'fflate';
 import { transformManifest } from '../scripts/manifest.mts';
-import { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest } from '../scripts/release-firefox.js';
+import { assertXpiVersion, pnpmCommand, updateEntry, xpiManifest } from '../scripts/release-firefox.mts';
 
 const source = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../src/statics/manifest.json'), 'utf8'));
 const built = transformManifest(source, {
@@ -80,9 +80,7 @@ describe('updateEntry', () => {
   });
 
   it('leaves applications out for an .xpi signed before the build set a minimum', () => {
-    expect(
-      updateEntry({ ...base, manifest: { version: '1.2.3', browser_specific_settings: { gecko: { id: 'x' } } } })
-    ).toEqual({
+    expect(updateEntry({ ...base, manifest: { version: '1.2.3', browser_specific_settings: { gecko: {} } } })).toEqual({
       version: '1.2.3',
       update_link: 'https://example.test/a.xpi',
       update_hash: 'sha256:abc'
@@ -120,7 +118,7 @@ describe('pnpmCommand', () => {
   });
 
   it('spawns the running pnpm without a shell', () => {
-    let { file, prefix } = pnpmCommand() as { file: string; prefix: string[] };
+    let { file, prefix } = pnpmCommand();
     let result = spawnSync(file, [...prefix, '--version'], { encoding: 'utf8' });
 
     expect(result.error).toBeUndefined();

@@ -79,4 +79,4 @@ run = "node scripts/package-chrome.mts"
 [tasks."release:firefox"]
 description = "Build, sign through AMO and publish the Firefox release of package.json's version"
 confirm = "Sign and publish this version? AMO signs a version only once."
-run = "node scripts/release-firefox.js"
+run = "node scripts/release-firefox.mts"

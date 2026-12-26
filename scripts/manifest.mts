@@ -77,7 +77,7 @@ export function transformManifest(
   /**
    * Firefox needs an explicit add-on id to install a build permanently or to
    * sign it through AMO. `update_url` is the self-hosted update manifest that
-   * scripts/release-firefox.js publishes, so the unlisted build auto-updates.
+   * scripts/release-firefox.mts publishes, so the unlisted build auto-updates.
    * `data_collection_permissions` tells AMO and Firefox 140+ that the add-on
    * collects no data; older Firefox ignores it with a manifest warning.
    */

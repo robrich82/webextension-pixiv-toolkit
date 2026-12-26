@@ -211,7 +211,7 @@ run = "echo plain"
   });
 
   test.each([
-    ['a double quote', ['x" & node scripts/release-firefox.js']],
+    ['a double quote', ['x" & node scripts/release-firefox.mts']],
     ['a variable', ['%PATH%']]
   ])('refuses an argument with %s, which cmd.exe would act on', (_, args) => {
     const result = hook(runTask('plain', args));

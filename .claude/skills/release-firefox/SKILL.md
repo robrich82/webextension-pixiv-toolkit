@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Release Firefox
 
-`mise run release:firefox` (`scripts/release-firefox.js`) builds `dist/firefox`, signs it with `web-ext sign --channel unlisted`, and publishes a GitHub release on `robrich82/webextension-pixiv-toolkit` with the `.xpi` and an updated `updates.json`. AMO signs a given version **once**, and the release is public, so every check below has to pass before you run the script.
+`mise run release:firefox` (`scripts/release-firefox.mts`) builds `dist/firefox`, signs it with `web-ext sign --channel unlisted`, and publishes a GitHub release on `robrich82/webextension-pixiv-toolkit` with the `.xpi` and an updated `updates.json`. AMO signs a given version **once**, and the release is public, so every check below has to pass before you run the script.
 
 ## Pre-flight
 
