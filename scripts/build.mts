@@ -231,6 +231,14 @@ export function cssOptions(floors) {
 export class UnsafeOutDirError extends Error {}
 
 /**
+ * Whether `error`'s message is enough to print. A bundler error's already names the file and
+ * shows the code, and its stack is the bundler's.
+ */
+export function isBuildError(error) {
+  return Boolean(error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc);
+}
+
+/**
  * The output directory is emptied first. Inside the repo only dist/ qualifies;
  * elsewhere only a missing or empty directory, or an earlier build.
  */
@@ -357,9 +365,7 @@ if (import.meta.main) {
   try {
     result = await buildExtension({ platform: values.platform, watch: values.watch, outDir: values['out-dir'] });
   } catch (error) {
-    // A bundler error's message already names the file and shows the code; its stack is the bundler's.
-    const expected = error instanceof UnsafeOutDirError || error.errors || error.plugin || error.loc;
-    console.error(expected ? error.message : error);
+    console.error(isBuildError(error) ? error.message : error);
     process.exit(1);
   }
 

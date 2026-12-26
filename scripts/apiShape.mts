@@ -158,7 +158,7 @@ if (process.argv[1] && isMain()) {
     if (command === 'snippet' && args.length === 1) {
       console.log(snippet(args[0]));
     } else if (command === 'compare' && args.length === 2) {
-      const { drifted, lines } = report(...args);
+      const { drifted, lines } = report(args[0], args[1]);
       console.log(lines.join('\n'));
       process.exitCode = drifted ? 1 : 0;
     } else {
